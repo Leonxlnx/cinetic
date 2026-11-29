@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cinetic",
   "displayName": "cinetic",
-  "version": "1.5.1",
+  "version": "2.0.0",
   "description": "Direct, build and render premium launch films, feature and update videos, teasers, loops, logo stings and UI walkthroughs from code with Remotion: a director's method, a motion library of 192 finished pieces picked by job, tools that measure every frame, real marks and licensed sound.",
   "author": {
     "name": "Leonxlnx",
