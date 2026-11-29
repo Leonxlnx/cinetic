@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-2-launch.mp4"><img src="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-2-launch.gif" alt="cinetic 2 launch video: a blue bar types the request Make a launch video for our app, runs as the playhead over the scenes and as the line that checks the frames, and comes to rest as the bar of the cinetic mark while its three arcs close round it" width="640"></a>
+  <a href="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-2-launch.mp4"><img src="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-2-launch.gif" alt="cinetic 2 launch video: a blue bar types the request Make a launch video for our app, runs as the playhead over the scenes and as the line that checks the frames, and rises at the end as the bar of the cinetic mark while its three arcs close round it" width="640"></a>
 </p>
 
 <p align="center">The cinetic 2 launch video was directed and rendered by an agent with the skill itself; the GIF is an excerpt, click it to download the full one-minute 1920x1080 MP4 with sound.</p>
