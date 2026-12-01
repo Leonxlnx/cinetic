@@ -156,6 +156,7 @@ the `<Music enterAt>` frame). Duck it under the big hits, let it ring out under 
 time limit on each job) render silent parts and mux them ([rendering.md](references/rendering.md)). Write `CREDITS.md` with
 `node scripts/sfx.mjs credits` plus the logos and pictures used (`public/logos/logos.json`). Deliver the mp4, the
 sheet, `BRIEF.md`, `BEATS.md` (story, devices, beats, join test, polish lists), `CREDITS.md`.
+Post it only when asked ([publish.md](references/publish.md)).
 
 One render at a time, half-size previews while iterating; on an unstable GPU set `CINETIC_GL=swangle`
 ([rendering.md](references/rendering.md)).
