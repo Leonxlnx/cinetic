@@ -231,6 +231,9 @@ jobs:
           done
           exit "$status"
 
+      - name: Script tests (node --test, no network)
+        run: node --test skills/cinetic/kit/test/*.test.mjs
+
       - name: Motion library catalogue (docs, exports and reels agree)
         working-directory: skills/cinetic/kit
         run: node scripts/library-docs.mjs --check

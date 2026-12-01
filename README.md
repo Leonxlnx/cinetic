@@ -113,6 +113,7 @@ Rendering is heavy. The skill renders half-size previews while it iterates and t
 skills/cinetic/
   SKILL.md                 the director's method and the default path
   references/              INDEX, film-grammar, formats, worlds, type, taste, sound-design, kit, assets, rendering,
+                           publish,
                            library (pick by job) and one library-*.md a category,
                            motion/ text, entrances, exits, turns, camera, cards-ui, imagery, effects
   kit/                     the Remotion project every film starts from
@@ -121,8 +122,8 @@ skills/cinetic/
     src/films/             the library's reels and five worked examples (older than today's rules: read for
                            how the kit is wired, not as a standard)
     scripts/               new-film, frames (sheet, still, render, final, audio, mux, strip, joins, motion, check,
-                           library), sfx (effects and music), logos (official marks), the sound catalogue and
-                           the music shortlist
+                           library), sfx (effects and music), logos (official marks), publish (post the master
+                           when the user asks), the sound catalogue and the music shortlist
 ```
 
 ## Credits
@@ -139,7 +140,7 @@ Issues and pull requests are welcome. Before you open one:
 cd skills/cinetic/kit && npm ci && npx tsc --noEmit
 ```
 
-CI type-checks the kit and every example film, checks script syntax, the catalogues, that a scaffolded film type-checks, that every reference link resolves, the SKILL.md frontmatter, the plugin manifests, that the skills CLI discovers the skill, and that no audio or video is tracked by git.
+CI type-checks the kit and every example film, checks script syntax, runs the script tests, the catalogues, that a scaffolded film type-checks, that every reference link resolves, the SKILL.md frontmatter, the plugin manifests, that the skills CLI discovers the skill, and that no audio or video is tracked by git.
 
 ## License
 

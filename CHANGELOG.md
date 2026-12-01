@@ -8,6 +8,10 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Added
+
+- `kit/scripts/publish.mjs` and `references/publish.md`: an optional step after the final that posts the master to X, LinkedIn, YouTube, Threads, TikTok, Instagram, Facebook or Bluesky through Upload-Post, only when the user asks. Without `--yes` it prints what would be posted and sends nothing; `--dry-run` prints every field; YouTube is private unless the user says otherwise; `--at` schedules; a CC BY music credit is added to the text. One request id from the file and the words makes a repeated run the same post, and an answer that is not a clear refusal is looked up by that id instead of resent. No packages (Node's `fetch` and `FormData`); tests in `kit/test/publish.test.mjs` (`node --test`, in CI) never touch the network.
+
 ## [2.0.0] - 2026-11-29
 
 cinetic 2 is a rework. The gap between a template video and a launch film by a top studio is direction, not effects, so the skill now gives the agent a director's method, a kit and a motion library that look premium by default, tools that measure every frame, and a stated bar, and gets out of its way.
