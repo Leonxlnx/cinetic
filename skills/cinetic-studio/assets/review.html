@@ -91,7 +91,7 @@ V.onerror=()=>q("missing").hidden=false;
 V.src=data.movie;
 let cur=0,from=0,to=last,zoom=false,looping=false,start=0,end=last,drag=false,tab="events";
 const rows=[],contacts=(r.contacts||[]).map(c=>{
- let info=c.peak_offset==null?"":"Mix peak "+(c.peak_offset>0?"+":"")+c.peak_offset+" f  ·  "+c.peak_dbfs+" dBFS";
+ let info=c.peak_offset==null?"":"Mono peak "+(c.peak_offset>0?"+":"")+c.peak_offset+" f  ·  "+c.peak_dbfs+" dBFS";
  if(c.evidence)info=(c.evidence==='match'?'Take '+(c.delay_ms>0?'+':'')+c.delay_ms+' ms':'Take '+c.evidence)+'    /    '+info;
  return [c.frame,c.action||"Sound cue",info];
 });

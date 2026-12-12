@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import wave
 import zipfile
 from pathlib import Path
 
@@ -76,6 +77,7 @@ def exercise(root, font):
     scripts = root / SKILL.name / "scripts"
     sys.path.insert(0, str(scripts))
     import lettering as lt
+    import review
     import stage as st
 
     def cli(script, *args):
@@ -116,10 +118,59 @@ def exercise(root, font):
 
     picture = root / "picture.mp4"
     movie = root / "test.mp4"
-    st.render(scene, picture, 2, 160, 90, 60, samples=2)
+    # Two frames in the last part exercise the x264 reordering delay at a join.
+    parts = st.render(
+        scene,
+        picture,
+        2,
+        160,
+        90,
+        60,
+        samples=2,
+        cache=root / "cache",
+        chunk=59,
+        inputs=[__file__],
+        revision="timestamps",
+    )
+    assert [b - a for a, b, _ in parts] == [59, 59, 2]
+    clocks = json.loads(
+        subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "packet=pts,dts",
+                "-of",
+                "json",
+                str(picture),
+            ]
+        )
+    )["packets"]
+    assert sorted(p["pts"] for p in clocks) == [p["dts"] - clocks[0]["dts"] for p in clocks]
     times = np.arange(st.RATE * 2) / st.RATE
     stereo = 0.1 * np.sin(2 * np.pi * times[:, None] * np.array([[330.0, 440.0]]))
-    st.finish(picture, movie, 2, 60, stereo)
+    click = root / "switch.wav"
+    dry = np.zeros((4800, 2), dtype="<i2")
+    dry[1200, :] = [29000, -23000]
+    with wave.open(str(click), "wb") as stream:
+        stream.setnchannels(2)
+        stream.setsampwidth(2)
+        stream.setframerate(st.RATE)
+        stream.writeframes(dry.tobytes())
+    # The monitor shows the arithmetic fold-down at the source rate.
+    peaks = review.audio_curve(click, 6, 60)
+    assert abs(peaks[1] - 20 * np.log10(3000 / 32768)) < 1e-5
+    assert peaks[0] == -100 and peaks[2] == -100
+    take = st.Cue(click, 60, 3, 0, 0.1, -8, "Switch")
+    assert take.contact()["peak_ms"] == 22
+    tuned = take.at_peak()
+    assert tuned.contact()["peak_ms"] == 0 and take.hit_ms == 3
+    dry[1920, :] = dry[1200, :]
+    assert st.contact(dry, 0.025)["status"] == "multiple"
+    st.finish(picture, movie, 2, 60, stereo, [tuned])
     cli(
         "review.py",
         movie,

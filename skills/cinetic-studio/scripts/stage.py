@@ -11,7 +11,7 @@ import shutil
 import subprocess as sp
 import tempfile
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
@@ -444,7 +444,11 @@ def _parts(scene, out, start, stop, settings, samples, check, cache, inputs, rev
 
 
 def _assemble(parts, folder, out, fps, total):
-    """Copy the encoded packets and check that every presentation time lies on the grid."""
+    """Keep encoded packets, preserve PTS and verify both presentation and decode clocks."""
+    # A one- or two-frame final part can have less reordering delay than
+    # the preceding x264 streams. Give all packets the first stream's lead.
+    rate = Fraction(str(fps))
+    tick = f"{rate.denominator}/({rate.numerator}*TB)"
     order = folder / (uuid.uuid4().hex + ".ffconcat")
     if shutil.disk_usage(out.parent).free < sum(p.stat().st_size for p, _ in parts) + 10_000_000:
         raise OSError("Insufficient space to assemble the picture. The parts are still saved.")
@@ -472,6 +476,8 @@ def _assemble(parts, folder, out, fps, total):
                     "0:v:0",
                     "-c:v",
                     "copy",
+                    "-bsf:v",
+                    f"setts=pts=PTS:dts=STARTDTS+N*{tick}:duration={tick}",
                     "-movflags",
                     "+faststart",
                     str(movie),
@@ -489,7 +495,7 @@ def _assemble(parts, folder, out, fps, total):
                     "-select_streams",
                     "v:0",
                     "-show_entries",
-                    "stream=time_base:packet=pts",
+                    "stream=time_base:packet=pts,dts",
                     "-of",
                     "json",
                     str(movie.resolve()),
@@ -497,8 +503,11 @@ def _assemble(parts, folder, out, fps, total):
             )
         )
         pts = sorted(int(p["pts"]) for p in info["packets"])
-        step = 1 / (Fraction(info["streams"][0]["time_base"]) * Fraction(str(fps)))
-        if len(pts) != total or any(p != round(i * step) for i, p in enumerate(pts)):
+        dts = [int(p["dts"]) for p in info["packets"]]
+        step = 1 / (Fraction(info["streams"][0]["time_base"]) * rate)
+        if len(pts) != total or any(
+            p != round(i * step) or dts[i] - dts[0] != p for i, p in enumerate(pts)
+        ):
             raise RuntimeError("Unexpected timing at a part boundary. The parts are still saved.")
         if out.exists():
             raise FileExistsError(out)
@@ -607,6 +616,52 @@ def music_cut(src, edits, seconds, fps=60, overlap=0.028):
     return bus
 
 
+def contact(take, hit_s, before_ms=20, after_ms=35):
+    """Measure an isolated 48 kHz effect against its own edit mark.
+
+    Signed milliseconds in playback order. A positive peak_ms is late. Rise is the
+    first sample within 20 dB of the peak in the selected window. This is diagnostic,
+    especially on filtered stems. A music bed can hide the intended attack.
+    """
+    wave = np.asarray(take, dtype="f8")
+    if wave.ndim == 1:
+        wave = wave[:, None]
+    if wave.ndim != 2 or wave.shape[1] not in (1, 2):
+        raise ValueError("Supply mono or stereo sample rows.")
+    if not (0 <= hit_s < len(wave) / RATE and 0 <= before_ms <= 250 and 0 <= after_ms <= 250):
+        raise ValueError("Check the hit time and one-shot search window.")
+    hit = round(hit_s * RATE)
+    lo = max(0, hit - round(before_ms * RATE / 1000))
+    hi = min(len(wave), hit + round(after_ms * RATE / 1000) + 1)
+    if hit >= len(wave) or hi - lo < 8:
+        raise ValueError("Choose a longer contact window inside the sound.")
+    env = np.abs(wave[lo:hi]).max(axis=1)
+    top = int(env.argmax())
+    height = env[top]
+    if not np.isfinite(env).all() or height < 1e-7:
+        raise ValueError("No measurable attack at the given mark.")
+    rise = int(np.argmax(env >= 0.1 * height))
+    # Distinguish a second press from ringing in the same press. Require a
+    # continuous quiet gap and a second peak of comparable size on the far side.
+    gap = round(0.0015 * RATE)
+    quiet = np.flatnonzero(env < 0.08 * height)
+    gaps = quiet[: -gap + 1][(quiet[gap - 1 :] - quiet[: -gap + 1]) == gap - 1]
+    left = int(gaps[gaps < top].max(initial=0))
+    right = int(gaps[gaps > top].min(initial=len(env)))
+    rival = max(env[:left].max(initial=0), env[right:].max(initial=0))
+    status = "isolated"
+    if (top < 2 and lo) or (top >= len(env) - 2 and hi < len(wave)):
+        status = "edge"
+    elif rival >= 0.75 * height:
+        status = "multiple"
+    return {
+        "status": status,
+        "rise_ms": round((lo + rise - hit) * 1000 / RATE, 4),
+        "peak_ms": round((lo + top - hit) * 1000 / RATE, 4),
+        "peak_sample": lo + top,
+    }
+
+
 @dataclass(frozen=True)
 class Cue:
     """Recorded effect. Time points refer to the untrimmed source, even at a new speed."""
@@ -622,6 +677,28 @@ class Cue:
     speed: float = 1.0
     reverse: bool = False
     tail: float = 0.028
+
+    def contact(self, before_ms=20, after_ms=35):
+        """Inspect the actual pitched, reversed, panned and faded dry take."""
+        y, hit = self.sound()
+        info = contact(y, hit, before_ms, after_ms)
+        change = (info["peak_sample"] / RATE - hit) * round(RATE * self.speed)
+        origin = round((self.hit_ms / 1000 - self.start) * RATE)
+        sample = origin + round(-change if self.reverse else change)
+        info["source_ms"] = round((self.start + sample / RATE) * 1000, 6)
+        return info
+
+    def at_peak(self, before_ms=20, after_ms=35):
+        """Explicitly aim an isolated short click at the frame. Leave this Cue untouched."""
+        info = self.contact(before_ms, after_ms)
+        if info["status"] != "isolated":
+            raise ValueError("Select one complete click or mark the intended contact manually.")
+        tuned = replace(self, hit_ms=info["source_ms"])
+        # Rebuilding a cue can change its fades. Never silently pick a different pulse.
+        check = tuned.contact(2, 2)
+        if check["status"] != "isolated" or abs(check["peak_ms"]) > 0.125:
+            raise ValueError("The peak moved after trimming. Audition and set hit_ms manually.")
+        return tuned
 
     def sound(self):
         if not 0.25 <= self.speed <= 4 or abs(self.pan) > 1 or self.tail < 0:

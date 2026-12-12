@@ -13,7 +13,9 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 - The standalone skill lives in `skills/cinetic-studio`. A single folder holds the directing method, tools and local review player. It can start from a product brief alone.
 - New films use sans serif throughout. A type check reads font metadata and produces an outline specimen. The lettering tool supports variable axes, complete shaped runs, contour traces, measured counter openings and distance fields for real depth.
 - The stage supports camera registration, subframe exposure, resumable segments, music edits, ducking, measured cue timing and two-pass mastering.
+- Every resumed join checks both presentation and decode timing, including short final segments. A separate click check measures the onset and peak after trim, speed, direction and pan, before testing placement in the final mix.
 - An offline source guide, audio receipts, pulse analysis, cadence checks, native detail strips and a local frame player support final review.
+- The player measures its mono waveform at the source sample rate and averages the left and right channels. Loudness and true peak readings use the original mix.
 - The Remotion kit and its project workflow remain available under `skills/cinetic`.
 
 ## [2.0.0] - 2026-11-29

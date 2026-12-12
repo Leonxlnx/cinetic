@@ -37,8 +37,10 @@ def cadence(src, fps):
     return [i for i in range(1, len(pts)) if abs((pts[i] - pts[i - 1]) * fps - 1) > 0.15]
 
 
-def audio_curve(src, n, fps, offset=0):
-    # The timeline is for contact review. EBU true peak is measured separately.
+def audio_curve(src, n, fps, offset=0, rate=48000):
+    # Keep the original sample rate and unity gain on correlated channels.
+    # FFmpeg's floating-point stereo fold can otherwise add 3 dB to center sounds.
+    # The EBU meter measures true peak on the original channels separately.
     import array
 
     data = subprocess.check_output(
@@ -55,10 +57,10 @@ def audio_curve(src, n, fps, offset=0):
             "0:a:0",
             "-filter_threads",
             "1",
-            "-ac",
-            "1",
+            "-af",
+            "aresample=ochl=mono:rematrix_maxval=1",
             "-ar",
-            "24000",
+            str(rate),
             "-f",
             "f32le",
             "-",
@@ -69,7 +71,7 @@ def audio_curve(src, n, fps, offset=0):
         wave.byteswap()
 
     def at(i):
-        return max(0, round((i / fps - offset) * 24000))
+        return max(0, round((i / fps - offset) * rate))
 
     def peak(i):
         seg = wave[at(i) : at(i + 1)]
@@ -612,7 +614,7 @@ def inspect(src, out, args):
         if "duration" in au and abs(float(au["duration"]) - n / fps) > max(0.08, 1 / fps):
             issues.append("Audio and picture differ in duration.")
     out.mkdir(parents=True, exist_ok=True)
-    values = audio_curve(src, n, fps, offset) if audio else []
+    values = audio_curve(src, n, fps, offset, int(au.get("sample_rate") or 48000)) if audio else []
     curve = [f"{db:.2f}" for db in values] if audio else [""] * n
     if args.cues:
         report["contacts"] = marks(args.cues, change, values, fps)
