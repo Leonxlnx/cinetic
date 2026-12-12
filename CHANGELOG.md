@@ -12,6 +12,7 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 - Studio now directs a complete task across several product capabilities, with an early product reveal, restrained typography and effects tied to visible changes.
 - A single-line caption helper measures margins, weight, width and actual stem shape while retaining the separate low-level controls for native labels.
+- Moving thumbnails can blend cached image sizes according to their projected dimensions. A Skia example and a shutter spacing test cover two common sources of flicker and double edges.
 - Layer reveals accept antialiased selections and timing fields. Optional local cells let a short effect follow the source geometry.
 - Audition two to eight licensed local excerpts at matched loudness with a shared headroom constraint. The offline source guide now includes 42 compositions by eight artists.
 - A frame-indexed edit list adds decoded beat sheets, a loop for each beat and questions about time spent away from the product to the offline review player.

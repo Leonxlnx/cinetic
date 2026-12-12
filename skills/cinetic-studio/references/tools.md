@@ -154,6 +154,38 @@ for i in range(48, 96):
 
 Use `placed.ink` for text bounds. Keep first, last and nearest-edge frames for inspection. Pass `samples=exposures` to the renderer. Include the fastest visible part of each object. At a new shot use `cut=True` in the estimate and give that frame to `render` in `cuts`. Check the result at real speed.
 
+At a speed of 125 pixels per frame, a .36 shutter exposes 45 pixels of travel. Six samples put copies of a stem 7.5 pixels apart. Twenty-three keep them under two pixels apart. Increase samples only around the fastest frames, or reduce exposure and check the new motion at speed. For fine features, test `spacing=1`. Keep a direct cut out of any velocity estimate.
+
+### Stabilize moving thumbnails
+
+When a detailed image shrinks on a tilted surface, some raster paths skip the expected mip filtering. Check the decoded detail against a small reference rendered at higher resolution and reduced by area. If rails, small type or highlights shimmer, try `raster_passes`. It picks adjacent cached resolutions and blends them as the screen size changes. It returns up to two `(width, height, opacity)` draws in the order required for source-over. The opacity of the two layers together equals the requested opacity.
+
+Measure the two projected midlines in **output pixels**. Source images must be opaque. The example uses Skia and a caller-supplied `area(w, h)` that returns a resized Skia image. Cache those exact sizes per artwork. Generate each one with an area filter from the original, such as `cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA)` when using OpenCV.
+
+```python
+import math
+import skia as sk
+import stage as st
+
+def tilt_art(canvas, source_size, area, box, opacity=1.0):
+    left, top, right, bottom = box
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    pts = canvas.getTotalMatrix().mapPoints(
+        [(left, cy), (right, cy), (cx, top), (cx, bottom)]
+    )
+    def length(a, b):
+        return math.hypot(a.x() - b.x(), a.y() - b.y())
+    size = length(pts[0], pts[1]), length(pts[2], pts[3])
+    dest = sk.Rect.MakeLTRB(*box)
+    sampling = sk.SamplingOptions(sk.FilterMode.kLinear)
+    for w, h, alpha in st.raster_passes(source_size, size, opacity):
+        brush = sk.Paint()
+        brush.setAlphaf(alpha)
+        canvas.drawImageRect(area(w, h), dest, sampling, brush)
+```
+
+Keep the same bounds for both draws. Apply an antialiased edge or rounded clip once to the finished group. For transparent sources, interpolate the two premultiplied samples in one shader and composite once. For a steep angle, use GPU derivatives and anisotropic filtering across the surface. Keep controls, live text and pointers separate and draw them at final resolution.
+
 ## Render and mix
 
 Build a custom `scene(t, frame)` that returns an RGB NumPy array of shape (1080, 1920, 3) and dtype uint8. Render positions at t in seconds. Use frame for stepped data, one-frame impacts, signs and shot choice. For example, `frame >= press` stays constant across every exposure sample. Raster renditions should have proper alpha handling and anti-aliased edges. Keep text sharp on holds.

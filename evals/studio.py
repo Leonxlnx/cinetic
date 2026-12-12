@@ -119,6 +119,13 @@ def exercise(root, font):
     assert texture.at(*window.center) > 0 and texture.data.min() < 0
     assert st.handoff(lambda t: [(1, 2)], lambda t: [(1, 2)], 1)["max_px"] == 0
 
+    # A thin title travels 125 pixels per frame. Keep the exposed samples under two pixels apart.
+    assert st.sample_count(lambda t: [(7500 * t, 0)], 1, shutter=0.36) == 23
+    draws = st.raster_passes((1600, 900), (232, 130.5), 0.67)
+    assert len(draws) == 2 and draws[0][0] < draws[1][0] < 1600
+    assert abs(np.prod([1 - a for w, h, a in draws]) - 0.33) < 1e-8
+    assert st.raster_passes((800, 600), (0, 90)) == ()
+
     y, x = np.indices((24, 39))
     alpha = np.clip((16 - np.hypot(x - 18, y - 10)) / 3, 0, 1).astype("float32")
     gate = st.reveal_mask(alpha, x, cell=(4, 3), jitter=0.18, seed=2)

@@ -246,6 +246,52 @@ def handoff(outgoing, incoming, t, fps=60):
     }
 
 
+def raster_passes(source, footprint, opacity=1.0, oversample=1.5):
+    """Plan area-filtered draws of an opaque image at a moving projected size.
+
+    source is the original (width, height) in pixels. footprint is the width and height in
+    output pixels along the projected midlines. Draw each (width, height, alpha) in order,
+    source-over into the same bounds, inside one edge mask. Cache area resizes of the original.
+    For strong perspective or anisotropy prefer per-pixel texture gradients on the GPU.
+    """
+    w, h = source
+    x, y = footprint
+    if (
+        any(type(d) is not int or d < 1 for d in (w, h))
+        or not all(math.isfinite(v) for v in (x, y, opacity, oversample))
+        or min(x, y) < 0
+        or not 0 <= opacity <= 1
+        or oversample <= 0
+    ):
+        raise ValueError("Check source pixels, projected lengths, opacity and oversampling.")
+    if not opacity or not min(x, y):
+        return ()
+    # Half octaves keep the resize cache small. Ease across their boundaries.
+    scale = oversample * math.sqrt(x / w * (y / h))
+    if scale >= 1:
+        return ((w, h, opacity),)
+    if scale * max(w, h) <= 1:
+        return ((1, 1, opacity),)
+    level = -2 * math.log2(scale)
+    i = math.floor(level)
+    u = level - i
+    u = u * u * (3 - 2 * u)
+
+    def pixels(index):
+        s = 2 ** (-index * 0.5)
+        return max(1, round(w * s)), max(1, round(h * s))
+
+    high, low = pixels(i), pixels(i + 1)
+    if high == low or u <= 1e-12:
+        return ((*high, opacity),)
+    if u >= 1 - 1e-12:
+        return ((*low, opacity),)
+    # The second draw covers some of the first. Keep background transmission at 1-opacity.
+    top = opacity * (1 - u)
+    bottom = opacity * u / (1 - top)
+    return ((*low, min(1.0, bottom)), (*high, top))
+
+
 def sample_count(project, t, fps=60, shutter=0.42, spacing=2.0, cut=False):
     """Estimate exposures from travel in final pixels. project(seconds) returns screen (x,y) anchors.
     Include fast tips and corners at several depths. Keep the same anchors in the same shot.
