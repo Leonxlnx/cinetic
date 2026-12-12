@@ -335,7 +335,7 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1
           python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 skia-python==144.1 uharfbuzz==0.57.0
 
       - name: Check the portable skill, lettering, encode and review

@@ -49,7 +49,7 @@ All new type starts with sans serif, including UI labels, captions, numbers and 
 
 ### Start small
 
-The method works with an existing renderer. The bundled command-line tools use Python 3.10+ and FFmpeg with ffprobe. Use a project environment for optional packages. Add `numpy` for timing, exposure and mixing, `skia-python` and `uharfbuzz` for lettering, and `scipy` for signed distance fields. The [examples](skills/cinetic-studio/references/tools.md) show how to run each step.
+The method works with an existing renderer. The bundled command-line tools use Python 3.10+ and FFmpeg with ffprobe. Use a project environment for optional packages. Add `numpy` for timing, exposure and mixing, `skia-python` and `uharfbuzz` for lettering, and `scipy` for signed distance fields. On a minimal Ubuntu host, include `libgl1 libegl1 libfontconfig1` and a local sans font for Skia. The [examples](skills/cinetic-studio/references/tools.md) show how to run each step.
 
 ```sh
 python skills/cinetic-studio/scripts/sound.py suggest music --shortlist 3
