@@ -8,7 +8,16 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
-### Cinetic 3 · Studio preview
+### Cinetic 3 · Studio preview 2
+
+- Studio now directs a complete task across several product capabilities, with an early product reveal, restrained typography and effects tied to visible changes.
+- A single-line caption helper measures margins, weight, width and actual stem shape while retaining the separate low-level controls for native labels.
+- Layer reveals accept antialiased selections and timing fields. Optional local cells let a short effect follow the source geometry.
+- Audition two to eight licensed local excerpts at matched loudness with a shared headroom constraint. The offline source guide now includes 42 compositions by eight artists.
+- A frame-indexed edit list adds decoded beat sheets, a loop for each beat and questions about time spent away from the product to the offline review player.
+- The Remotion guidance also defaults to restrained product typography. Existing renders and project APIs are unchanged.
+
+### Cinetic 3 · Studio preview 1
 
 - The standalone skill lives in `skills/cinetic-studio`. A single folder holds the directing method, tools and local review player. It can start from a product brief alone.
 - New films use sans serif throughout. A type check reads font metadata and produces an outline specimen. The lettering tool supports variable axes, complete shaped runs, contour traces, measured counter openings and distance fields for real depth.

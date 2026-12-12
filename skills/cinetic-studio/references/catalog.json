@@ -36,6 +36,41 @@
       "terms": "https://bigsoundbank.com/licenses.html",
       "license": "CC0 1.0",
       "link": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "ketsa": {
+      "artist": "Ketsa",
+      "terms": "https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/too-fly/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by Ketsa. Free Music Archive. CC BY 4.0."
+    },
+    "handz": {
+      "artist": "1000 Handz",
+      "terms": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/garage-baker/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by 1000 Handz. 1000Handz.com. CC BY 4.0."
+    },
+    "nihilore": {
+      "artist": "Nihilore",
+      "terms": "https://www.nihilore.com/license",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by Nihilore. https://www.nihilore.com/ CC BY 4.0."
+    },
+    "kv": {
+      "artist": "KV",
+      "terms": "https://www.free-stock-music.com/kv-pool.html",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by KV | https://www.youtube.com/c/KVmusicprod\nRoyalty Free Music by https://www.free-stock-music.com\nCreative Commons / Attribution 4.0 International (CC BY 4.0)"
+    },
+    "liqwyd": {
+      "artist": "LiQWYD",
+      "terms": "https://www.free-stock-music.com/liqwyd-so-good.html",
+      "license": "CC BY 3.0",
+      "link": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "{title} by LiQWYD | https://www.liqwydmusic.com\nRoyalty Free Music by https://www.free-stock-music.com\nCreative Commons / Attribution 3.0 Unported License (CC BY 3.0)"
     }
   },
   "music": {
@@ -43,7 +78,7 @@
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/origami/",
       "tags": "jazz electronic playful groove",
-      "idea": "Let an object arrive late on purpose, then let its shadow catch the pulse."
+      "idea": "Leave a beat for the pointer to land. Let the resulting selection answer on the next accent."
     },
     "Simulacra": {
       "rights": "scott",
@@ -79,13 +114,13 @@
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/machina/",
       "tags": "ambient glitch electronic sci-fi",
-      "idea": "Reveal the shape of an unseen machine by what each pulse displaces."
+      "idea": "Use the empty space behind each pulse to isolate one part of a moving assembly."
     },
     "Emergent": {
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/emergent/",
       "tags": "hybrid strings dark synth build",
-      "idea": "Hide a word inside a shadow and let the growing light expose it."
+      "idea": "Follow a source image as its missing detail slowly becomes visible."
     },
     "Neon": {
       "rights": "scott",
@@ -127,7 +162,7 @@
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/goliath/",
       "tags": "percussion brass action intense",
-      "idea": "Aim a heavy contact at the low hit. Delay the small debris."
+      "idea": "Use a low hit for a controlled mechanical stop. Leave its immediate response audible."
     },
     "Terminus": {
       "rights": "scott",
@@ -145,7 +180,7 @@
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/call-to-adventure/",
       "tags": "orchestral sweeping adventure melody",
-      "idea": "Make one prop the hero. Stage its return at room scale."
+      "idea": "Stay with the first choice as it becomes part of a much larger result."
     },
     "Life in Silico": {
       "rights": "scott",
@@ -181,14 +216,14 @@
       "rights": "scott",
       "source": "https://www.scottbuckley.com.au/library/resonance/",
       "tags": "electronic dark guitar pulse synth",
-      "idea": "Use the change in density to cross from flat print into solid space."
+      "idea": "Reveal what happened outside the original working area as the music opens up."
     },
     "Cold Funk": {
       "rights": "kevin",
       "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100499",
       "bpm": 112,
       "tags": "funk groove guitar playful",
-      "idea": "Bounce an inflated word on the bass, then let the consonants answer."
+      "idea": "Let one clip lock to the beat and have the neighboring clips close the gap on the backbeat."
     },
     "Cipher": {
       "rights": "kevin",
@@ -216,7 +251,7 @@
       "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100843",
       "bpm": 92,
       "tags": "light playful groove",
-      "idea": "Set up a repeating print and give one tile a different job."
+      "idea": "Move through a library of related choices in place. Finish on one that visibly changes the outcome."
     },
     "Old Key": {
       "rights": "loyalty",
@@ -234,13 +269,13 @@
       "rights": "loyalty",
       "source": "https://loyaltyfreakmusic.com/music/roller-disco-dance-dance/",
       "tags": "dance disco electronic",
-      "idea": "Follow the same silhouette through three rotations at different depths."
+      "idea": "Lock one detail in place through a quick series of different applications."
     },
     "People are spinning": {
       "rights": "loyalty",
       "source": "https://loyaltyfreakmusic.com/music/to-chill-and-stay-awake/",
       "tags": "ambient electronic lofi vaporwave",
-      "idea": "Keep a word in sharp focus as the supporting type cycles through different widths."
+      "idea": "Hold a selected row steady while its neighbors move into the new order."
     },
     "HYPRA METAL": {
       "rights": "loyalty",
@@ -259,6 +294,46 @@
       "source": "https://loyaltyfreakmusic.com/music/melodies-with-a-beat/",
       "tags": "ambient lofi vaporwave",
       "idea": "Use a steady hand gesture at three scales. Find a moment when the background can disappear."
+    },
+    "Too Fly": {
+      "rights": "ketsa",
+      "source": "https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/too-fly/",
+      "tags": "guitar electric plucked live brass funk warm groove",
+      "idea": "Set the first physical contact in the gap between guitar figures. Find the brass phrase for the widest view."
+    },
+    "Garage Baker": {
+      "rights": "handz",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/garage-baker/",
+      "tags": "agile electronic drum bass breakbeat piano",
+      "idea": "Use the quick accents for changes of view. Leave the piano break free for a comparison that needs time to read."
+    },
+    "Monolithic": {
+      "rights": "nihilore",
+      "source": "https://www.nihilore.com/drum-n-bass",
+      "tags": "electronic rhythmic mechanical drum bass breakbeat pulse synth",
+      "idea": "Audition the change from half-time to quick percussion. Let one piece of a mechanism answer each changing rhythm."
+    },
+    "Pool": {
+      "rights": "kv",
+      "source": "https://www.free-stock-music.com/kv-pool.html",
+      "tags": "french house dance electronic disco groove bass",
+      "idea": "Put the first uninterrupted gesture on the long filtered pickup. Let the kick take over for an exact snap.",
+      "bpm": 129
+    },
+    "Arena": {
+      "rights": "kv",
+      "source": "https://www.free-stock-music.com/kv-arena.html",
+      "tags": "french house dance electronic bass bright",
+      "idea": "Take an audible bass change as the point to switch from a working view to playback. Try the recorded ending.",
+      "bpm": 128,
+      "terms": "https://www.free-stock-music.com/kv-arena.html"
+    },
+    "So Good": {
+      "rights": "liqwyd",
+      "source": "https://www.free-stock-music.com/liqwyd-so-good.html",
+      "tags": "bright keys vocal chop melodic upbeat electronic",
+      "idea": "A brief stop makes space for a single quiet contact before the returning beat. Let the earlier vocal detail float.",
+      "bpm": 110
     }
   },
   "fx": {

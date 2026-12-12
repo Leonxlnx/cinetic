@@ -25,7 +25,9 @@ button[aria-pressed=true]{color:var(--key);background:#392e20}
 #cursor{position:absolute;pointer-events:none;top:2px;bottom:0;width:1px;background:white;left:0}
 #cursor:before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid white}
 #tabs{padding:11px 15px;border-bottom:1px solid var(--stroke);display:flex;align-items:center;gap:3px}
-#tabs button{font-weight:550;font-size:13px}#tabs a{font-size:12px;margin-left:auto;color:var(--hint)}
+#tabs button{font-weight:550;font-size:13px;padding:8px}#tabs{flex-wrap:wrap}
+#list button>*{overflow-wrap:anywhere;min-width:0}
+#list button[aria-current=true] small{color:#f3ca84}
 aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 #list{max-height:calc(100svh - 206px);overflow-y:auto;scrollbar-width:thin}
 #list button{display:grid;align-items:baseline;grid-template-columns:58px 1fr;width:100%;text-align:left;padding:11px 18px;gap:3px 4px;border-radius:0;border-bottom:1px solid #2b2c31;font-weight:500;line-height:1.35}
@@ -66,7 +68,7 @@ aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 <div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
 </article>
 <aside>
-<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="cues" aria-pressed="false">Cues</button><button id="proof">Frames</button></div>
+<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="proof">Frames</button></div>
 <div id="list"></div><p id="asideNote"></p>
 </aside>
 </main>
@@ -104,6 +106,23 @@ for(const [a,b] of checks.near_solid_runs)rows.push([a,"Nearly solid",fmt(a)+" t
 for(const [a,b] of checks.possible_doubled_frames)rows.push([a,"Possible repeated frames",fmt(a)+" through "+fmt(b)]);
 for(const s of r.sheets)if(s.center!=null&&!rows.some(v=>v[0]===s.center))rows.push([s.center,"Marked frame","Inspect the nearby action"]);
 rows.sort((a,b)=>a[0]-b[0]);contacts.sort((a,b)=>a[0]-b[0]);q("cues").hidden=!contacts.length;
+const beats=r.edit?.beats||[],sections=beats.map(b=>{
+ const questions=r.edit.questions.filter(x=>x[0]===b.frame).map(x=>x[1]).join(' ');
+ return [b.frame,b.label,[b.kind,b.feature,b.seconds.toFixed(2)+' s'].filter(Boolean).join(' · ')+(questions?'  '+questions:'')];
+});
+const lists={events:rows,cues:contacts,edit:sections};
+q("edit").hidden=!beats.length;
+const editNote=beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
+let selected=-1;
+function currentBeat(){return beats.findIndex(b=>cur>=b.frame&&cur<b.stop)}
+function followBeat(){
+ if(tab!=='edit')return;
+ const idx=currentBeat();
+ if(idx===selected)return;
+ q("list").children[selected]?.removeAttribute("aria-current");
+ q("list").children[idx]?.setAttribute("aria-current","true");
+ selected=idx;
+}
 function pressed(k,v){q(k).setAttribute("aria-pressed",String(v))}
 function paint(){
  const d=Math.min(2,window.devicePixelRatio||1),w=chart.clientWidth,h=chart.clientHeight;
@@ -121,7 +140,7 @@ function paint(){
    if(data.audio.length){ctx.fillStyle="#80dfcf";ctx.fillRect(x,60,Math.max(b,.75),35*Math.max(0,Math.min(1,(data.audio[i]+42)/42)))}
  }
  if(looping){ctx.fillStyle="#ffffff1a";ctx.fillRect((start-from)*b,0,b*(end-start+1),h)}
- ctx.fillStyle="#faf9f6";for(let [f] of (tab==="events"?rows:contacts))ctx.fillRect((f-from+.5)*b-1,55,2,4);
+ ctx.fillStyle="#faf9f6";for(let [f] of lists[tab])ctx.fillRect((f-from+.5)*b-1,55,2,4);
 }
 function range(){
  const span=Math.min(last,Math.round(fps*2));from=zoom?Math.max(0,Math.min(last-span,cur-Math.floor(span/2))):0;
@@ -134,8 +153,13 @@ function update(f){
  q("stats").textContent="Δ "+data.change[cur].toFixed(2)+(data.audio.length?"   /   "+data.audio[cur].toFixed(1)+" dBFS":"");
  q("cursor").style.left=(100*(cur-from+.5)/(to-from+1))+"%";
  chart.setAttribute('aria-valuenow',cur);
+ followBeat();
 }
-function markLoop(){start=cap(cur-.5*fps);end=cap(cur+.5*fps)}
+function markLoop(){
+ if(tab==='edit'&&selected>=0){
+   start=beats[selected].frame;end=beats[selected].stop-1;
+ }else{start=cap(cur-.5*fps);end=cap(cur+.5*fps)}
+}
 function jump(f,pause=true,focus=false){
  if(pause)V.pause();
  update(f);
@@ -164,21 +188,25 @@ chart.onpointerdown=e=>{drag=true;chart.setPointerCapture(e.pointerId);scrub(e)}
 chart.onpointermove=e=>{if(drag)scrub(e)};chart.onlostpointercapture=chart.onpointerup=()=>drag=false;
 function show(which){
  tab=which;
- pressed('events',which==='events');pressed('cues',which==='cues');q("list").replaceChildren();
- for(const [f,name,detail] of (which==="events"?rows:contacts)){
+ selected=-1;
+ for(const name of Object.keys(lists))pressed(name,which===name);
+ q("list").replaceChildren();
+ for(const [f,name,detail] of lists[which]){
    const btn=document.createElement("button");
    for(const [tag,text] of [['time',fmt(f)],['span',name],['small',detail]]){let el=document.createElement(tag);el.textContent=text;btn.appendChild(el)}
    btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");jump(f,true,true)};
    q("list").appendChild(btn);
  }
  q("list").scrollTop=0;
- q("asideNote").textContent=which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
+ q("asideNote").textContent=which==="edit"?editNote:which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
+ followBeat();markLoop();
  paint();
 }
 q("events").onclick=()=>show('events');q("cues").onclick=()=>show("cues");
+q("edit").onclick=()=>show("edit");
 const gallery=q('sheets'),menu=q('choose'),hover=q('hover'),tiles=q('tiles');
 for(const [i,s] of r.sheets.entries()){
- const label=s.center==null?'Overview':fmt(s.center)+(s.point?'   ·   1:1 at '+s.point.join(', '):'   ·   Motion');
+ const label=s.title||(s.center==null?'Overview':fmt(s.center)+(s.point?'   ·   1:1 at '+s.point.join(', '):'   ·   Motion'));
  menu.add(new Option(label,String(i)));
 }
 function displaySheet(){
@@ -197,7 +225,8 @@ q('proof').onclick=()=>{
  V.pause();
  const at=r.sheets.findIndex(s=>s.point&&s.frames_in_reading_order.includes(cur));
  const strip=r.sheets.findIndex(s=>s.center!=null&&s.frames_in_reading_order.includes(cur));
- menu.selectedIndex=Math.max(0,at>=0?at:strip);
+ const beat=tab==='edit'?r.sheets.findIndex(s=>s.title&&s.frames_in_reading_order.includes(beats[selected]?.sample)):-1;
+ menu.selectedIndex=Math.max(0,beat>=0?beat:at>=0?at:strip);
  displaySheet();gallery.showModal();
 };
 function cell(e){

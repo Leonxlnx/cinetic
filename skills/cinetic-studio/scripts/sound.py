@@ -72,7 +72,10 @@ def suggest(args):
         if "credit" in rights:
             print(rights["credit"].format(title=title))
         if "terms" in rights:
-            print(rights["terms"], rights["link"])
+            terms = item.get("terms", rights["terms"])
+            if terms != item["source"]:
+                print(terms)
+            print(rights["link"])
 
 
 def metadata(path):

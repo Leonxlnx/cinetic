@@ -57,6 +57,68 @@ def zoom(start, end, p):
     return start * (end / start) ** p
 
 
+def reveal_mask(coverage, order, *, cell=1, jitter=0, seed=0):
+    """Precompute an effect limited to a real selection or image layer.
+
+    Both inputs are H×W arrays in local coordinates. Coverage is antialiased
+    alpha in [0,1]. Order is any scalar per pixel, e.g. time along a path,
+    luminance or distance from contact. Smaller values appear first. Group
+    the timing into cells only where there is a reason for discrete steps.
+    cell is a pixel count or (width, height). Jitter is a fraction of the
+    duration. Seed it once. Evaluate the returned function at progress 0–1.
+    """
+    a = np.array(coverage, dtype=np.float32, copy=True)
+    key = np.asarray(order, dtype=np.float64)
+    if not a.size or a.ndim != 2 or key.shape != a.shape:
+        raise ValueError("Use two equally sized, nonempty H×W arrays.")
+    if not np.isfinite(a).all() or a.min() < 0 or a.max() > 1 or a.max() == 0:
+        raise ValueError("Provide visible coverage in [0,1].")
+    pair = cell if isinstance(cell, (list, tuple)) else (cell, cell)
+    if len(pair) != 2 or any(type(x) is not int or x < 1 for x in pair):
+        raise ValueError("Use integer cell dimensions of at least one pixel.")
+    if not 0 <= jitter <= 1:
+        raise ValueError("Jitter must be in [0,1].")
+    w, h = pair
+    rows = np.arange(0, a.shape[0], h)
+    cols = np.arange(0, a.shape[1], w)
+
+    def totals(x):
+        return np.add.reduceat(np.add.reduceat(x, rows, axis=0, dtype=np.float64), cols, axis=1)
+
+    # Inactive pixels never pull an edge tile across time or leak outside the matte.
+    if not np.isfinite(key[a > 0]).all():
+        raise ValueError("Use finite timing values inside the selection.")
+    mass = totals(a)
+    visible = mass > 0
+    values = totals(np.where(a > 0, key, 0) * a)[visible] / mass[visible]
+    span = np.ptp(values)
+    values = (values - values.min()) / span if span > 0 else np.full_like(values, 0.5)
+    if jitter:
+        values = (1 - jitter) * values + jitter * np.random.default_rng(seed).random(len(values))
+    times = np.zeros(mass.shape, dtype=np.float32)
+    times[visible] = values
+    iy = (np.arange(a.shape[0]) // h)[:, None]
+    ix = np.arange(a.shape[1]) // w
+
+    def at(progress, feather=0.1):
+        """Return float32 coverage. Feather is the fraction spent exposing each cell."""
+        if not math.isfinite(progress) or not 0 <= feather <= 1:
+            raise ValueError("Use finite progress and a feather in [0,1].")
+        if progress <= 0:
+            return np.zeros_like(a)
+        if progress >= 1:
+            return a.copy()
+        if feather == 0:
+            layer = times <= progress
+        else:
+            d = float(feather)
+            x = np.clip((float(progress) - (1 - d) * times) / d, 0, 1)
+            layer = x * x * (3 - 2 * x)
+        return np.multiply(a, layer[iy, ix], dtype=np.float32)
+
+    return at
+
+
 def arc(p, start, control, end):
     return tuple(
         (1 - p) ** 2 * a + 2 * p * (1 - p) * b + p * p * c for a, b, c in zip(start, control, end)
@@ -577,6 +639,89 @@ def _fade(x, attack, release):
             y[:n] *= np.sin(np.linspace(0, math.pi / 2, n))[:, None] ** 2
 
 
+def _meter(bus, loud):
+    audio = ["-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0"]
+    pcm = bus.astype("<f4", copy=False).tobytes()
+    scan = sp.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-nostats",
+            "-filter_threads",
+            "2",
+            *audio,
+            "-af",
+            loud + ":print_format=json",
+            "-f",
+            "null",
+            "-",
+        ],
+        input=pcm,
+        stderr=sp.PIPE,
+        check=True,
+    )
+    stats = scan.stderr.decode(errors="replace")
+    v = json.loads(stats[stats.rindex("{") : stats.rindex("}") + 1])
+    if not all(math.isfinite(float(v[key])) for key in ("input_i", "input_tp")):
+        raise ValueError("Premix cannot be measured.")
+    return v, pcm, audio
+
+
+def audition(takes, output, seconds=8, *, lufs=-18, gap=0.5):
+    """Make a private, level-matched WAV comparison of (local file, start seconds) pairs.
+
+    Choose the excerpt starts to put decisive contacts at the same time. Apply
+    one constant gain per excerpt, reducing the common level if needed to leave
+    two dB of true-peak headroom. The arrangement and dynamics stay intact.
+    """
+    import wave
+
+    dest = Path(output)
+    if dest.suffix.lower() != ".wav":
+        raise ValueError("Choose a fresh .wav path for the audition.")
+    if dest.exists():
+        raise FileExistsError(dest)
+    takes = list(takes)
+    if not 2 <= len(takes) <= 8 or not 1 <= seconds <= 30 or not 0 <= gap <= 5:
+        raise ValueError("Compare 2–8 excerpts of 1–30 seconds, with a gap of 0–5 seconds.")
+    if not -36 <= lufs <= -12:
+        raise ValueError("Choose an audition level from -36 to -12 LUFS.")
+    count, pause = round(seconds * RATE), round(gap * RATE)
+    target, clips, report = float(lufs), [], []
+    for src, start in takes:
+        if not math.isfinite(start) or start < 0:
+            raise ValueError("Check the excerpt start in seconds.")
+        file = Path(src).resolve(strict=True)
+        cut = _decode(file, start, (count + 16) / RATE)[:count].copy()
+        if len(cut) != count or not np.isfinite(cut).all():
+            raise ValueError(f"Incomplete excerpt from {file.name}. Move the start earlier.")
+        _fade(cut, 0.008, 0.028)
+        meter, _, _ = _meter(cut, "loudnorm=I=-18:TP=-2:LRA=12")
+        level, peak = float(meter["input_i"]), float(meter["input_tp"])
+        target = min(target, level - peak - 2)
+        report.append(
+            {
+                "file": file.name,
+                "start_s": float(start),
+                "at_s": len(clips) * (count + pause) / RATE,
+                "source_lufs": level,
+                "source_dbtp": peak,
+            }
+        )
+        clips.append(cut)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("xb") as file, wave.open(file, "wb") as wav:
+        wav.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
+        for i, (clip, row) in enumerate(zip(clips, report)):
+            gain = target - row["source_lufs"]
+            row.update(target_lufs=round(target, 2), gain_db=round(gain, 2))
+            if i:
+                wav.writeframesraw(bytes(pause * 4))
+            pcm = np.rint(clip * (32767 * _db(gain)))
+            wav.writeframesraw(pcm.clip(-32768, 32767).astype("<i2").tobytes())
+    return report
+
+
 def _place(bus, clip, offset):
     k = round(offset * RATE)
     a = max(0, k)
@@ -911,30 +1056,7 @@ def finish(
     cues = [x if isinstance(x, Cue) else Cue(*x) for x in cues]
     bus = mix_audio(seconds, fps, bed, cues, ducks, fade)
     loud = f"loudnorm=I={lufs}:TP=-1.8:LRA=10"
-    audio = ["-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0"]
-    pcm = bus.astype("<f4").tobytes()
-    scan = sp.run(
-        [
-            "ffmpeg",
-            "-hide_banner",
-            "-nostats",
-            "-filter_threads",
-            "2",
-            *audio,
-            "-af",
-            loud + ":print_format=json",
-            "-f",
-            "null",
-            "-",
-        ],
-        input=pcm,
-        stderr=sp.PIPE,
-        check=True,
-    )
-    stats = scan.stderr.decode(errors="replace")
-    v = json.loads(stats[stats.rindex("{") : stats.rindex("}") + 1])
-    if not math.isfinite(float(v["input_i"])):
-        raise ValueError("Premix cannot be measured.")
+    v, pcm, audio = _meter(bus, loud)
     filt = (
         loud
         + ":linear=true"

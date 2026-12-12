@@ -4,7 +4,9 @@ Run these in the film project. Substitute the absolute path to this skill’s `s
 
 ## Find a score and the right take
 
-Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [36 compositions, three sound packs and 28 field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [42 compositions, three sound packs and 28 field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+
+To compare two to eight local recordings, call `st.audition([("audio/a.wav", 9.5), ("audio/b.wav", 24.0)], "work/compare.wav", seconds=8)` after importing `stage as st` below. Each pair is a source and start time in seconds. Choose starts so that the main accent falls on the same frame of the proof. The private 48 kHz stereo WAV contains equal-length excerpts separated by half a second. Each excerpt gets a constant gain, short edge fades and the same loudness target. The target drops for all excerpts when one needs extra peak headroom. The returned list includes `at_s` for the start of each excerpt, measured levels and gains. Check playback yourself. Remove the comparison from any shared package.
 
 Use `--avoid` once for each reserved title or artist, spelling the full name. Use `--shortlist` for a small contrasting selection. The first matching entry leads. The following entries favor different artists and fewer repeated tags. Audition each against the actual motion before choosing.
 
@@ -15,7 +17,9 @@ The examples use local filenames. Replace them, the credits and the measured tim
 ```text
 python <S>/sound.py suggest music --match "synth pulse"
 python <S>/sound.py suggest music --avoid "Origami" --avoid "Cold Funk" --shortlist 4
-python <S>/sound.py suggest music "Cold Funk"
+python <S>/sound.py suggest music --match "breakbeat" --shortlist 2
+python <S>/sound.py suggest music --match "guitar brass"
+python <S>/sound.py suggest music "So Good"
 python <S>/sound.py suggest fx --match paper
 python <S>/sound.py suggest fx --match mechanical --shortlist 3
 python <S>/rhythm.py audio/score.mp3 --bpm 117 --out score
@@ -91,44 +95,43 @@ For a Python vector scene, the optional `lettering.py` needs `skia-python` and `
 Run a type check before the first storyboard. Choose a new PNG path for each comparison.
 
 ```sh
-python <S>/lettering.py --specimen type.png --text "Hi 04:25 AV gq" fonts/Display.ttf fonts/UI.ttf
+python <S>/lettering.py --specimen type.png --text "Hi 04:25 AV gq" fonts/Regular.ttf fonts/UI.ttf
 ```
 
 Rows follow the terminal list. Blue indicates a sans signal, orange calls for visual inspection. A face marked x is omitted from the sheet, the command exits nonzero and `shape` raises. The check uses the embedded family, [OS/2 family class](https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc) and [PANOSE](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-doc/6063ca18-7f12-41bf-9e6b-eaaecdc315a0). Font metadata can be wrong or incomplete. Inspect every sample, especially roman capitals, punctuation, the number one and any substitution in code or UI. Repeat with the actual copy. Record family, file, license, selected axes and visual decision. Check the final pixels in other renderers too.
 
-For variable faces, read `font_report(file).axes`. Each tuple gives the tag, minimum, default and maximum. To open a word from narrow to wide while keeping the center of the O fixed on a baseline, supply a font that includes the `wdth` axis to this example.
+**New copy.** To place a short caption over a clean part of the frame, use a measured regular face. `size` is the nominal size at a 1080 px short edge. `y` is the vertical center as a fraction of height. The helper centers the visible outline horizontally, checks for a single line and preserves 10% horizontal and 9% vertical margins. Shorten text that fails to fit. Rebuild a wide composition for portrait.
 
 ```python
-from lettering import shape, font_report
+from lettering import shape, caption, font_report
 
-def unfold(file, phase, baseline=630):
+placed = caption("fonts/Regular.ttf", "Take two", size=62, y=.55)
+assert placed.fits((192, 97, 1728, 983))
+
+def measured_label(file, text, baseline=540):
+    # A variable face may support this weight. Static versions need the real cut.
     axes = {tag: (lo, hi) for tag, lo, _, hi in font_report(file).axes}
-    narrow, wide = axes["wdth"]
-    t = min(1, max(0, phase))
-    width = narrow + (wide - narrow) * t * t * (3 - 2 * t)
-    line = shape(file, "OPEN", axes={"wdth": width})
-    x, _ = line.place(260, 0, baseline).select("O").anchor()
-    return line.place(260, 580 - x, baseline)
+    setting = {}
+    if "wght" in axes and axes["wght"][0] <= 450 <= axes["wght"][1]:
+        setting = {"wght": 450}
+    line = shape(file, text, axes=setting)
+    return line.place(44, 960, baseline, align=.5)
 ```
 
-The axis values apply to both the HarfBuzz layout and the Skia outlines. Unavailable tags and values outside the supported range fail early. If the typeface is static, leave `axes` out. Check the widest pose against the shot bounds.
+For a variable face `font_report(file).axes` lists the tag, minimum, default and maximum. The axis values apply to both the HarfBuzz layout and the Skia outlines. Unavailable tags and values outside the supported range fail early. The report's `weight` and `width` give the OS/2 classes. Check a static file for the desired weight. The caption helper uses regular-to-medium settings and also samples the capital H if present. Some faces need manual verification. Inspect the result at real size.
 
-To separate a shaped phrase without losing the spacing, use `placed.select("word")` or iterate `placed.clusters`. Each piece exposes its positioned path, text, bounds, baseline, source index and measured outlines. See [Let type change the picture](type-and-vfx.md) for a traveling edge highlight and a camera path through a letter.
+**Native text.** Use the product's exact type metrics for its own controls. To extract a shaped word without losing the spacing, use `placed.select("word")` or iterate `placed.clusters`. Each piece exposes its positioned path, text, bounds, baseline, source index and measured outlines. [Visual effects and type](type-and-vfx.md) includes a pinned move through two editor views and a local reveal made with `st.reveal_mask`.
 
 ```python
 import skia as sk
 from lettering import shape
 
-# A changing value uses the same baseline and right edge every time.
+# A changing value keeps the same baseline and right edge every time.
 def count(canvas, text, file):
     line = shape(file, text, features={"tnum": True})
-    label = line.place(86, 1260, 568, align=1)
+    label = line.place(70, 1260, 568, align=1)
     assert label.fits((640, 450, 1290, 620), inset=12), (text, label.ink)
     canvas.drawPath(label.path, sk.Paint(Color=0xff121212, AntiAlias=True))
-
-# A stationary title can instead be centered on its visible ink.
-title = shape("fonts/Display.ttf", "Hold that thought.", tracking=-.02)
-placed = title.place(142, 960, 540, align=.5, center_ink=True)
 ```
 
 `line.width(size)` includes advances and spaces. `placed.ink` measures the actual curves. The box is left, top, right, bottom before any outer camera move. Check all values and kern-critical pairs in advance. Verify that the font implements tabular digits, then confirm the result by eye. A long label that fails at a legible size needs a better shot. Avoid shrinking an entire UI to rescue one line.
@@ -162,7 +165,7 @@ st.render(scene, "contact.mp4", 40, start=330, stop=400, samples=3)
 st.render(scene, "picture.mp4", 40, fps=60, cuts=[360, 1590],
           samples=lambda t: 5 if 5.2 < t < 6.7 else 2, threads=4,
           cache="work/parts", chunk=240,
-          inputs=[__file__, "fonts/Display.ttf"], revision="take 1")
+          inputs=[__file__, "fonts/Regular.ttf"], revision="take 1")
 
 hit = st.Cue("audio/latch.wav", 360, 96, 0, .24, -12, "latch", pan=.12)
 print(hit.contact())  # Check the sound that will actually play.
@@ -195,6 +198,23 @@ Path("matches.json").write_text(json.dumps(found, indent=2), encoding="utf8")
 Pass `matches.json` to `review.py --cues` for the extra timing evidence. The test looks within 85 ms of contact. The delay of a strong match is positive when the take arrives late. Verify both streams start together. For a custom mix, `st.find_hit(program, take, target_s, hit_s)` accepts floating-point stereo samples at 48 kHz and times in seconds. Use the edited take after speed, reversal and filtering. A repeated loop, quiet tail, heavy processing or competing sound can produce weak, ambiguous or incorrect matches. Listen before shifting anything.
 
 ## Review a delivered file
+
+**Optional edit map.** Write `edit.json` as an array of the changes a viewer should notice. Add `--edit edit.json` to the review command below. This lets the editor compare a plan directly with images sampled from the actual MP4. Here is a compact example for a short demonstration. Use the real frames of your cut.
+
+```json
+[
+  {"frame": 0, "kind": "product", "label": "Recognize the session", "sample": 12},
+  {"frame": 48, "kind": "action", "label": "Select the second take", "feature": "Takes"},
+  {"frame": 112, "kind": "result", "label": "A shorter attack", "sample": 134},
+  {"frame": 154, "kind": "action", "label": "Line up the new attack", "feature": "Snap"},
+  {"frame": 207, "kind": "result", "label": "Play both tracks together"}
+]
+```
+
+Begin at zero. Use increasing integer frame numbers. A beat ends just before the next, with the last beat extending to the end of the file. `sample` is an optional absolute frame in that interval. Otherwise the proof shows its middle. The editor assigns a `kind` from `product`, `action`, `result`, `context`, `effect`, `copy` or `brand`. Use `effect` when the demonstration disappears into the effect. A legible working control with a subtle light response still counts as an action. Use `feature` for a recognizable capability whenever useful. Spelling matters. The review counts the first three kinds together and lists stretches away from them. It does not recognize objects or decide which shots work.
+
+With `--html` the **Edit** tab jumps to each beat and loops the chosen interval when loop mode is enabled. **Frames** opens the corresponding sheet, with up to 24 samples per PNG. Check whether each label really describes the image. Change a misplaced sample or fix the shot. Compare `edit-01.png` against `overview.png`. A plan showing only the best frames can hide a long stretch away from the product.
+
 
 ```text
 python <S>/review.py launch.mp4 --fps 60 --size 1920x1080 --seconds 40 --max-peak -1 --web --auto --html --cues cues.json --frame 1590 --detail 360 960 540 --width 256 --out proof

@@ -91,12 +91,24 @@ def exercise(root, font):
     options = cli("sound.py", "suggest", "music", "--avoid", "Cold Funk", "--shortlist", "3")
     assert "Cold Funk" not in options
     assert sum(" | " in row for row in options.splitlines()) == 3
+    assert "Garage Baker" in cli("sound.py", "suggest", "music", "--match", "breakbeat")
+    assert "kv-pool" not in cli("sound.py", "suggest", "music", "Arena")
     assert not lt.font_report(font).blocked
     assert lt._classify("Source Serif", b"")[0] == "serif"
     assert lt._classify("Sans Serif", b"")[0] == "sans"
     assert lt._classify("Untitled", b"")[0] == "inspect"
     cli("lettering.py", "--specimen", "proof.png", font)
     assert (root / "proof.png").stat().st_size > 1000
+    title = lt.caption(font, "Playback", frame=(1280, 720))
+    assert np.allclose(title.anchor(), (640, 360), atol=0.01)
+    assert title.fits((128, 65, 1152, 655))
+    for label in ("One\nTwo", "Over the edge " * 24):
+        try:
+            lt.caption(font, label)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unexpected caption layout")
     run = lt.shape(font, "OPEN SOON").place(120, 640, 360, align=0.5, center_ink=True)
     assert run.fits((0, 0, 1280, 720))
     letter = run.select("O", 1)
@@ -106,6 +118,12 @@ def exercise(root, font):
     texture = letter.field(resolution=160)
     assert texture.at(*window.center) > 0 and texture.data.min() < 0
     assert st.handoff(lambda t: [(1, 2)], lambda t: [(1, 2)], 1)["max_px"] == 0
+
+    y, x = np.indices((24, 39))
+    alpha = np.clip((16 - np.hypot(x - 18, y - 10)) / 3, 0, 1).astype("float32")
+    gate = st.reveal_mask(alpha, x, cell=(4, 3), jitter=0.18, seed=2)
+    assert not gate(0).any() and np.array_equal(gate(1), alpha)
+    assert np.all(gate(0.25) <= gate(0.4)) and np.all(gate(0.4) <= alpha)
 
     # Synthetic signals isolate subframe motion and the stereo master from all external media.
     print("Checking the encoded movie and frame player")
@@ -171,6 +189,16 @@ def exercise(root, font):
     dry[1920, :] = dry[1200, :]
     assert st.contact(dry, 0.025)["status"] == "multiple"
     st.finish(picture, movie, 2, 60, stereo, [tuned])
+    levels = st.audition([(movie, 0.05), (movie, 0.40)], root / "listen.wav", seconds=1.4)
+    assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
+    assert abs(levels[1]["at_s"] - 1.9) < 1e-6
+    plan = [
+        {"frame": 0, "kind": "product", "label": "Source", "sample": 7},
+        {"frame": 55, "kind": "action", "label": "Cut", "feature": "Align", "sample": 60},
+        {"frame": 68, "kind": "result", "label": "Aligned"},
+        {"frame": 94, "kind": "brand", "label": "Signature"},
+    ]
+    (root / "edit.json").write_text(json.dumps(plan), encoding="utf-8")
     cli(
         "review.py",
         movie,
@@ -185,11 +213,18 @@ def exercise(root, font):
         "--frame",
         "64",
         "--html",
+        "--edit",
+        "edit.json",
         "--out",
         "test.review",
     )
     report = json.loads((root / "test.review" / "report.json").read_text(encoding="utf-8"))
     assert report["frames"] == 120 and not report["errors"]
+    assert report["edit"]["features"] == ["Align"]
+    assert report["edit"]["product_frames"] == 94
+    assert report["edit"]["away_intervals"] == [[94, 120]]
+    assert report["sheets"][1]["frames_in_reading_order"] == [7, 60, 80, 106]
+    assert (root / "test.review" / "edit-01.png").exists()
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
     print("Checked 120 progressive frames, stereo AAC and the local player.")

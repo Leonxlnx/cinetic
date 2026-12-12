@@ -1,4 +1,4 @@
-"""Measured kinetic type with Skia and HarfBuzz.
+"""Measured product labels and single-line captions with Skia and HarfBuzz.
 
 Use one horizontal script and direction per run. Shape the complete line, then
 choose words or clusters to animate. Opening measurement uses NumPy. The optional
@@ -25,6 +25,8 @@ class FontReport:
     verdict: str
     evidence: str
     axes: tuple
+    weight: int = 0
+    width: int = 0
 
     @property
     def blocked(self):
@@ -63,9 +65,12 @@ def _load(file, stamp):
     if not tf or not face.glyph_count or face.upem != tf.getUnitsPerEm():
         raise ValueError(f"Use a readable TTF or OTF outline font: {file}")
     family = tf.getFamilyName()
-    verdict, evidence = _classify(family, face.reference_table("OS/2").data)
+    os2 = face.reference_table("OS/2").data
+    verdict, evidence = _classify(family, os2)
     axes = tuple((a.tag, a.min_value, a.default_value, a.max_value) for a in face.axis_infos)
-    return face, tf, FontReport(family, verdict, evidence, axes)
+    weight = int.from_bytes(os2[4:6], "big")
+    width = int.from_bytes(os2[6:8], "big")
+    return face, tf, FontReport(family, verdict, evidence, axes, weight, width)
 
 
 def _identity(file):
@@ -439,9 +444,9 @@ class Line:
 
 def shape(file, text, *, tracking=0.0, features=None, axes=None):
     """Shape complete text, kern and track between clusters. Tracking is in ems.
-    Optional axes use the variable font's design coordinates, e.g. {"wght": 680}.
+    Optional axes use the variable font's design coordinates, e.g. {"wght": 450}.
     """
-    if not text.strip() or any(c in text for c in "\r\n\t"):
+    if not text.strip() or text.splitlines() != [text] or "\t" in text:
         raise ValueError("Shape a single visible line at a time.")
     if not math.isfinite(tracking):
         raise ValueError("Use a finite tracking value.")
@@ -492,6 +497,66 @@ def _line(file, stamp, text, tracking, features, axes):
     )
 
 
+@lru_cache(maxsize=48)
+def _caption_face(file, stamp, axes):
+    """Check visible weight too. Some narrow poster faces declare themselves Regular."""
+    _, _, info = _load(file, stamp)
+    options = dict(axes)
+    font, _, _ = _instance(file, stamp, axes)
+    defaults = {k: v for k, _, v, _ in info.axes}
+    weight = options.get("wght", defaults.get("wght", info.weight))
+    width = options.get("wdth", defaults.get("wdth"))
+    if weight and not 350 <= weight <= 550:
+        raise ValueError(f"{info.family} at {weight:g}. Use regular or medium for new copy.")
+    if (width is not None and not 90 <= width <= 110) or (
+        width is None and info.width not in (0, 5)
+    ):
+        raise ValueError(f"Use a normal width face for the caption. Check {info.family}.")
+    # A basic stem check on the actual outline. Never substitute a Latin glyph.
+    # A face without an H needs a manual check against its own script.
+    if not font.get_nominal_glyph(ord("H")):
+        return
+    h = _line(file, stamp, "H", 0.0, (), axes).place(512, 0, 0)
+    l, t, r, b = h.ink
+    height = b - t
+    if height <= 0 or r - l <= 0:
+        return
+    ratio = (r - l) / height
+    step = (r - l) / 512
+    widths = [
+        step * sum(h.path.contains(l + (x + 0.5) * step, t + height * v) for x in range(512))
+        for v in (0.25, 0.75)
+    ]
+    stem = min(widths) / (2 * height)
+    if ratio < 0.56 or stem > 0.19:
+        raise ValueError(
+            f"{info.family} looks heavy or narrow at this setting "
+            f"(H width/height {ratio:.2f}, stem/height {stem:.2f}). "
+            "Compare a regular text face at phone size."
+        )
+
+
+def caption(file, text, *, frame=(1920, 1080), size=64, y=0.5, axes=None):
+    """Center a short overlay by ink. Size is relative to a 1080 px short edge.
+
+    y sets the vertical center as a fraction of the frame. An overflow calls for
+    shorter copy. For controls and a product's own typography use shape directly.
+    """
+    w, h = frame
+    if any(not (0 < n < math.inf) for n in frame) or not 0 <= y <= 1:
+        raise ValueError("Check frame dimensions and relative vertical center.")
+    if not 48 <= size <= 78:
+        raise ValueError("Use 48–78 px at 1080 for this overlay.")
+    key = _identity(file)
+    settings = tuple(sorted((k, float(v)) for k, v in (axes or {}).items()))
+    _caption_face(*key, settings)
+    line = shape(file, text, axes=dict(settings))
+    run = line.place(size * min(w, h) / 1080, w / 2, h * y, align=0.5, center_ink=True)
+    if not run.fits((0.10 * w, 0.09 * h, 0.90 * w, 0.91 * h)):
+        raise ValueError("The line leaves the safe area. Shorten it or move it inward.")
+    return run
+
+
 def specimen(files, text, output):
     """Render a comparison from the actual outlines in input order. Reject missing glyphs."""
     files = list(files)
@@ -533,6 +598,7 @@ def _main():
                 accepted.append(file)
             index = "x" if info.blocked else str(len(accepted))
             print(f"[{index}] {info.verdict:7} {info.family} | {info.evidence} | {file.name}")
+            print(f"    OS/2 weight {info.weight}, width {info.width}")
             for tag, lo, default, hi in info.axes:
                 print(f"    {tag} {lo:g} ... {hi:g} (default {default:g})")
         if accepted and opts.specimen:

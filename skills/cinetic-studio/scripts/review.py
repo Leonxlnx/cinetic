@@ -154,7 +154,7 @@ def auto_targets(explicit, radius, flashes, jumps, events, irregular, alternatin
     return selected
 
 
-def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None):
+def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, edit=None):
     """Select all interesting frames in one decoding pass and tile without image dependencies."""
     import struct
     import tempfile
@@ -187,6 +187,11 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None):
             layout.append((name, group, min(5, len(group)), i))
     else:
         layout = [("overview.png", shots, min(6, len(shots)), None)]
+        if edit:
+            samples = [v["sample"] for v in edit["beats"]]
+            for start in range(0, len(samples), 24):
+                group = samples[start : start + 24]
+                layout.append((f"edit-{start // 24 + 1:02}.png", group, min(4, len(group)), None))
         for i in targets:
             group = list(range(max(0, i - radius), min(n, i + radius + 1)))
             layout.append((f"strip-{i:05}.png", group, min(5, len(group)), i))
@@ -201,6 +206,8 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None):
         for slot, i in enumerate(frames):
             needed[i].append((name, slot, w, height))
         sheet = {"file": name, "cols": cols, "frames_in_reading_order": frames, "center": center}
+        if name.startswith("edit-"):
+            sheet["title"] = f"Edit · {name[5:-4]}"
         if native:
             left, top, x, y = boxes[name]
             sheet.update(
@@ -334,6 +341,69 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None):
                 proc.kill()
             proc.wait()
     return sheets
+
+
+def edit_plan(path, n, fps):
+    """Compare the editor's frame list with actual pictures. Never infer meaning from pixels."""
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    kinds = ("product", "action", "result", "context", "effect", "copy", "brand")
+    if not isinstance(data, list) or not data:
+        raise ValueError("Provide a nonempty JSON array of edit beats.")
+    if len(data) > 480:
+        raise ValueError("Use up to 480 beats per edit review.")
+    beats = []
+    for row in data:
+        if not isinstance(row, dict) or not {"frame", "kind", "label"}.issubset(row):
+            raise ValueError("Each beat needs frame, kind and label.")
+        f, k = row.get("frame"), row.get("kind")
+        if type(f) is not int or f < 0 or f >= n or (beats and f <= beats[-1]["frame"]):
+            raise ValueError("Beat frames must be increasing integers inside the movie.")
+        if not beats and f != 0:
+            raise ValueError("Start the edit map at frame zero.")
+        if k not in kinds:
+            raise ValueError(f"Unknown kind at frame {f}. Choose one of {', '.join(kinds)}.")
+        label, feature = row.get("label"), row.get("feature", "")
+        if not isinstance(label, str) or not label.strip() or not isinstance(feature, str):
+            raise ValueError(f"Supply a visible label and optional feature name at frame {f}.")
+        beats.append({"frame": f, "kind": k, "label": label.strip(), "feature": feature.strip()})
+    totals = dict.fromkeys(kinds, 0)
+    window, gaps, questions = None, [], []
+    seen = []
+    for i, b in enumerate(beats):
+        f, k = b["frame"], b["kind"]
+        end = beats[i + 1]["frame"] if i + 1 < len(beats) else n
+        sample = data[i].get("sample", (f + end - 1) // 2)
+        if type(sample) is not int or not f <= sample < end:
+            raise ValueError(f"Beat sample must be an integer from {f} through {end - 1}.")
+        length = end - f
+        b.update(stop=end, sample=sample, seconds=round(length / fps, 4))
+        totals[k] += length
+        if k in ("product", "action", "result"):
+            if b["feature"] and b["feature"] not in seen:
+                seen.append(b["feature"])
+            if window is not None:
+                gaps.append([window, f])
+                window = None
+        elif window is None:
+            window = f
+        if k == "effect" and length > fps:
+            questions.append([f, "Does this effect need a full second away from the task?"])
+        if k == "copy":
+            questions.append([f, "Could the viewer see this change happen in the product?"])
+    if window is not None:
+        gaps.append([window, n])
+    for a, end in gaps:
+        if end - a > 2 * fps:
+            questions.append([a, "What connects this stretch to the product?"])
+    return {
+        "basis": "Editor labels. Inspect the decoded samples against the intended actions.",
+        "beats": beats,
+        "features": seen,
+        "frames_by_kind": totals,
+        "product_frames": sum(totals[k] for k in ("product", "action", "result")),
+        "away_intervals": gaps,
+        "questions": sorted(questions),
+    }
 
 
 def marks(path, changes, curve, fps):
@@ -618,6 +688,8 @@ def inspect(src, out, args):
     curve = [f"{db:.2f}" for db in values] if audio else [""] * n
     if args.cues:
         report["contacts"] = marks(args.cues, change, values, fps)
+    if getattr(args, "edit", None):
+        report["edit"] = edit_plan(args.edit, n, fps)
     (out / "delta.csv").write_text(
         "frame,seconds,delta,luma,mono_peak_dbfs\n"
         + "".join(
@@ -628,7 +700,9 @@ def inspect(src, out, args):
     targets = [round(i * fps) for i in args.at] + args.frame + [d[0] for d in args.detail]
     if args.auto:
         targets = auto_targets(targets, args.radius, flashes, jumps, events, irregular, alternating)
-    sheets = picture_sheets(src, out, n, ratio, targets, args.width, args.radius)
+    sheets = picture_sheets(
+        src, out, n, ratio, targets, args.width, args.radius, edit=report.get("edit")
+    )
     if args.detail:
         sheets.extend(
             picture_sheets(
@@ -647,14 +721,27 @@ def inspect(src, out, args):
         player(src, out, report, change, values)
     (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     print(
-        json.dumps({k: v for k, v in report.items() if k not in ("sheets", "contacts")}, indent=2)
+        json.dumps(
+            {k: v for k, v in report.items() if k not in ("sheets", "contacts", "edit")}, indent=2
+        )
     )
+    if "edit" in report:
+        m = report["edit"]
+        print(
+            "Editor marked",
+            round(m["product_frames"] / fps, 2),
+            "seconds of product, action or result.",
+            len(m["features"]),
+            "named features.",
+            len(m["questions"]),
+            "review questions.",
+        )
     print(
         "Inspect",
         out / "overview.png",
         "and",
         len(sheets) - 1,
-        "strip(s). Indices are in report.json.",
+        "other sheet(s). Indices are in report.json.",
     )
     return int(bool(issues))
 
@@ -680,6 +767,11 @@ if __name__ == "__main__":
         help="Fail on a repeated picture rhythm during motion.",
     )
     p.add_argument("--max-peak", type=float, default=0, help="Maximum decoded dBTP. Default 0.")
+    p.add_argument(
+        "--edit",
+        type=Path,
+        help="JSON array of beat starts with frame, kind, label and optional sample and feature.",
+    )
     p.add_argument(
         "--cues",
         type=Path,
