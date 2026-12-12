@@ -203,6 +203,11 @@ jobs:
             exit 1
           fi
 
+          if ! printf '%s\n' "$out" | grep -qxE "(\||│)[[:space:]]+cinetic-studio[[:space:]]*"; then
+            echo "::error::Skills CLI did not discover Cinetic Studio"
+            exit 1
+          fi
+
       - name: No audio and no video in git
         run: |
           # A film's licensed track and everything mixed from it stay out of git, and demo films live on the
@@ -311,3 +316,27 @@ jobs:
           node skills/cinetic/kit/scripts/new-film.mjs "$tmp/film" --name "Probe" --no-install
           ln -s "$PWD/skills/cinetic/kit/node_modules" "$tmp/film/node_modules"
           (cd "$tmp/film" && npx tsc --noEmit)
+
+  studio:
+    name: Standalone Studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 skia-python==144.1 uharfbuzz==0.57.0
+
+      - name: Check the portable skill, lettering, encode and review
+        run: python evals/studio.py

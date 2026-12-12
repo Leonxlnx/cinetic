@@ -30,7 +30,7 @@ Hard rules from review; each is a tell on sight. The file named after each owns 
   card swapped in place ([story](film-grammar.md#story)).
 - No faint gradient grounds (a pale gradient field, a dark ground with a soft bloom): a ground is a flat clean colour,
   a real picture or a bold designed scene ([palette rules](worlds.md#palette-rules-all-worlds)).
-- No eyebrow lines; no handwriting font by default; serif rarely ([type.md](type.md#10-serif-only-with-a-reason)).
+- No eyebrow lines; use sans throughout ([type.md](type.md#10-serif-only-with-a-reason)).
 - Nothing too fast to follow: a viewer can say what happened in every beat; no move repeated more than twice
   ([rhythm](film-grammar.md#4-rhythm), [devices](film-grammar.md#devices)).
 - Colour only with meaning; the ground, colour mode or accent change only when the story changes place or state, the
@@ -175,7 +175,7 @@ Use one only when the brief truly asks for it.
    line and the focal component sit 8 % or more from the edges ([one thing](film-grammar.md#one-thing-at-a-time)).
 3. **One world, held strictly.** One ground system (a flat clean colour, a real picture, or a bold designed scene),
    one palette (one accent, used for meaning, on a tenth of the frame or less), one sans voice
-   for statements and UI (or the brand's serif voice for statements), mono only for code and data, one material family
+   for statements and UI, mono only for code and data, one material family
    under one light direction. Thirty images look like one shoot (`worlds.md`).
 4. **The product is real.** UI premium, detailed and specific, designed like a shipped product (`motion/cards-ui.md`),
    plausible named data with irregular numbers, real full-colour logos, state changes that carry the story.

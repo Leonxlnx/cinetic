@@ -112,7 +112,7 @@ Find a move by what it does, then open its section. File order: plan, look, soun
   - [Over a busy photograph](type.md#over-a-busy-photograph)
 - [8. Few words, built](type.md#8-few-words-built)
 - [9. Emphasis by colour](type.md#9-emphasis-by-colour)
-- [10. Serif only with a reason](type.md#10-serif-only-with-a-reason)
+- [10. Sans throughout](type.md#10-sans-throughout)
 - [11. No eyebrows, no kickers](type.md#11-no-eyebrows-no-kickers)
 - [12. Labels, figures and mono](type.md#12-labels-figures-and-mono)
 - [13. In code](type.md#13-in-code)

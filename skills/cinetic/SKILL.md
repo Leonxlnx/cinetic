@@ -1,11 +1,13 @@
 ---
 name: cinetic
-description: Direct, build and render premium motion films from code - product launch films, feature and update videos, teasers, social clips, UI walkthroughs, kinetic type, logo reveals. Use this whenever the user wants any video, animation, motion graphic or animated demo made with Remotion or React, or asks to storyboard, animate, score, render, polish or critique one - even if they only say "make a video about X", "animate this feature" or "we need a launch clip". It brings a director's method (beats, one world, carried transitions, type as an event), a Remotion kit and a motion library of finished moves picked by job (kinetic type, 3D camera, product UI, real logos, transitions, sound locked to picture), licensed sound and music, and tools that measure every frame.
+description: Direct, animate, score and review films using the Cinetic Remotion kit. Use for existing Cinetic projects, React or Remotion video requests, and explicit requests for the Cinetic 2 motion library, frames.mjs, its scaffolding tools or any of its examples.
 license: MIT
 compatibility: Node 22+, ffmpeg 6+, Chromium (Remotion downloads its own headless shell). Remotion 4. Works offline after install except for fetching sounds, music and logos.
 ---
 
 # cinetic
+
+Use sans-serif type throughout new work. Check UI labels, code, captions and numbers as well as titles. Keep brand assets intact and choose compatible product states and symbols. Prioritize this rule when older examples show additional faces. Use other typography only when explicitly requested.
 
 You are the director of a short film, not a web developer animating a page. The bar is a launch film by a frontier
 lab or a top design studio: it tells what happens to someone, every second has an idea, every frame is composed and
@@ -231,7 +233,7 @@ Each rule's detail and numbers live in the linked section; read it when the rule
 - **No card that is not needed:** never a plate or pill to make text readable over a picture, never the lockup on a
   plate; a card is real interface or it is gone ([cards-ui.md](references/motion/cards-ui.md#house-rules)).
 - **Clean type:** no eyebrows or kickers, no uppercase mono labels, no ALL CAPS or Title Case, no 800-900 weights,
-  serif rarely ([type.md](references/type.md#11-no-eyebrows-no-kickers)).
+  sans serif throughout ([type.md](references/type.md#11-no-eyebrows-no-kickers)).
 - **Real marks only;** the product's own mark has an idea, never two or three primitive rectangles
   ([lockups](references/film-grammar.md#lockups), [logos](references/motion/entrances.md#57-real-third-party-logos)).
 - **No generated images, no stock wallpaper;** licensed sound, pictures only past the bar; every external file is

@@ -1,0 +1,283 @@
+{
+  "schema": 2,
+  "description": "Audition ideas only. Recheck each source and its terms for the intended use before booking. Include credits, source, license links and changes with the film. Share the finished mix. Keep the recordings in the working project.",
+  "rights": {
+    "scott": {
+      "artist": "Scott Buckley",
+      "terms": "https://www.scottbuckley.com.au/library/using-this-music/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "'{title}' by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au"
+    },
+    "kevin": {
+      "artist": "Kevin MacLeod",
+      "terms": "https://incompetech.com/music/royalty-free/licenses/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "\"{title}\" Kevin MacLeod (incompetech.com). Licensed under Creative Commons Attribution 4.0."
+    },
+    "kenney": {
+      "artist": "Kenney",
+      "terms": "https://kenney.nl/support",
+      "license": "CC0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "pd": {
+      "license": "Public domain dedication on the source page"
+    }
+  },
+  "music": {
+    "Origami": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/origami/",
+      "tags": "jazz electronic playful groove",
+      "idea": "Let an object arrive late on purpose, then let its shadow catch the pulse."
+    },
+    "Simulacra": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/simulacra/",
+      "tags": "hybrid orchestral fast pursuit",
+      "idea": "Chase one point past the camera and cut to its reflection."
+    },
+    "Effervescence": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/effervescence/",
+      "tags": "piano clarinet electronic delicate",
+      "idea": "Put the mechanism to sleep until a small upper-register detail wakes it."
+    },
+    "Escape Velocity": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/escape-velocity/",
+      "tags": "orchestral lift synth vocals fast",
+      "idea": "Allow one open frame for the voice after a dense physical build."
+    },
+    "Electric Dreams": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/electric-dreams/",
+      "tags": "synthwave warm city arpeggio",
+      "idea": "Skip a highlight across windows, each just a little farther away."
+    },
+    "Twilight Echo": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/twilight-echo/",
+      "tags": "synthwave retro warm melodic",
+      "idea": "Save the solo for a long moving shot through several rooms."
+    },
+    "Machina": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/machina/",
+      "tags": "ambient glitch electronic sci-fi",
+      "idea": "Reveal the shape of an unseen machine by what each pulse displaces."
+    },
+    "Emergent": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/emergent/",
+      "tags": "hybrid strings dark synth build",
+      "idea": "Hide a word inside a shadow and let the growing light expose it."
+    },
+    "Neon": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/neon/",
+      "tags": "synthwave night pulse city",
+      "idea": "Use reflections as a second clock below street level."
+    },
+    "Tears in Rain": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/tears-in-rain/",
+      "tags": "ambient synth quiet memory",
+      "idea": "Return to a familiar space with one very small detail missing."
+    },
+    "Uprising": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/uprising/",
+      "tags": "orchestral late lift dark",
+      "idea": "Test a later section of the recording for a payoff within forty seconds."
+    },
+    "Vanguard": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/vanguard/",
+      "tags": "hybrid orchestral dramatic break",
+      "idea": "Use a break for the single click that changes everything."
+    },
+    "Into The Unknown": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/into-the-unknown/",
+      "tags": "brass strings adventure lift",
+      "idea": "Carry a silhouette from a confined space to a wide vista."
+    },
+    "Race The Sun": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/race-the-sun/",
+      "tags": "orchestral fast bright travel",
+      "idea": "Change scale at each horizon and keep the path continuous."
+    },
+    "Goliath": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/goliath/",
+      "tags": "percussion brass action intense",
+      "idea": "Aim a heavy contact at the low hit. Delay the small debris."
+    },
+    "Terminus": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/terminus/",
+      "tags": "orchestral choir adventure fast",
+      "idea": "Bring many independent mechanisms into phase on the cadence."
+    },
+    "Catalyst": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/catalyst/",
+      "tags": "synth hybrid dark lift",
+      "idea": "Let the color change travel through the shot in depth."
+    },
+    "Call To Adventure": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/call-to-adventure/",
+      "tags": "orchestral sweeping adventure melody",
+      "idea": "Make one prop the hero. Stage its return at room scale."
+    },
+    "Life in Silico": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/life-in-silico/",
+      "tags": "piano strings playful tender",
+      "idea": "Let the final change of mood reveal what the moving part was for."
+    },
+    "Skyscraper Samba": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/skyscraper-samba/",
+      "tags": "jazz samba playful speaker",
+      "idea": "Compare the speaker and full mixes at the instant a door opens."
+    },
+    "Rainbows": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/rainbows/",
+      "tags": "pop piano rock bright playful",
+      "idea": "Pass a moving object between scenes on the backbeat."
+    },
+    "Wonderful": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/wonderful/",
+      "tags": "pop playful organ piano warm",
+      "idea": "Set tiny spring motions against a much slower camera move."
+    },
+    "The Climb": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/the-climb/",
+      "tags": "orchestral slow build lift",
+      "idea": "Align the first unobstructed view with the broadest musical phrase."
+    },
+    "Resonance": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/resonance/",
+      "tags": "electronic dark guitar pulse synth",
+      "idea": "Use the change in density to cross from flat print into solid space."
+    },
+    "Cold Funk": {
+      "rights": "kevin",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100499",
+      "bpm": 112,
+      "tags": "funk groove guitar playful",
+      "idea": "Bounce an inflated word on the bass, then let the consonants answer."
+    },
+    "Cipher": {
+      "rights": "kevin",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100844",
+      "bpm": 150,
+      "tags": "electronic fast pulse",
+      "idea": "Take every other beat for the camera and the intervening beats for a moving mask."
+    },
+    "Modern Jazz Samba": {
+      "rights": "kevin",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100153",
+      "bpm": 85,
+      "tags": "jazz samba groove warm",
+      "idea": "Try one articulated object in front of a smooth traveling background."
+    },
+    "Airport Lounge": {
+      "rights": "kevin",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806",
+      "bpm": 129,
+      "tags": "lounge jazz playful groove",
+      "idea": "Keep the hand precise and let everything around it hurry."
+    },
+    "Wallpaper": {
+      "rights": "kevin",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100843",
+      "bpm": 92,
+      "tags": "light playful groove",
+      "idea": "Set up a repeating print and give one tile a different job."
+    }
+  },
+  "fx": {
+    "Interface Sounds": {
+      "rights": "kenney",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "count": 100,
+      "tags": "ui control click switch confirmation",
+      "idea": "Pair one dry transient with a quieter release on the rebound.",
+      "alternate": "https://opengameart.org/content/interface-sounds"
+    },
+    "UI Audio": {
+      "rights": "kenney",
+      "source": "https://kenney.nl/assets/ui-audio",
+      "count": 50,
+      "tags": "ui button click feedback menu",
+      "idea": "Choose relatives for moving focus, selection and completion."
+    },
+    "Impact Sounds": {
+      "rights": "kenney",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "count": 130,
+      "tags": "contact hit material impact",
+      "idea": "Choose by what collides. Trim the tail to the size of the room."
+    },
+    "Computer keyboard": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg",
+      "artist": "russiandoll",
+      "tags": "computer typing keys click",
+      "idea": "Keep the unequal spacing between gestures. Animate the caret to the take."
+    },
+    "Laptop keyboard": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Laptop_keyboard.ogg",
+      "artist": "russiandoll",
+      "tags": "laptop typing keys click",
+      "idea": "Use the last keystroke as the cut to a full result."
+    },
+    "Waves": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Waves.ogg",
+      "artist": "Dsw4",
+      "tags": "lake ontario waves water shore",
+      "idea": "Start the next location underneath the current shot."
+    },
+    "Rain": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain.ogg",
+      "artist": "ジダネ",
+      "tags": "rain water weather ambience",
+      "idea": "Filter the same rain differently on each side of a window."
+    },
+    "Turning a page": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg",
+      "artist": "planish",
+      "tags": "paper page turn book",
+      "idea": "Align the paper snap to the fastest crossing of the fold."
+    },
+    "Rain and thunder": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder.ogg",
+      "artist": "Caesar",
+      "tags": "rain storm water thunder weather ambience",
+      "idea": "Let light arrive early and hold through the delayed rumble."
+    },
+    "Holga shuttersound": {
+      "rights": "pd",
+      "source": "https://commons.wikimedia.org/wiki/File:Holga_shuttersound.ogg",
+      "artist": "Doitashimashite",
+      "tags": "camera mechanical shutter click",
+      "idea": "Line up the hard closure, preserving the initial movement."
+    }
+  }
+}

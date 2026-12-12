@@ -1,0 +1,168 @@
+"""Check a fresh Studio install offline. Run from a checkout with the optional dependencies."""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "cinetic-studio"
+FILES = (
+    "LICENSE.txt",
+    "SKILL.md",
+    "agents/openai.yaml",
+    "assets/review.html",
+    "references/catalog.json",
+    "references/directing.md",
+    "references/tools.md",
+    "references/type-and-vfx.md",
+    "scripts/lettering.py",
+    "scripts/review.py",
+    "scripts/rhythm.py",
+    "scripts/sound.py",
+    "scripts/stage.py",
+)
+
+
+def bundle(archive):
+    """Package the skill with one root and an explicit allowlist."""
+    with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as out:
+        for name in FILES:
+            p = SKILL / name
+            assert not p.is_symlink() and p.resolve().is_relative_to(SKILL.resolve())
+            data = p.read_bytes()
+            text = data.decode("utf-8")
+            assert "\r" not in text and not text.startswith("\ufeff")
+            if p.suffix == ".py":
+                compile(text, name, "exec")
+            if p.suffix == ".md":
+                for link in re.findall(r"\]\(([^)]+)\)", text):
+                    if link.startswith("https://"):
+                        continue
+                    target = (p.parent / link.split("#")[0]).resolve()
+                    assert target.relative_to(SKILL.resolve()).as_posix() in FILES, link
+            spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 12, 0, 0, 0))
+            spec.create_system = 3
+            spec.external_attr = 0o100644 << 16
+            out.writestr(spec, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    with zipfile.ZipFile(archive) as check:
+        assert check.testzip() is None
+        for name in FILES:
+            assert check.read(f"{SKILL.name}/{name}") == (SKILL / name).read_bytes()
+
+
+def example_font(user_font):
+    if user_font:
+        return user_font.resolve(strict=True)
+    for path in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+    ):
+        if Path(path).is_file():
+            return Path(path)
+    raise RuntimeError("Pass --font with a local sans TTF or OTF.")
+
+
+def exercise(root, font):
+    import numpy as np
+
+    scripts = root / SKILL.name / "scripts"
+    sys.path.insert(0, str(scripts))
+    import lettering as lt
+    import stage as st
+
+    def cli(script, *args):
+        return subprocess.check_output(
+            [sys.executable, "-B", scripts / script, *args], cwd=root, encoding="utf-8"
+        )
+
+    print("Checking the offline catalog and the lettering tools")
+    for name in ("sound.py", "rhythm.py", "lettering.py", "review.py"):
+        assert "usage" in cli(name, "--help").lower()
+    options = cli("sound.py", "suggest", "music", "--avoid", "Cold Funk", "--shortlist", "3")
+    assert "Cold Funk" not in options
+    assert sum(" | " in row for row in options.splitlines()) == 3
+    assert not lt.font_report(font).blocked
+    assert lt._classify("Source Serif", b"")[0] == "serif"
+    assert lt._classify("Sans Serif", b"")[0] == "sans"
+    assert lt._classify("Untitled", b"")[0] == "inspect"
+    cli("lettering.py", "--specimen", "proof.png", font)
+    assert (root / "proof.png").stat().st_size > 1000
+    run = lt.shape(font, "OPEN SOON").place(120, 640, 360, align=0.5, center_ink=True)
+    assert run.fits((0, 0, 1280, 720))
+    letter = run.select("O", 1)
+    assert letter.start == 6 and not letter.trace(0.1, 0.3).isEmpty()
+    window = letter.opening()
+    assert window.width > 0 and not letter.path.contains(*window.center)
+    texture = letter.field(resolution=160)
+    assert texture.at(*window.center) > 0 and texture.data.min() < 0
+    assert st.handoff(lambda t: [(1, 2)], lambda t: [(1, 2)], 1)["max_px"] == 0
+
+    # Synthetic signals isolate subframe motion and the stereo master from all external media.
+    print("Checking the encoded movie and frame player")
+
+    def scene(t, frame):
+        rgb = np.full((90, 160, 3), (246, 245, 242), np.uint8)
+        x = int(10 + t * 65)
+        rgb[6:84, x : x + 7] = (32, 90, 245)
+        return rgb
+
+    picture = root / "picture.mp4"
+    movie = root / "test.mp4"
+    st.render(scene, picture, 2, 160, 90, 60, samples=2)
+    times = np.arange(st.RATE * 2) / st.RATE
+    stereo = 0.1 * np.sin(2 * np.pi * times[:, None] * np.array([[330.0, 440.0]]))
+    st.finish(picture, movie, 2, 60, stereo)
+    cli(
+        "review.py",
+        movie,
+        "--fps",
+        "60",
+        "--seconds",
+        "2",
+        "--size",
+        "160x90",
+        "--web",
+        "--strict-cadence",
+        "--frame",
+        "64",
+        "--html",
+        "--out",
+        "test.review",
+    )
+    report = json.loads((root / "test.review" / "report.json").read_text(encoding="utf-8"))
+    assert report["frames"] == 120 and not report["errors"]
+    assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
+    assert (root / "test.review" / "index.html").stat().st_size > 10000
+    print("Checked 120 progressive frames, stereo AAC and the local player.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--font", type=Path, help="Local sans face for the typography checks")
+    parser.add_argument("--pack", type=Path, help="Save the verified skill ZIP at a new path")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Tests require Python assertions. Remove -O or PYTHONOPTIMIZE.")
+    with tempfile.TemporaryDirectory(prefix="studio-") as directory:
+        root = Path(directory)
+        archive = root / "cinetic-studio.zip"
+        bundle(archive)
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(root)
+        exercise(root, example_font(args.font))
+        if args.pack:
+            with args.pack.open("xb") as output, archive.open("rb") as source:
+                shutil.copyfileobj(source, output)
+            print(args.pack, hashlib.sha256(args.pack.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    main()

@@ -8,6 +8,14 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Cinetic 3 · Studio preview
+
+- The standalone skill lives in `skills/cinetic-studio`. A single folder holds the directing method, tools and local review player. It can start from a product brief alone.
+- New films use sans serif throughout. A type check reads font metadata and produces an outline specimen. The lettering tool supports variable axes, complete shaped runs, contour traces, measured counter openings and distance fields for real depth.
+- The stage supports camera registration, subframe exposure, resumable segments, music edits, ducking, measured cue timing and two-pass mastering.
+- An offline source guide, audio receipts, pulse analysis, cadence checks, native detail strips and a local frame player support final review.
+- The Remotion kit and its project workflow remain available under `skills/cinetic`.
+
 ## [2.0.0] - 2026-11-29
 
 cinetic 2 is a rework. The gap between a template video and a launch film by a top studio is direction, not effects, so the skill now gives the agent a director's method, a kit and a motion library that look premium by default, tools that measure every frame, and a stated bar, and gets out of its way.

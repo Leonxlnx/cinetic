@@ -1,0 +1,201 @@
+# Working commands
+
+Run these in the film project. Substitute the absolute path to this skill’s `scripts` directory for `<S>`. Quote paths that contain spaces. Python 3.10+, FFmpeg with libx264 and ffprobe are sufficient for the local audio index, grids and review. NumPy is needed for measured timing and the optional renderer and mixer. Use a project environment. Nothing needs to be installed in the skill.
+
+## Find a score and the right take
+
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [29 compositions, three sound packs and seven field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+
+Use `--avoid` once for each reserved title or artist, spelling the full name. Use `--shortlist` for a small contrasting selection. The first matching entry leads. The following entries favor different artists and fewer repeated tags. Audition each against the actual motion before choosing.
+
+The examples use local filenames. Replace them, the credits and the measured times with your recordings. For a CC BY track include the track title, artist, original link and license link and describe the edit.
+
+```text
+python <S>/sound.py suggest music --match "synth pulse"
+python <S>/sound.py suggest music --avoid "Origami" --avoid "Cold Funk" --shortlist 4
+python <S>/sound.py suggest music "Cold Funk"
+python <S>/sound.py suggest fx --match paper
+python <S>/rhythm.py audio/score.mp3 --bpm 117 --out score
+python <S>/rhythm.py audio/latch.wav --fx --frame 360
+python <S>/sound.py add music theme --file audio/score.mp3 --credit "Track and artist" --terms "License and link" --source "https://example.org/track" --bpm 117 --zero .08 --tags "pulse"
+python <S>/sound.py add fx latch --file audio/latch.wav --credit "Recording and creator" --terms "Recorded for this film" --hit 96 --tags "metal click"
+python <S>/sound.py list fx --match click
+python <S>/sound.py grid music theme --fps 60 --start .08 --seconds 40
+python <S>/sound.py grid fx latch --frame 360
+python <S>/sound.py verify music
+python <S>/sound.py credits music theme --edits "Excerpt edited to picture, faded and mixed with sound effects."
+```
+
+The local index at `audio/library.json` keeps existing entries intact. Omit the tempo and beat for free timing. `--zero` uses seconds and `--hit` uses milliseconds. Use `--library` to choose another project index. `credits` rechecks SHA-256 first and prints only your public credit, optional source page, terms and edits. Keep private details and signed URLs out of those fields. Include just the takes in the cut. For [Scott Buckley](https://www.scottbuckley.com.au/library/using-this-music/) and [Kevin MacLeod](https://incompetech.com/music/royalty-free/licenses/) use the applicable credit form with a source and license link and describe changes in the public video description. Confirm the rights again for each destination.
+
+Use `rhythm.py` on any decodable local excerpt. The optional `--start` is the in-point in **source seconds**. Use `--seconds` to limit the analyzed duration. `--zero` marks a confirmed beat in source seconds even when analyzing a later excerpt. Omit `--bpm` for several tempo candidates. `map.svg` and `timing.csv` separate the timing of the source from edit time, frames, nearby attack offsets, level and relative bass. Compare actual musical phrases against the grid. A strong competing phase often means an offbeat. Count half-time and double-time possibilities. Do not force a free performance onto an inaccurate pulse.
+
+For effects, the first audible attack of the chosen sound may differ from both silence at the head and the largest peak. A single gear recording can contain an initial tick around 11 ms and a stronger latch around 96 ms. Select the one that matches the picture. Keep the lead-in that makes the impact convincing. A negative placement means trim the corresponding head if the action is at the opening. Use `--start` and `--seconds` to isolate one of several actions. The reported times are candidates. A moving air effect often reads best at its body peak.
+
+## Keep the camera and event in agreement
+
+Import `stage.py` into a project script. The camera helpers use pixels and radians. Each pose maps local coordinates into its parent. In a graphics API, apply translation, rotation, then scale to the drawing context so a point encounters the scale first. Prefer vectors or the project’s native camera for the actual drawing.
+
+```python
+import sys
+sys.path.insert(0, "<S>")
+import stage as st
+
+press = st.frame(12, bpm=117, fps=60)
+def camera(t):
+    p = st.travel(t, .8, 1.57)
+    z = st.zoom(1, 4, p)
+    screen = st.arc(p, (1270,680), (1000,690), (960,540))
+    return st.Pose.focus((1270,680), screen, z)
+
+# Anchor a carried label, point or mask to the same selection.
+world = camera(1.2)
+tip_xy = world.point((1270,680))
+handle = world.child(st.Pose(x=1260, y=672, angle=.09))
+moved = camera(1.4)
+local_in_new_parent = moved.inverse().child(handle)
+# moved.child(local_in_new_parent) still describes the same world pose.
+```
+
+Use `Pose.match(a,b,c,d)` to map the local segment a–b to screen segment c–d for a cut. Use `track(t, [(0,0,0), (.7,550,340), (1.4,730,0)])` for a position that passes through 550 pixels at 340 pixels per second. Inspect the curve for overshoot. `arrive`, `settle`, `travel`, `zoom` and `arc` take normalized progress or explicit times as shown by their signatures.
+
+For a contour with more points, `Pose.fit(local,screen)` finds a least-squares translation, rotation and uniform scale. Use points that correspond, in the same order. Check motion at the exchange too. A perfect position match can hide an abrupt stop.
+
+```python
+# A 300 × 122 selection becomes an illustration authored at half size.
+rect = (1120, 612, 1420, 734)
+tile = (0, 0, 150, 61)
+cut = 1.2
+def outgoing(t):
+    return camera(t).corners(rect)
+
+pose = st.Pose.fit(st.Pose().corners(tile), outgoing(cut))
+local = camera(cut).inverse().child(pose)
+def incoming(t):
+    return camera(t).child(local).corners(tile)
+
+gap = st.handoff(outgoing, incoming, cut)
+assert gap["max_px"] < .01
+print(gap["max_velocity_change"])  # pixels per frame at the fastest mismatch
+```
+
+For 3D supply the projected points from each real camera to `handoff`. Evaluate both sides at the same instant, in seconds. Use `point` and `velocity_point` to locate the offenders, indexed from zero. The estimate uses the two neighboring frames on each side. Compare the result against the local speed, acceleration and feature size. A change of direction is desirable at a bounce.
+
+## Keep type sharp through a camera move
+
+For a Python vector scene, the optional `lettering.py` needs `skia-python` and `uharfbuzz`. Use a local sans TTF or OTF with the actual weight and character coverage. Shape each horizontal run as a unit. Place the resulting outline inside the same transform as its surface. For multiple scripts, bidirectional paragraphs, fallback or color fonts, use a full layout engine.
+
+Run a type check before the first storyboard. Choose a new PNG path for each comparison.
+
+```sh
+python <S>/lettering.py --specimen type.png --text "Hi 04:25 AV gq" fonts/Display.ttf fonts/UI.ttf
+```
+
+Rows follow the terminal list. Blue indicates a sans signal, orange calls for visual inspection. A face marked x is omitted from the sheet, the command exits nonzero and `shape` raises. The check uses the embedded family, [OS/2 family class](https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc) and [PANOSE](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-doc/6063ca18-7f12-41bf-9e6b-eaaecdc315a0). Font metadata can be wrong or incomplete. Inspect every sample, especially roman capitals, punctuation, the number one and any substitution in code or UI. Repeat with the actual copy. Record family, file, license, selected axes and visual decision. Check the final pixels in other renderers too.
+
+For variable faces, read `font_report(file).axes`. Each tuple gives the tag, minimum, default and maximum. To open a word from narrow to wide while keeping the center of the O fixed on a baseline, supply a font that includes the `wdth` axis to this example.
+
+```python
+from lettering import shape, font_report
+
+def unfold(file, phase, baseline=630):
+    axes = {tag: (lo, hi) for tag, lo, _, hi in font_report(file).axes}
+    narrow, wide = axes["wdth"]
+    t = min(1, max(0, phase))
+    width = narrow + (wide - narrow) * t * t * (3 - 2 * t)
+    line = shape(file, "OPEN", axes={"wdth": width})
+    x, _ = line.place(260, 0, baseline).select("O").anchor()
+    return line.place(260, 580 - x, baseline)
+```
+
+The axis values apply to both the HarfBuzz layout and the Skia outlines. Unavailable tags and values outside the supported range fail early. If the typeface is static, leave `axes` out. Check the widest pose against the shot bounds.
+
+To separate a shaped phrase without losing the spacing, use `placed.select("word")` or iterate `placed.clusters`. Each piece exposes its positioned path, text, bounds, baseline, source index and measured outlines. See [Let type change the picture](type-and-vfx.md) for a traveling edge highlight and a camera path through a letter.
+
+```python
+import skia as sk
+from lettering import shape
+
+# A changing value uses the same baseline and right edge every time.
+def count(canvas, text, file):
+    line = shape(file, text, features={"tnum": True})
+    label = line.place(86, 1260, 568, align=1)
+    assert label.fits((640, 450, 1290, 620), inset=12), (text, label.ink)
+    canvas.drawPath(label.path, sk.Paint(Color=0xff121212, AntiAlias=True))
+
+# A stationary title can instead be centered on its visible ink.
+title = shape("fonts/Display.ttf", "Hold that thought.", tracking=-.02)
+placed = title.place(142, 960, 540, align=.5, center_ink=True)
+```
+
+`line.width(size)` includes advances and spaces. `placed.ink` measures the actual curves. The box is left, top, right, bottom before any outer camera move. Check all values and kern-critical pairs in advance. Verify that the font implements tabular digits, then confirm the result by eye. A long label that fails at a legible size needs a better shot. Avoid shrinking an entire UI to rescue one line.
+
+Check the moving camera as well as static text. Pass a function that projects the same local points at each time. This example uses the earlier camera, in seconds, and a label that should stay visible for the full move.
+
+```python
+box = (1120, 612, 1420, 734)
+def witnesses(t):
+    return camera(t).corners(box)
+
+def exposures(t):
+    n = st.sample_count(witnesses, t, fps=60, shutter=.42, spacing=2)
+    return min(n, 32)  # Check the sample spacing on every capped section.
+
+for i in range(48, 96):
+    x, y, X, Y = camera(i/60).bounds(box)
+    assert min(x, y, 1920-X, 1080-Y) >= 24, (i, x, y, X, Y)
+```
+
+Use `placed.ink` for text bounds. Keep first, last and nearest-edge frames for inspection. Pass `samples=exposures` to the renderer. Include the fastest visible part of each object. At a new shot use `cut=True` in the estimate and give that frame to `render` in `cuts`. Check the result at real speed.
+
+## Render and mix
+
+Build a custom `scene(t, frame)` that returns an RGB NumPy array of shape (1080, 1920, 3) and dtype uint8. Render positions at t in seconds. Use frame for stepped data, one-frame impacts, signs and shot choice. For example, `frame >= press` stays constant across every exposure sample. Raster renditions should have proper alpha handling and anti-aliased edges. Keep text sharp on holds.
+
+```python
+# Preview a short section. Stop is exclusive and all times remain absolute.
+st.render(scene, "contact.mp4", 40, start=330, stop=400, samples=3)
+# Schedule more samples on demanding camera moves.
+st.render(scene, "picture.mp4", 40, fps=60, cuts=[360, 1590],
+          samples=lambda t: 5 if 5.2 < t < 6.7 else 2, threads=4,
+          cache="work/parts", chunk=240,
+          inputs=[__file__, "fonts/Display.ttf"], revision="take 1")
+
+hit = st.Cue("audio/latch.wav", 360, 96, 0, .24, -12, "latch", pan=.12)
+st.finish("picture.mp4", "launch.mp4", 40, 60,
+          bed=("audio/score.mp3", .08), cues=[hit],
+          ducks=[(360, .16, .08, 5)], log="cues.json")
+```
+
+This small example demonstrates the calls. Author the score and place the rest of the effects around your film. Use unique names for revisions. `st.expose(scene, frame_number, samples=4)` returns one still. `linear=True` averages the exposure in linear light for bright reflections. `check(frame)` can enforce a memory or interruption policy once per second of footage. Budget a real test before committing. For complex lighting, use the same shutter logic in the project’s GPU renderer.
+
+**Recover expensive shots.** The second call assumes you run the scene from a Python file. List all scene code, data, fonts, textures and shaders under `inputs`. Change `revision` for changes outside those files, such as a seed or imported package update. Use deterministic functions of time, including the sample count. Each 240-frame part takes four seconds on screen at 60 fps. Run the same command after interruption. Intact parts are reused by SHA-256, new parts are encoded individually and the final assembly copies their packets and checks every frame timestamp. A completed destination is protected. Allow room for the parts and assembled picture. Omit `cache`, `chunk`, `inputs` and `revision` together for one continuous encode. Inspect grain and quality on either side of joins, where the encoder restarts.
+
+A `Cue` uses file, zero-based destination frame, **absolute source hit in milliseconds**, trim start and length in seconds, peak dBFS and descriptive action. Optional pan ranges from −1 to 1. `speed` changes pitch and duration together. `reverse=True` reflects the alignment within the trim. `tail` is the release fade in seconds. A duck is a tuple of action frame, lead seconds, recovery seconds and attenuation in dB. Use the same event frame for the picture and the sound.
+
+For a score edit, pass a stereo 48 kHz array as the bed. `st.music_cut(file, [(0, first_source_time), (cut_frame, new_source_time)], seconds=40, fps=60)` aligns each source instant to the named destination frame, using an overlap before the new beat. Choose compatible phrases and leave room for the original ending. `st.mix_audio(seconds, fps, bed, cues, ducks)` returns a premix for inspection. `st.finish` measures the premix, performs a second loudness pass and muxes stereo AAC with unchanged picture. Measure again after encoding.
+
+When the master and the effects are yours, compare known recordings against the encoded result. Use the same `Cue` objects as the mix. Keep the original cue sheet.
+
+```python
+import json
+from pathlib import Path
+found = st.sync_cues("launch.mp4", [hit], fps=60)
+Path("matches.json").write_text(json.dumps(found, indent=2), encoding="utf8")
+```
+
+Pass `matches.json` to `review.py --cues` for the extra timing evidence. The test looks within 85 ms of contact. The delay of a strong match is positive when the take arrives late. Verify both streams start together. For a custom mix, `st.find_hit(program, take, target_s, hit_s)` accepts floating-point stereo samples at 48 kHz and times in seconds. Use the edited take after speed, reversal and filtering. A repeated loop, quiet tail, heavy processing or competing sound can produce weak, ambiguous or incorrect matches. Listen before shifting anything.
+
+## Review a delivered file
+
+```text
+python <S>/review.py launch.mp4 --fps 60 --size 1920x1080 --seconds 40 --max-peak -1 --web --auto --html --cues cues.json --frame 1590 --detail 360 960 540 --width 256 --out proof
+```
+
+- Open `proof/index.html` locally. Click a change or cue, step with arrows, zoom, loop or play at quarter speed. The player references the movie by path. Keep their relative locations intact. Browsers can seek imprecisely. Use the exact decoded strips for sign-off.
+- `Frames` opens the overview or a sheet at the current position. Pick a sheet and click a tile to jump. With `--detail FRAME X Y`, the native sheet centers a fixed crop on pixel X,Y, clamped to the image boundary. Use `--width` for its width. The scanline PNG stacks the full original row Y over time, six display rows per frame. The first is the earliest. Request several points in one run to share a decoding pass.
+- `overview.png` samples the edit across its duration. Each `strip-*.png` shows neighboring frames in reading order. An amber border marks the requested frame. `--radius 12` gives up to 25 pictures per strip. `--at` accepts seconds. A high-resolution single frame can be extracted via FFmpeg with a `select` filter.
+- `report.json` lists the exact indices, detected anomalies and technical errors. `delta.csv` pairs visual change and luma with the mono audio peak per frame. `--cues` accepts a JSON array or CSV with columns `frame,action`. Contact offsets compare nearby **mix** peaks and whole-frame change. Neither identifies a particular sound. Check the isolated take. Optionally add `evidence,delay_ms,correlation` from source matching. Use `match` with both measurements or `weak` or `ambiguous` with unavailable measurements left blank.
+- `--web` optionally checks the specific delivery preset of progressive H.264, yuv420p, limited Rec.709, square pixels, constant cadence and 48 kHz stereo AAC with matching starts. Omit it for other specifications. For RGB delivery to this preset, use an explicit conversion and signal the resulting matrix, range, transfer and primaries. See the FFmpeg filter in `stage.render`. A tag does not perform color conversion.
+- `--minimum 40` tests a lower bound. `--strict-cadence` rejects sustained repeat patterns during clear movement, including common 24, 25, 30 and 50 fps conversions to 60. Very slow movement, blends or a moving overlay can hide duplicates. Review intentional stop motion visually. `--silent` allows an intentional silent cut. `--auto` keeps your chosen strips and looks outside them for additional events. Inspect other listed events explicitly.
+- Review suggestions are distinct from technical failures. A low-motion wordmark is expected. An editor needs to decide whether a flash was an intentional cut, a moving object or a corrupt frame. Recheck the whole final mux after any repair.

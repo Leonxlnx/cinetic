@@ -30,7 +30,7 @@ A resting line (the size a normal statement settles at) is sized by how many wor
 | 3-4 words | 110-150 px | 450-550 | -0.015 to -0.02 em |
 | 1-2 words | 160-240 px | 450-550; 600-700 for one headline word | -0.02 to -0.03 em |
 | the spectacle, once a film | 280-700 px, a lone word may crop on one side | 500-700 | -0.03 to -0.05 em, line height 0.85-0.95 |
-| the wordmark on the end card | cap height 90-140 px | 600-700 for a sans mark, regular for a serif mark | by size |
+| the wordmark on the end card | cap height 90-140 px | use the approved sans mark at its original weight | by size |
 | a label the viewer needs | a third of the line it serves, 40 px or more | the UI's weight | 0 |
 | a texture label inside a UI component (chips, status lines, tags) | 20-28 px | the UI's weight | 0 |
 | UI text, on screen after the camera's zoom | 30-44 px, 4.5:1 contrast or more | the UI's weight | 0 |
@@ -183,19 +183,16 @@ not a second accent.
 Never emphasis by a second face, a heavier weight or a bounce, never a glow as decoration (on a whole line, on every
 line, in a hue not the accent's), and never two accents in one line.
 
-## 10. Serif only with a reason
+<a id="10-serif-only-with-a-reason"></a>
 
-The default is no serif, and a serif is rarely the right voice. A serif appears only:
-- **as the brand's voice**, when the brand's own type is a serif, or when the product is a writing, publishing or
-  editorial brand (a writing tool, a publisher, a magazine, a newsletter), which may set every statement in its serif
-  even when the brand is invented. Then it sets every statement: `fonts.serif` (Newsreader; its optical sizing gives a
-  display cut at large sizes) or the brand's licensed serif, weight 400-600, tracking 0 to -0.01 em, sentence case. The
-  UI stays in `fonts.inter`.
-- **as the wordmark**, when the brand's mark is a serif.
-- **as one italic accent word** inside a sans line, at most once a film: at the sans's cap height, the line's only accent.
+## 10. Sans throughout
 
-Never a third face, and never a serif because the film should "feel human" or "feel premium". No handwriting font by
-default (`fonts.hand` only for a mark a person makes inside a product, when the story needs it).
+Use a sans family for all new work, including UI, figures, captions, labels and code. Check visually for a fallback
+to a serif, slab or script when a character is missing. For a registered wordmark with conflicting typography,
+choose an approved symbol or a different product state. Keep every mark intact.
+
+The kit retains additional faces for earlier projects. Older recipes describe them for compatibility.
+For a new film, choose a sans treatment or a different recipe. Apply another direction only on explicit request.
 
 ## 11. No eyebrows, no kickers
 

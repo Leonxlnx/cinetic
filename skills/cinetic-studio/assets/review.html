@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut review</title>
+<style>
+:root{color-scheme:dark;--stroke:#313237;--main:#faf9f6;--hint:#adacb2;--key:#ffba51;--mint:#80dfcf;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#131416;color:var(--main);font:14px/1.45 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:14px}header{padding:18px 24px;border-bottom:1px solid var(--stroke)}
+h1{font-size:15px;font-weight:600;letter-spacing:-.3px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{height:20px;display:flex;gap:2px;transform:skew(-15deg);align-items:end}.brand i{background:var(--key);height:50%;width:4px}.brand i+i{height:100%}.brand i+i+i{height:75%}
+#format,#read,#stats,time,.small{font:12px var(--mono);font-variant-numeric:tabular-nums}
+#format{margin-left:auto;white-space:nowrap;color:var(--hint)}.row span{white-space:nowrap}
+a{color:inherit;text-underline-offset:3px}main{display:grid;grid-template-columns: minmax(0,1fr) clamp(285px,25vw,400px);min-height:calc(100svh - 60px)}
+article{padding:18px 24px;min-width:0}figure{display:grid;place-items:center;margin:0;background:#090a0b;position:relative;overflow:hidden}
+video{width:100%;height:min(55vw,calc(100svh - 303px));min-height:190px;display:block;cursor:pointer;object-fit:contain}
+#missing{position:absolute;background:#222327;padding:10px 24px;max-width:90%;text-align:center}
+button,select{cursor:pointer;font:inherit;background:transparent;color:inherit;border:0;border-radius:6px;padding:7px 10px}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--key);outline-offset:-2px}
+button:hover,select:hover{background:#2c2d32}option{color:var(--main);background:#26272a}
+button[aria-pressed=true]{color:var(--key);background:#392e20}
+#play{background:var(--main);color:#171717;font-size:15px;width:62px;font-weight:600}
+.controls{margin:12px 0;gap:5px;flex-wrap:wrap}.controls button{min-width:36px}
+#read{margin:0 12px;color:var(--key)}#decks{position:relative}canvas{height:98px;width:100%;display:block;cursor:crosshair;touch-action:none}
+#cursor{position:absolute;pointer-events:none;top:2px;bottom:0;width:1px;background:white;left:0}
+#cursor:before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid white}
+#tabs{padding:11px 15px;border-bottom:1px solid var(--stroke);display:flex;align-items:center;gap:3px}
+#tabs button{font-weight:550;font-size:13px}#tabs a{font-size:12px;margin-left:auto;color:var(--hint)}
+aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
+#list{max-height:calc(100svh - 206px);overflow-y:auto;scrollbar-width:thin}
+#list button{display:grid;align-items:baseline;grid-template-columns:58px 1fr;width:100%;text-align:left;padding:11px 18px;gap:3px 4px;border-radius:0;border-bottom:1px solid #2b2c31;font-weight:500;line-height:1.35}
+#list button[aria-current=true]{background:#352c1f}#list time{color:var(--key);white-space:nowrap}
+#list small{grid-column:2;font-weight:400;color:var(--hint)}#list span{overflow-wrap:anywhere}
+#asideNote,#stats,#legend{color:var(--hint);line-height:1.5}#asideNote{margin:0;padding:14px 18px;font-size:12px}
+#stats{margin-left:auto}footer{margin-top:7px;font-size:12px;flex-wrap:wrap}#legend b{font-weight:500;color:var(--key)}#legend b+b{color:var(--mint)}
+#notes{color:#ffb198;margin:0 0 10px;font-size:13px}#notes:empty{display:none}
+#fit{margin-left:auto}.help{font-size:12px;color:#97999e;padding-top:10px}
+@media(max-width:930px){main{grid-template-columns:1fr}#list{height:auto;max-height:340px}article{padding:12px}aside{border-left:0;border-top:1px solid var(--stroke)}header{padding:12px}video{height:min(55vw,65vh)}#format{display:none}#read{font-size:12px;margin:0 3px}#fit{margin-left:0}#stats{margin:0}}
+#proof{margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+#sheets{width:min(1360px,96vw);padding:0;border:1px solid var(--stroke);border-radius:11px;background:#191a1d;color:var(--main);overflow:auto;max-height:92svh}
+#sheets::backdrop{background:#040405da}
+#sheets header{position:sticky;top:0;background:#191a1d;z-index:1;gap:8px;flex-wrap:wrap;padding:10px 14px}
+#choose{max-width:100%;border:1px solid #47484b}#leave{margin-left:auto;background:#35363a}
+#tiles{display:block;cursor:crosshair;width:100%;height:auto}
+#scan{max-width:100%;margin-top:8px}#tip{padding:9px 16px;font-size:13px;color:var(--hint);margin:0}
+#frameBox{position:relative}#hover{outline:2px solid var(--key);outline-offset:-2px;pointer-events:none;position:absolute;box-shadow:0 0 0 1px #0004}
+#hover output{position:absolute;right:4px;bottom:4px;padding:3px 4px;background:#090a0bdc;color:var(--key);font:12px var(--mono)}
+</style>
+<header><div class="brand" aria-hidden="true"><i></i><i></i><i></i></div><h1 id="file"></h1><span id="format"></span></header>
+<main>
+<article>
+<p id="notes" role="status"></p>
+<figure><video id="video" playsinline preload="auto"></video><p hidden id="missing">Video unavailable. Keep the movie next to its review folder or open the proof sheets directly.</p></figure>
+<div class="row controls">
+<button id="play" aria-label="Play or pause">Play</button>
+<button id="back" title="Previous frame (Left)" aria-label="Previous frame">−1</button>
+<button id="next" title="Next frame (Right)" aria-label="Next frame">+1</button>
+<span id="read"></span>
+<button id="fit" aria-pressed="false" title="Show two seconds around the current frame">Zoom</button>
+<button id="loop" aria-pressed="false" title="Loop one second around the current frame">Loop</button>
+<select aria-label="Playback speed" id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option></select>
+<button id="audio">Mute</button>
+</div>
+<div id="decks"><canvas id="graph" tabindex="0" role="slider" aria-label="Review timeline" aria-valuemin="0"></canvas><div id="cursor"></div></div>
+<footer><span id="legend"><b>Picture change</b> &nbsp; <b>Mono peak</b></span><span id="stats"></span></footer>
+<div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
+</article>
+<aside>
+<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="cues" aria-pressed="false">Cues</button><button id="proof">Frames</button></div>
+<div id="list"></div><p id="asideNote"></p>
+</aside>
+</main>
+<dialog id="sheets" aria-label="Decoded frames">
+<header><select id="choose" aria-label="Choose a frame sheet"></select>
+<a id="png" target="_blank" rel="noopener">Open PNG</a><button id="leave">Close</button></header>
+<p id="tip"></p>
+<div id="frameBox"><img id="tiles" alt="Contact sheet of exact decoded frames"><div id="hover" hidden><output id="slot"></output></div></div>
+<a id="strip" target="_blank" rel="noopener"><img id="scan" alt="Changes over time along a fixed horizontal line" hidden></a>
+</dialog>
+<script>
+'use strict';
+const data=/*REVIEW_DATA*/;
+const q=id=>document.getElementById(id),r=data.report,checks=r.inspect,V=q("video"),fps=r.fps,last=r.frames-1,chart=q("graph");
+const fmt=f=>'f'+String(f).padStart(4,'0'),cap=f=>Math.max(0,Math.min(last,Math.round(f)));
+q("file").textContent=document.title=r.file;
+q("format").textContent=r.dimensions.join(" × ")+"   /   "+fps.toFixed(2)+" fps   /   "+r.seconds.toFixed(3)+" s";
+q("notes").textContent=r.errors.join(" ");
+chart.setAttribute('aria-valuemax',last);
+if(!r.audio){q("audio").hidden=true;q("legend").lastElementChild.hidden=true}
+V.onerror=()=>q("missing").hidden=false;
+V.src=data.movie;
+let cur=0,from=0,to=last,zoom=false,looping=false,start=0,end=last,drag=false,tab="events";
+const rows=[],contacts=(r.contacts||[]).map(c=>{
+ let info=c.peak_offset==null?"":"Mix peak "+(c.peak_offset>0?"+":"")+c.peak_offset+" f  ·  "+c.peak_dbfs+" dBFS";
+ if(c.evidence)info=(c.evidence==='match'?'Take '+(c.delay_ms>0?'+':'')+c.delay_ms+' ms':'Take '+c.evidence)+'    /    '+info;
+ return [c.frame,c.action||"Sound cue",info];
+});
+for(const f of checks.largest_changes)rows.push([f,"Major change","Look at both sides of the movement"]);
+for(const f of checks.isolated_spikes)rows.push([f,"Abrupt change","Check the neighboring frames"]);
+for(const f of checks.irregular_timestamps)rows.push([f,"Uneven timing","Inspect presentation timestamps"]);
+for(const [f,p] of Object.entries(checks.local_flashes_xy))rows.push([+f,"Local flash","At "+Math.round(p[0]*100)+"% across, "+Math.round(p[1]*100)+"% down"]);
+for(const [a,b] of checks.low_motion_runs)rows.push([a,"Little movement",fmt(a)+" through "+fmt(b)]);
+for(const [a,b] of checks.near_solid_runs)rows.push([a,"Nearly solid",fmt(a)+" through "+fmt(b)]);
+for(const [a,b] of checks.possible_doubled_frames)rows.push([a,"Possible repeated frames",fmt(a)+" through "+fmt(b)]);
+for(const s of r.sheets)if(s.center!=null&&!rows.some(v=>v[0]===s.center))rows.push([s.center,"Marked frame","Inspect the nearby action"]);
+rows.sort((a,b)=>a[0]-b[0]);contacts.sort((a,b)=>a[0]-b[0]);q("cues").hidden=!contacts.length;
+function pressed(k,v){q(k).setAttribute("aria-pressed",String(v))}
+function paint(){
+ const d=Math.min(2,window.devicePixelRatio||1),w=chart.clientWidth,h=chart.clientHeight;
+ chart.width=Math.round(w*d);chart.height=Math.round(h*d);
+ const ctx=chart.getContext("2d");ctx.scale(d,d);ctx.fillStyle="#202125";ctx.fillRect(0,0,w,h);
+ const n=to-from+1,b=w/n,high=Math.max(1,...data.change.slice(from,to+1));
+ ctx.fillStyle="#424349";
+ const stride=zoom?.25:Math.max(1,Math.floor(n/fps/10));
+ for(let k=Math.ceil(from/fps/stride);k*stride*fps<=to;k++){
+   let x=b*(k*stride*fps-from);ctx.fillRect(x,0,1,h);ctx.font="10px monospace";ctx.fillStyle="#bababf";ctx.fillText(k*stride+"s",x+3,11);ctx.fillStyle="#424349";
+ }
+ for(let i=from;i<=to;i++){
+   let x=(i-from)*b;ctx.fillStyle="#ffba51";
+   ctx.fillRect(x,54,Math.max(b,.75),-35*Math.sqrt(data.change[i]/high));
+   if(data.audio.length){ctx.fillStyle="#80dfcf";ctx.fillRect(x,60,Math.max(b,.75),35*Math.max(0,Math.min(1,(data.audio[i]+42)/42)))}
+ }
+ if(looping){ctx.fillStyle="#ffffff1a";ctx.fillRect((start-from)*b,0,b*(end-start+1),h)}
+ ctx.fillStyle="#faf9f6";for(let [f] of (tab==="events"?rows:contacts))ctx.fillRect((f-from+.5)*b-1,55,2,4);
+}
+function range(){
+ const span=Math.min(last,Math.round(fps*2));from=zoom?Math.max(0,Math.min(last-span,cur-Math.floor(span/2))):0;
+ to=zoom?from+span:last;paint();
+}
+function update(f){
+ cur=cap(f);
+ if(cur<from||cur>to)range();
+ q("read").textContent=fmt(cur)+"  /  "+(cur/fps).toFixed(3)+" s";
+ q("stats").textContent="Δ "+data.change[cur].toFixed(2)+(data.audio.length?"   /   "+data.audio[cur].toFixed(1)+" dBFS":"");
+ q("cursor").style.left=(100*(cur-from+.5)/(to-from+1))+"%";
+ chart.setAttribute('aria-valuenow',cur);
+}
+function markLoop(){start=cap(cur-.5*fps);end=cap(cur+.5*fps)}
+function jump(f,pause=true,focus=false){
+ if(pause)V.pause();
+ update(f);
+ if(V.readyState>0)V.currentTime=Math.min((cur+.35)/fps,V.duration-.00001);
+ if(focus||cur<start||cur>end){markLoop();if(looping||zoom)range()}
+}
+function tick(){
+ if(!V.paused&&V.readyState>1&&!V.seeking){
+   const f=Math.floor(V.currentTime*fps+1e-4);
+   if(looping&&(f>end||f<start))jump(start,false);
+   else update(f);
+ }
+ requestAnimationFrame(tick);
+}
+function toggle(){if(!V.paused){V.pause();return}if(cur===last)jump(looping?start:0);V.play().catch(()=>{q("notes").textContent="The player could not start. Open the MP4 in a local player."})}
+V.onplay=()=>q("play").textContent="Pause";V.onpause=()=>q("play").textContent="Play";
+V.onended=()=>{if(looping){jump(start);toggle()}else update(last)};
+q("play").onclick=V.onclick=toggle;
+q("next").onclick=()=>jump(cur+1);q("back").onclick=()=>jump(cur-1);
+q("loop").onclick=()=>{looping=!looping;pressed("loop",looping);markLoop();paint()};
+q("fit").onclick=()=>{zoom=!zoom;pressed("fit",zoom);range();update(cur)};
+q("speed").onchange=()=>V.playbackRate=Number(q("speed").value);
+q("audio").onclick=()=>{V.muted=!V.muted;q("audio").textContent=V.muted?"Unmute":"Mute"};
+function scrub(e){const box=chart.getBoundingClientRect();jump(Math.floor(from+(e.clientX-box.left)/box.width*(to-from+1)),true,false)}
+chart.onpointerdown=e=>{drag=true;chart.setPointerCapture(e.pointerId);scrub(e)};
+chart.onpointermove=e=>{if(drag)scrub(e)};chart.onlostpointercapture=chart.onpointerup=()=>drag=false;
+function show(which){
+ tab=which;
+ pressed('events',which==='events');pressed('cues',which==='cues');q("list").replaceChildren();
+ for(const [f,name,detail] of (which==="events"?rows:contacts)){
+   const btn=document.createElement("button");
+   for(const [tag,text] of [['time',fmt(f)],['span',name],['small',detail]]){let el=document.createElement(tag);el.textContent=text;btn.appendChild(el)}
+   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");jump(f,true,true)};
+   q("list").appendChild(btn);
+ }
+ q("list").scrollTop=0;
+ q("asideNote").textContent=which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
+ paint();
+}
+q("events").onclick=()=>show('events');q("cues").onclick=()=>show("cues");
+const gallery=q('sheets'),menu=q('choose'),hover=q('hover'),tiles=q('tiles');
+for(const [i,s] of r.sheets.entries()){
+ const label=s.center==null?'Overview':fmt(s.center)+(s.point?'   ·   1:1 at '+s.point.join(', '):'   ·   Motion');
+ menu.add(new Option(label,String(i)));
+}
+function displaySheet(){
+ const s=r.sheets[menu.selectedIndex];
+ const ids=s.frames_in_reading_order;
+ tiles.src=q('png').href=s.file;
+ q('scan').hidden=!s.scan;
+ q('strip').hidden=!s.scan;
+ if(s.scan)q('scan').src=q('strip').href=s.scan;
+ q('tip').textContent=fmt(ids[0])+' – '+fmt(ids.at(-1))+'    ·    Click a frame to inspect it.'+
+   (s.scan?' The strip below samples row '+s.point[1]+' in the movie. Time runs downward. Open the PNG for native pixels.':'');
+ hover.hidden=true;gallery.scrollTop=0;
+}
+menu.onchange=displaySheet;
+q('proof').onclick=()=>{
+ V.pause();
+ const at=r.sheets.findIndex(s=>s.point&&s.frames_in_reading_order.includes(cur));
+ const strip=r.sheets.findIndex(s=>s.center!=null&&s.frames_in_reading_order.includes(cur));
+ menu.selectedIndex=Math.max(0,at>=0?at:strip);
+ displaySheet();gallery.showModal();
+};
+function cell(e){
+ const s=r.sheets[menu.selectedIndex],ids=s.frames_in_reading_order,cols=s.cols,rows=Math.ceil(ids.length/cols);
+ const box=tiles.getBoundingClientRect();
+ const j=Math.floor((e.clientX-box.left)*cols/box.width),k=Math.floor((e.clientY-box.top)*rows/box.height),i=k*cols+j;
+ if(j<0||j>=cols||k<0||k>=rows||i>=ids.length){hover.hidden=true;return}
+ Object.assign(hover.style,{left:100*j/cols+'%',top:100*k/rows+'%',width:100/cols+'%',height:100/rows+'%'});
+ q('slot').textContent=fmt(ids[i]);hover.hidden=false;
+ return ids[i];
+}
+tiles.onpointermove=cell;tiles.onpointerleave=()=>hover.hidden=true;
+tiles.onclick=e=>{const i=cell(e);if(Number.isInteger(i)){gallery.close();jump(i,true,true)}};
+q('leave').onclick=()=>gallery.close();
+window.addEventListener("keydown",e=>{
+ if(gallery.open||e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
+ if(e.code==="ArrowLeft"||e.code==="ArrowRight"){e.preventDefault();jump(cur+(e.code==="ArrowLeft"?-1:1)*(e.shiftKey?10:1))}
+ if(e.code==="KeyL")q("loop").click();
+});
+window.addEventListener("resize",paint);show("events");update(0);tick();
+</script>
+</html>
