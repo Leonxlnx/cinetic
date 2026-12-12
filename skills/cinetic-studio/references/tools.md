@@ -4,9 +4,11 @@ Run these in the film project. Substitute the absolute path to this skill’s `s
 
 ## Find a score and the right take
 
-Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [29 compositions, three sound packs and seven field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [36 compositions, three sound packs and 28 field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
 
 Use `--avoid` once for each reserved title or artist, spelling the full name. Use `--shortlist` for a small contrasting selection. The first matching entry leads. The following entries favor different artists and fewer repeated tags. Audition each against the actual motion before choosing.
+
+The [Loyalty Freak Music](https://loyaltyfreakmusic.com/) entries link to albums. Find the named track and confirm the license supplied with that release. For [BigSoundBank](https://bigsoundbank.com/licenses.html) use the recording page’s author credit. A collection can include work by several recordists.
 
 The examples use local filenames. Replace them, the credits and the measured times with your recordings. For a CC BY track include the track title, artist, original link and license link and describe the edit.
 
@@ -15,6 +17,7 @@ python <S>/sound.py suggest music --match "synth pulse"
 python <S>/sound.py suggest music --avoid "Origami" --avoid "Cold Funk" --shortlist 4
 python <S>/sound.py suggest music "Cold Funk"
 python <S>/sound.py suggest fx --match paper
+python <S>/sound.py suggest fx --match mechanical --shortlist 3
 python <S>/rhythm.py audio/score.mp3 --bpm 117 --out score
 python <S>/rhythm.py audio/latch.wav --fx --frame 360
 python <S>/sound.py add music theme --file audio/score.mp3 --credit "Track and artist" --terms "License and link" --source "https://example.org/track" --bpm 117 --zero .08 --tags "pulse"

@@ -24,6 +24,18 @@
     },
     "pd": {
       "license": "Public domain dedication on the source page"
+    },
+    "loyalty": {
+      "artist": "Loyalty Freak Music",
+      "terms": "https://loyaltyfreakmusic.com/",
+      "license": "CC0 1.0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "“{title}” by Loyalty Freak Music. CC0 1.0."
+    },
+    "bsb": {
+      "terms": "https://bigsoundbank.com/licenses.html",
+      "license": "CC0 1.0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
   },
   "music": {
@@ -205,6 +217,48 @@
       "bpm": 92,
       "tags": "light playful groove",
       "idea": "Set up a repeating print and give one tile a different job."
+    },
+    "Old Key": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/minimal-ambient-bounce/",
+      "tags": "ambient electronic minimal tactile",
+      "idea": "Let a small physical gesture unlock a four-beat answer. Leave a rest before the next gesture."
+    },
+    "After Party": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/robot-dance/",
+      "tags": "electronic synthwave techno",
+      "idea": "Find a strong repeated figure. Let it move one element each time, saving the full scene for the last repetition."
+    },
+    "Roller Fever": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/roller-disco-dance-dance/",
+      "tags": "dance disco electronic",
+      "idea": "Follow the same silhouette through three rotations at different depths."
+    },
+    "People are spinning": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/to-chill-and-stay-awake/",
+      "tags": "ambient electronic lofi vaporwave",
+      "idea": "Keep a word in sharp focus as the supporting type cycles through different widths."
+    },
+    "HYPRA METAL": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/hyper-metal/",
+      "tags": "energetic alternative metal rock",
+      "idea": "Give an industrial subject one burst of remarkable speed, then cut to an intimate sound."
+    },
+    "Sunglasses": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/instrumental-rb-beats-to-sing-or-rap-on/",
+      "tags": "electronic rnb synthwave",
+      "idea": "Let the bass and the snare move two matching halves on different beats."
+    },
+    "Work": {
+      "rights": "loyalty",
+      "source": "https://loyaltyfreakmusic.com/music/melodies-with-a-beat/",
+      "tags": "ambient lofi vaporwave",
+      "idea": "Use a steady hand gesture at three scales. Find a moment when the background can disappear."
     }
   },
   "fx": {
@@ -278,6 +332,153 @@
       "artist": "Doitashimashite",
       "tags": "camera mechanical shutter click",
       "idea": "Line up the hard closure, preserving the initial movement."
+    },
+    "Pen cap": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/pen-cap-s0054.html",
+      "artist": "Joseph Sardin",
+      "tags": "pen cap contact click plastic",
+      "idea": "Time the small seal and the release separately on a lock."
+    },
+    "Clapperboard": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/clapperboard-s1011.html",
+      "artist": "Joseph Sardin",
+      "tags": "snap hinge impact wood",
+      "idea": "Cut the angle on the first hard closure. Let the room die away in the next shot."
+    },
+    "Pen click": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/pen-click-s0613.html",
+      "artist": "Joseph Sardin",
+      "tags": "pen click detent spring button",
+      "idea": "Use one dry mechanical attack for the active state and a softer one for rest."
+    },
+    "Newspaper page": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/newspaper-page-s0669.html",
+      "artist": "Joseph Sardin",
+      "tags": "paper turn wide soft",
+      "idea": "Pair the first rustle with the bend. Save the sharpest motion for the corner."
+    },
+    "Pencil sketch": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/pencil-2-s3233.html",
+      "artist": "Joseph Sardin & Axeline T.",
+      "tags": "pencil fine stroke paper drawing",
+      "idea": "Map the energy of the stroke to the speed of a tracing line."
+    },
+    "Mouse click": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/apple-magic-mouse-single-click-s1742.html",
+      "artist": "Joseph Sardin",
+      "tags": "mouse tap select ui",
+      "idea": "Set the downstroke on the press. Check the release against the resulting UI."
+    },
+    "Newspaper pages": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/news-paper-pages-s1250.html",
+      "artist": "Joseph Sardin",
+      "tags": "paper sheets stack turning",
+      "idea": "Cut several unequal excerpts to match a sequence of widening folds."
+    },
+    "Paper movement": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/paper-s0785.html",
+      "artist": "Joseph Sardin",
+      "tags": "paper contact drag",
+      "idea": "Use the dry scrape under a text selection that moves across a line."
+    },
+    "Torn paper": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/torn-paper-8-s3245.html",
+      "artist": "Joseph Sardin & Axeline T.",
+      "tags": "paper tear snap cut",
+      "idea": "Accelerate a fine tear as the seam crosses the center of the image."
+    },
+    "Page flip": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/turned-page-s0164.html",
+      "artist": "DavidGreck",
+      "tags": "book turn page paper",
+      "idea": "Move the sound with the leading edge and stop at the spine."
+    },
+    "Pencil signature": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/pencil-signature-1-s3236.html",
+      "artist": "Joseph Sardin & Axeline T.",
+      "tags": "pencil paper writing signature",
+      "idea": "Use the original variations in pressure to move a mask through the selected type."
+    },
+    "Film projector": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/8mm-projector-2-s2824.html",
+      "artist": "Joseph Sardin",
+      "tags": "film projector transport rattle",
+      "idea": "Bring the motor under the action, then isolate one registration click."
+    },
+    "Mechanical clock": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/clock-s0007.html",
+      "artist": "Joseph Sardin",
+      "tags": "clock tick time mechanism",
+      "idea": "Use one real interval to set up a deliberate change in the pace of time."
+    },
+    "Road tunnel": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/parisian-ring-road-tunnel-s1078.html",
+      "artist": "Joseph Sardin",
+      "tags": "car tunnel travel rumble",
+      "idea": "Pass through a letter by closing down the high frequencies and bringing them back on exit."
+    },
+    "Key strike": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/typewriter-key-s2842.html",
+      "artist": "Joseph Sardin",
+      "tags": "key mechanical typewriter typing",
+      "idea": "Let the impact punctuate a single consequential edit in the code."
+    },
+    "Slide projector": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/slide-projector-2-s2964.html",
+      "artist": "Joseph Sardin",
+      "tags": "slide carousel shift film",
+      "idea": "Land the frame as the mechanism seats. Leave the brief motor tail under the read."
+    },
+    "Space bar": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/typewriter-space-s2843.html",
+      "artist": "Joseph Sardin",
+      "tags": "space key release typewriter typing",
+      "idea": "Place the heavier key at the last gap in a phrase."
+    },
+    "Street bed": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/street-and-roads-s0608.html",
+      "artist": "Joseph Sardin",
+      "tags": "traffic outside city atmosphere",
+      "idea": "Reveal a location through the shift between a filtered interior and a full outdoor sound."
+    },
+    "Short air pass": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/whoosh-7-s1800.html",
+      "artist": "Joseph Sardin",
+      "tags": "air whoosh motion sweep",
+      "idea": "Match the loudest point to the fastest edge of the move."
+    },
+    "Air pass": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/whoosh-8-s1801.html",
+      "artist": "Joseph Sardin",
+      "tags": "air whoosh move transition",
+      "idea": "Use the same recording in reverse as an object recedes. Check its new peak."
+    },
+    "Mechanical winder": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/winder-7-s2668.html",
+      "artist": "Joseph Sardin",
+      "tags": "wheel ratchet gear tension",
+      "idea": "Build tension one tooth at a time. Cut to silence on release."
     }
   }
 }
