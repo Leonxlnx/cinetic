@@ -432,6 +432,25 @@ Bake once. Sample `at` with the actual fractional exposure time. Coverage rises 
 
 Positions and radius interpolate linearly. Sample curves more densely at bends. Split the list on every lift and make a separate imprint for a new coat. Every pass over an existing mark within one imprint keeps the earliest contact. Use a tight crop. At two samples per axis the cached times alone take about 63 MiB for a full 1080p surface.
 
+## Compare two moments
+
+Pick one visible event in each cut. When does a letter first clear the incoming picture? When does the tip meet the paper? Put that event at zero on both clocks. You can compare two experiments on the same brief, two passages in one film, or your proof against an admired transition.
+
+```sh
+python <S>/study.py wide.mp4 narrow.mp4 --pair 75 118 --before .45 --after .75 --out work/entrance
+```
+
+Here frame 75 in `wide.mp4` and frame 118 in `narrow.mp4` are aligned. Both are zero-based. Use a new folder for each run. You can pass the same file twice. Supply `--sound` to include private stereo excerpts from the first audio track, when present. Source files stay in place. The command creates local copies of selected pictures and optionally sound, so keep its output out of source control and published work.
+
+Open `work/entrance/index.html` and use the arrows. Press **0** to return to the shared instant. Try muted, then with one soundtrack at a time. Look for an anticipation that begins late, a change of direction during the cut, a premature wobble or a reaction that stops too early. If both shots work on their own, try changing their order. A good transition can depend on what the audience has already learned.
+
+For example, one edit lets the noun move before the illustration arrives. A later cut keeps the word still and moves the image through it. Align on the first frame where you can identify the subject. Step back to see what prepared your eye. Count the milliseconds for each letter to clear the picture. Choose a version based on legibility and the intended surprise. Copy none of the reference artwork.
+
+- The timeline covers the overlap of both excerpts. It steps whenever either file presents a new picture. A slower or variable-rate source can hold while the other advances. Events within two microseconds can share a step when both pictures are retained. The PNG sheets show the pairs in reading order. An amber border marks the origin. `pair.json` records relative times, frame numbers, sheet positions and measurements.
+- The graph and optional dot use adjacent native presentations, reduced to at most 544 pixels on the long side. Longer passages use smaller images to bound memory. The two rows of the graph share one scale. A pixel counts when any 8-bit channel changes by at least 22 levels. The dot shows the center of the changed pixels. A dissolve or two opposing motions can put it far from the subject. Check the actual moving edge in the original file.
+- The audio reading is the peak for each interval, including times when the image holds. Looping is a listening aid. A browser can skip pictures, and the track can lag behind the screen. Use [the review workflow](tools.md#review-a-delivered-file) for sound measurements and full-size details.
+- Limit the comparison to one movement. The utility accepts up to six seconds and can ask for a smaller window to limit memory. It needs FFmpeg, ffprobe and NumPy. Optical tracking is optional for general study and unused here.
+
 ## Measure a motion reference
 
 The optional [study utility](../scripts/study.py) streams frames at a maximum of 352 pixels on the long side. It reads presentation timestamps from local movies with one packet per picture. Provide Python 3.10+, NumPy and FFmpeg including ffprobe. For optical tracking also install `opencv-python-headless` in the project environment. When absent, automatic mode skips tracking and marks the result as unavailable. `--tracking on` requires it. Use a new path for the output.

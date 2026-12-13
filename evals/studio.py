@@ -19,6 +19,7 @@ FILES = (
     "SKILL.md",
     "agents/openai.yaml",
     "assets/review.html",
+    "assets/pair.html",
     "references/catalog.json",
     "references/directing.md",
     "references/launch.md",
@@ -317,6 +318,45 @@ def exercise(root, font):
     sample = json.loads(report_path.read_text(encoding="utf-8"))[0]
     assert sample["frames"] == 120 and sample["scale_runs"] is None
     assert len(sample["samples"]) == 19
+
+    # An event moves later in the second cut. Its time zero must still line
+    # up with the first cut, including on all steps that hold the slower clip.
+    slower = root / "second cut.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-n", "-threads", "1",
+        "-i", str(movie), "-an", "-filter_threads", "1",
+        "-vf", "fps=30,scale=160:90", "-c:v", "libx264", "-threads:v", "1",
+        "-video_track_timescale", "60000", str(slower)
+    ], check=True)
+    windows = root / "two times"
+    cli("study.py", movie, slower, "--pair", "54", "36", "--before", ".1",
+        "--after", ".2", "--sound", "--out", windows)
+    study_file = windows / "pair.json"
+    before = study_file.read_bytes()
+    pair = json.loads(before)
+    assert pair["start_us"] == -100000 and pair["stop_us"] == 200000
+    assert pair["anchor"] == 6 and len(pair["steps"]) == 18
+    assert pair["steps"][6]["us"] == 0
+    assert [s["a"]["frame"] for s in pair["steps"]] == list(range(48, 66))
+    assert [s["b"]["frame"] for s in pair["steps"]] == [33 + i // 2 for i in range(18)]
+    assert [s["b"]["held"] for s in pair["steps"]] == [i % 2 == 1 for i in range(18)]
+    for s in pair["steps"]:
+        assert (windows / s["sheet"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        assert "peak_dbfs" in s["a"] and "peak_dbfs" not in s["b"]
+    assert pair["tracks"]["b"]["audio"] is None
+    with wave.open(str(windows / "a.wav"), "rb") as f:
+        assert (f.getframerate(), f.getnchannels(), f.getnframes()) == (48000, 2, 14400)
+    page = (windows / "index.html").read_text(encoding="utf-8")
+    assert "/*PAIR*/" not in page and "second cut.mp4" in page
+    assert str(root).replace("\\", "/") not in page.replace("\\", "/")
+    try:
+        study.pair([movie, slower], (54, 36), windows)
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("A previous comparison could be overwritten.")
+    assert study_file.read_bytes() == before
+
     plan[0]["motion"] = "push"
     plan[1]["motion"] = "pull"
     plan[1]["carry"] = "cut line"

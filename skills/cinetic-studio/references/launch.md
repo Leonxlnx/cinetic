@@ -29,6 +29,8 @@ Some measurements from frame studies show how different fast motion can feel. Th
 
 Use [study.py](../scripts/study.py) to locate interesting windows and inspect possible scale changes. Compare a shortlist by eye. A high pixel count can come from camera travel, texture, changing exposure or noise. A nearly static frame can carry the most important change in the film.
 
+The time between read and arrival is often the best place to revise. In one cut the hand enters while the label is still moving. In the alternate cut it waits for the type to settle. Align the moment of contact in both. Step back to see which version leaves enough time to read, then watch forward with the same score. [Compare two moments](tools.md#compare-two-moments) handles different source rates and offsets.
+
 ## Invent from a product alone
 
 1. **List its raw ingredients.** Inspect the output, the mark, the smallest meaningful control, a material that changes and an unexpected fact about the work. For a fictional tool, draw what it produces before drawing its dashboards.

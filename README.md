@@ -72,6 +72,18 @@ python skills/cinetic-studio/scripts/review.py --help
 
 The folder contains source suggestions, never recordings or brand assets. Check licenses, confirm the product behavior, document any reconstructions and include the actual credits with the film.
 
+## Try a timing comparison
+
+Use two of your own edits, or use the [eight sample films](https://github.com/Leonxlnx/cinetic-films/releases/tag/volume-five). Two of the fictional products show opposite changes. In *Sunday Fetch*, the words make space for the dog. In *A Print That Moves*, the photos collapse into letters. With the two original MP4s in your working directory, run the following command from this checkout.
+
+```sh
+python skills/cinetic-studio/scripts/study.py Wefto-Sunday-Fetch.mp4 Kiprill.mp4 --pair 118 505 --before .6 --after .95 --out work/two-entrances
+```
+
+Open `work/two-entrances/index.html` and use the arrow keys. Press **0** for the selected moment. Look for the first gap, the instant when both images and words are present, and what continues to move after the line is readable. To compare sound, use `--sound` and a new output directory. Keep excerpts private.
+
+For a new product, make two versions of the hardest moment before committing to one. Align on a visible event such as the first drop of ink reaching the sheet. Use this [timing comparison](skills/cinetic-studio/references/tools.md#compare-two-moments) even when the clips run at different frame rates.
+
 ## Using the Remotion kit
 
 The [Cinetic 2 skill](skills/cinetic) and its [Remotion kit](skills/cinetic/kit) remain available for existing films and React projects. See the [Cinetic 2 guide](https://github.com/Leonxlnx/cinetic/blob/95252313ff821e8c450455e13bdf013acb557369/README.md) for its setup, credits and examples. The next-version preview is in `cinetic-studio`.
