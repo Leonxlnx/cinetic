@@ -8,6 +8,13 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Cinetic 3 · Studio preview 4
+
+- The launch guide starts with the visible script. It covers distinct approaches for a series, matching brand typography, changing pace within a shot and designing a transition around what the words mean.
+- `kinetic.py` fits a phrase by its shaped bounds and composes word-level motion, focus, split masks, rolling replacements and a local pixel effect. Smaller captions retain their original controls.
+- `review.py --plan` reads the edit before a render. It checks explicit reading windows and reports how much of the story the audience can actually read from the plan. The offline player adds script navigation and a timed **Words only** rehearsal.
+- The standalone evaluation checks the new lettering tools, the plan and an annotated export from a clean copy of the folder.
+
 ### Cinetic 3 · Studio preview 3
 
 - A dedicated launch guide brings kinetic type, material transformations and musical timing into the first storyboards. Real and fictional products take separate routes through the brief.

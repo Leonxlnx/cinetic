@@ -253,6 +253,29 @@ Convert linear light, HDR, wide gamut or footage in another transfer function ap
 
 ## Review a delivered file
 
+### Read the script on its own
+
+A launch can pass a technical review while the viewer still has no idea what the product does. Before rendering, separate the actual advertising language from the editor’s descriptions and UI labels. Add `line` to any beat that introduces a visible editorial phrase, including a product demonstration or an effect. Use the actual words. Add a short optional `role` such as “promise”, “exception” or “proof”. Keep `label` as the editor's description. Set `readable` to the first legible frame for that phrase. Set `read_until` to the first frame where that read no longer holds, even if it continues into the next action. Use the actual position of the final change, not the end of the animation curve.
+
+A short plan at 60 fps could look like this.
+
+```json
+[
+  {"frame":0,"kind":"copy","label":"A selection expands","line":"Keep the last take","role":"promise","readable":40,"read_until":142,"carry":"the highlighted take"},
+  {"frame":99,"kind":"action","label":"The edit closes the earlier gap","feature":"Trim","readable":122},
+  {"frame":145,"kind":"effect","label":"Two waveforms meet","line":"Even the breath","role":"detail","readable":163,"read_until":236,"carry":"the quiet waveform"},
+  {"frame":240,"kind":"brand","label":"The mark locks","readable":261}
+]
+```
+
+```sh
+python <S>/review.py --plan edit.json --seconds 6 --fps 60
+```
+
+Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. It cannot determine reading difficulty in every language. No score here can establish quality.
+
+For a real export, run the usual movie review with `--launch --edit edit.json --html`. The **Script** tab lets you isolate each marked phrase and loop its exact clear interval. **Words only** hides the picture and rehearses just those phrases at their actual times in neutral type. Turn it off to test the true font, occlusion and contrast. The script always describes cut A. Verify every marked interval from actual frames before relying on the numbers. The **Reads** tab also includes marked nonverbal actions and results.
+
 **Optional edit map.** Write `edit.json` as an array of the changes a viewer should notice. Add `--edit edit.json` to the review command below. This lets the editor compare a plan directly with images sampled from the actual MP4. Here is a compact example for a short demonstration. Use the real frames of your cut.
 
 ```json

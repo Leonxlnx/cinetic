@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center"><b>Cinetic 3</b> · Studio preview 3</p>
+<p align="center"><b>Cinetic 3</b> · Studio preview 4</p>
 <p align="center">One skill folder for directing, animating, scoring and checking a finished product film.</p>
 <p align="center">
   <a href="skills/cinetic-studio/SKILL.md">Open the skill</a> ·
@@ -16,9 +16,9 @@
 
 ## Give the agent a product and a goal
 
-> Make a 45-second launch film for a tool that prints illustrations. Let the moving ink carry us from the first line to the finished edition. Show the real controls briefly, make the lettering part of the action and land on the centered mark. Deliver 1080p60 with music, sound design and credits.
+> Make a 45-second launch film for our translator. Show how a message to a new client changes when I realize I’m writing to an old friend. Tell it with the words themselves. Keep it legible on a phone. Deliver 1080p60 with music, sound design and credits.
 
-A gap in a line of type makes space for an illustration. The paper advances, the first layer of color registers and a small change at the press reveals the center of the image. When the sheet comes free, that same opening becomes part of the closing mark.
+The English question stays the same. In German, “Sie” gives way to “du”. The neighboring verb contracts to agree. The translation window opens just long enough to show who makes that choice. Put the lines together without the interface first. Does the viewer understand why the change matters?
 
 Studio works from the product alone. It can also study the movements, timing and sound of a supplied film. For an original brand it develops a visual identity and a result worth showing. For an existing product it checks the actual design and functionality. A walkthrough can follow the same piece through more detailed steps.
 
@@ -39,6 +39,7 @@ Ask your agent to use `$cinetic-studio` with the product and any constraints. Th
 | Work | Where to start |
 | --- | --- |
 | Give an original launch its visual idea and direct the most demanding transitions | [Launch direction](skills/cinetic-studio/references/launch.md) |
+| Split, focus and reflow a shaped line, roll a replacement into place or resolve a detail from pixels | [Kinetic lettering](skills/cinetic-studio/scripts/kinetic.py) |
 | Measure moving type, align vector contours and place a complete mark | [Motion](skills/cinetic-studio/scripts/motion.py) |
 | Inspect the source cadence, scale changes and last picture of a local movie | [Film study](skills/cinetic-studio/scripts/study.py) |
 | Choose a story and connect real capabilities in a 45-second overview | [Directing](skills/cinetic-studio/references/directing.md) |
@@ -52,13 +53,18 @@ Use a restrained sans throughout. Give words a physical role in the change. The 
 
 ### What changes in this preview
 
-- Launch films and demonstrations have separate directing guides. The [launch guide](skills/cinetic-studio/references/launch.md) includes nine examples of timing decisions and a method for working without a reference.
+- [Direct the launch](skills/cinetic-studio/references/launch.md) from the visible words. Compare three routes to a specific promise, work out what moves inside each shot and decide where the viewer needs a moment to read.
+- [Shape a phrase](skills/cinetic-studio/references/type-and-vfx.md#active-typography) and animate the individual words. The new `kinetic` module includes a split, a rolling exchange, selective focus and a local pixel pass.
+- [Rehearse the copy](skills/cinetic-studio/references/tools.md#read-the-script-on-its-own) before rendering with `review.py --plan edit.json --seconds 45 --fps 60`. Check exact phrases, reading intervals and gaps. After export, open **Script** in the local review player. Try **Words only** at the pace of the real cut.
+
+### Other tools in Studio
+
 - `motion.row` centers measured text with live images. `motion.exchange` opens space before a cut. `motion.contour` matches selected points on two outlines. [`motion.imprint`](skills/cinetic-studio/references/tools.md#let-the-tip-leave-the-mark) leaves a mark exactly where the moving tip meets the surface. A [worked example](skills/cinetic-studio/references/tools.md#choreograph-a-line-and-a-change-of-shape) covers movement, masking and the final lockup.
 - `study.py` points to frames worth reviewing, with optional optical tracking of broad scale changes. An estimate of visible bounds helps check the final composition on a uniform ground.
 - `motion.Polyline` follows a drawn edge by distance. Use `motion.quad_gap` to find the frame where moving labels get too close.
 - The [sound guide](skills/cinetic-studio/references/tools.md) covers 51 compositions by 14 artists and 40 sound sources. Rank tracks by timbre and skip links in earlier credit sheets.
 - Run `review.py proof.mp4 --color-only` to check the first coded H.264 picture against the container before a long export. The result states which color fields were available.
-- `review.py film.mp4 --edit edit.json --launch --html` checks timing, repeated camera moves, continuity and the closing mark. Loop an entire reading interval across a change of action. **Compare cut** switches between two local versions of the same length at the same time. The [example](skills/cinetic-studio/references/tools.md#measure-a-motion-reference) shows how to label the beats.
+- `review.py film.mp4 --edit edit.json --launch --html` checks timing, repeated camera moves, continuity and the closing mark. Loop an entire reading interval across a change of action. **Compare cut** switches between two local versions of the same length at the same time. The [example](skills/cinetic-studio/references/tools.md#read-the-script-on-its-own) shows how to label the beats.
 
 ### Start small
 
@@ -82,7 +88,7 @@ python skills/cinetic-studio/scripts/study.py Wefto-Sunday-Fetch.mp4 Kiprill.mp4
 
 Open `work/two-entrances/index.html` and use the arrow keys. Press **0** for the selected moment. Look for the first gap, the instant when both images and words are present, and what continues to move after the line is readable. To compare sound, use `--sound` and a new output directory. Keep excerpts private.
 
-For a new product, make two versions of the hardest moment before committing to one. Align on a visible event such as the first drop of ink reaching the sheet. Use this [timing comparison](skills/cinetic-studio/references/tools.md#compare-two-moments) even when the clips run at different frame rates.
+For a new product, make two versions of the hardest moment before committing to one. Align on a visible event such as the first letter that changes in a translation. Use this [timing comparison](skills/cinetic-studio/references/tools.md#compare-two-moments) even when the clips run at different frame rates.
 
 ## Using the Remotion kit
 

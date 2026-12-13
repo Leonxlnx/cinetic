@@ -25,6 +25,7 @@ FILES = (
     "references/launch.md",
     "references/tools.md",
     "references/type-and-vfx.md",
+    "scripts/kinetic.py",
     "scripts/lettering.py",
     "scripts/motion.py",
     "scripts/review.py",
@@ -80,7 +81,9 @@ def exercise(root, font):
 
     scripts = root / SKILL.name / "scripts"
     sys.path.insert(0, str(scripts))
+    import kinetic as kt
     import lettering as lt
+    import skia as sk
     import motion
     import review
     import study
@@ -90,6 +93,51 @@ def exercise(root, font):
         return subprocess.check_output(
             [sys.executable, "-B", scripts / script, *args], cwd=root, encoding="utf-8"
         )
+
+    print("Checking shaped title motion, matched pixels and script intervals")
+    line = kt.title(font, "Take it or leave it", size=118)
+    groups = kt.Phrase(line, ["Take it", "or", "leave it"])
+    early = groups.at(13, (0, 20, 40), duration=12, lead=5)
+    assert early[0].phase == 1 and early[1].phase == 0
+    assert abs(sum(early[0].box[::2]) / 2 - 960) < 0.02
+    final = groups.at(63, (0, 20, 40), duration=12, lead=5)
+    assert all(v.phase == 1 and abs(v.dx) < 0.002 for v in final)
+    assert [v.ink.start for v in final] == [0, 8, 11]
+    frame = sk.Surface(1920, 1080)
+    canvas = frame.getCanvas()
+    paint = sk.Paint(AntiAlias=True, Color=0xFF202223)
+    for i in (0, 17, 26, 52):
+        canvas.clear(0)
+        for word in groups.at(i, (0, 20, 40), duration=12, lead=5):
+            word.draw(canvas, 0xFF202223, blur=4, lift=90, mask=True, accent=0xFF217DC6)
+    result = frame.makeImageSnapshot().toarray()
+    canvas.clear(0)
+    kt.divide(canvas, line, paint, 0)
+    reference = frame.makeImageSnapshot().toarray()
+    assert np.abs(reference.astype(float) - result).mean() < 0.1
+    canvas.clear(0)
+    kt.divide(canvas, line, paint, 123, normal=(1, 0.3), slide=-23)
+    assert np.any(frame.makeImageSnapshot().toarray() != reference)
+    kt.roll(canvas, line, kt.title(font, "A shorter line"), 0.5, paint)
+    yy, xx = np.indices((19, 23))
+    a = np.repeat((xx * 8)[..., None], 3, axis=2).astype(np.uint8)
+    b = 244 - a
+    transition = kt.PixelPass(a, b, xx + yy, cell=5, seed=3)
+    assert np.array_equal(transition.at(0), a) and np.array_equal(transition.at(1), b)
+    mid = transition.at(0.5)
+    assert np.array_equal(mid, transition.at(0.5))
+    assert np.array_equal(mid[0, 0], b[0, 0]) and np.array_equal(mid[-1, -1], a[-1, -1])
+    edit_file = root / "words.json"
+    edit_file.write_text(json.dumps([
+        dict(frame=0, kind="copy", label="Opening", line="Listen to this", readable=5, read_until=61),
+        dict(frame=40, kind="effect", label="Wipe", line="Listen to this again", readable=53,
+             read_until=120, role="proof"),
+        dict(frame=120, kind="brand", label="End", readable=121)
+    ]), encoding="utf-8")
+    plan = json.loads(cli("review.py", "--plan", edit_file, "--fps", "60", "--seconds", "4"))
+    assert plan["script"]["clear_frames"] == 115
+    assert plan["script"]["gaps"] == [[0, 5], [120, 240]]
+    assert plan["script"]["lines"][-1]["role"] == "proof"
 
     print("Checking the offline catalog and the lettering tools")
     for name in ("sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):

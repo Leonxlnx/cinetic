@@ -400,8 +400,44 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
     return sheets
 
 
+def script_windows(beats, n, fps, questions):
+    """Union editorial reads across cuts. Show how the script survives without pictures."""
+    intervals, gaps, rows = [], [], []
+    cursor = 0
+    for b in beats:
+        if "line" not in b:
+            continue
+        a, z = b["readable"], b["read_until"]
+        if a > cursor:
+            gaps.append([cursor, a])
+        if intervals and a <= intervals[-1][1]:
+            intervals[-1][1] = max(intervals[-1][1], z)
+        else:
+            intervals.append([a, z])
+        cursor = max(cursor, z)
+        words = len(b["line"].split())
+        row = dict(frame=b["frame"], first=a, until=z, line=b["line"], words=words,
+                   seconds=b["read_seconds"], role=b.get("role", ""))
+        rows.append(row)
+        if words > 1 and (z - a) * 4.5 < fps * words:
+            questions.append([a, "Try this phrase on mute. Are any of its words already familiar?"])
+    if cursor < n:
+        gaps.append([cursor, n])
+    total = sum(z - a for a, z in intervals)
+    return {
+        "lines": rows,
+        "clear_intervals": intervals,
+        "clear_frames": total,
+        "clear_seconds": round(total / fps, 4),
+        "gaps": gaps,
+        "basis": "Author-marked editorial text. Overlapping clear frames count once.",
+    }
+
+
 def edit_plan(path, n, fps, *, launch=False):
     """Compare the editor's frame list with actual pictures. Never infer meaning from pixels."""
+    if type(n) is not int or n <= 0 or not math.isfinite(fps) or fps <= 0:
+        raise ValueError("Provide a positive frame count and rate.")
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     kinds = ("product", "action", "result", "context", "effect", "copy", "brand")
     if not isinstance(data, list) or not data:
@@ -424,6 +460,18 @@ def edit_plan(path, n, fps, *, launch=False):
             raise ValueError(f"Supply a visible label and optional feature name at frame {f}.")
         beat = {"frame": f, "kind": k, "label": label.strip(), "feature": feature.strip()}
         if launch:
+            if "line" in row:
+                if "readable" not in row:
+                    raise ValueError(f"Mark the first readable frame for the line at {f}.")
+                line = row["line"]
+                if not isinstance(line, str) or not line.strip() or len(line.splitlines()) != 1:
+                    raise ValueError(f"Supply one nonempty line of visible copy at frame {f}.")
+                beat["line"] = line.strip()
+            if "role" in row:
+                role = row["role"]
+                if "line" not in beat or not isinstance(role, str) or not role.strip():
+                    raise ValueError(f"Give the on-screen line a short editorial role at {f}.")
+                beat["role"] = role.strip()
             for field in ("carry", "motion"):
                 value = row.get(field, "")
                 if not isinstance(value, str):
@@ -493,7 +541,11 @@ def edit_plan(path, n, fps, *, launch=False):
         for a, end in gaps:
             if end - a > 2 * fps:
                 questions.append([a, "What connects this stretch to the product?"])
+    script = {}
+    if launch and any("line" in b for b in beats):
+        script["script"] = script_windows(beats, n, fps, questions)
     return {
+        **script,
         "basis": "Editor labels. Inspect the decoded samples against the intended actions.",
         "mode": "launch" if launch else "overview",
         "beats": beats,
@@ -850,7 +902,11 @@ def inspect(src, out, args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("movie", type=Path)
+    p.add_argument("movie", type=Path, nargs="?")
+    p.add_argument(
+        "--plan", type=Path, metavar="EDIT_JSON",
+        help="Inspect a launch edit and the visible script before rendering. Add --fps and --seconds.",
+    )
     p.add_argument(
         "--out", type=Path, help="Dedicated proof folder. Existing sheets here will be refreshed."
     )
@@ -909,6 +965,14 @@ if __name__ == "__main__":
     p.add_argument("--radius", type=int, default=7)
     p.add_argument("--width", type=int, default=288)
     args = p.parse_args()
+    if args.plan:
+        if args.movie or args.fps is None or args.seconds is None:
+            p.error("Use --plan EDIT_JSON --fps RATE --seconds LENGTH without a movie.")
+        if any(s.split("=", 1)[0] not in ("--fps", "--plan", "--seconds")
+               for s in sys.argv[1:] if s.startswith("--")):
+            p.error("Only --fps and --seconds apply to --plan.")
+    elif not args.movie:
+        p.error("Supply a movie or --plan EDIT_JSON --fps RATE --seconds LENGTH.")
     if args.launch and not args.edit:
         p.error("Supply --edit with --launch.")
     if args.radius < 0 or args.width < 32:
@@ -919,6 +983,13 @@ if __name__ == "__main__":
     ):
         p.error("Positive duration and frame rate required.")
     try:
+        if args.plan:
+            positions = args.fps * args.seconds
+            if not math.isfinite(positions) or positions < 0.5:
+                p.error("Choose a finite duration of at least one frame.")
+            count = round(positions)
+            print(json.dumps(edit_plan(args.plan, count, args.fps, launch=True), indent=2))
+            sys.exit(0)
         if args.color_only:
             if len(sys.argv) != 3:
                 p.error("Use --color-only by itself with the movie path.")

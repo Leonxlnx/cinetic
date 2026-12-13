@@ -536,6 +536,13 @@ def _caption_face(file, stamp, axes):
         )
 
 
+def check_face(file, axes=None):
+    """Check weight and width for new editorial type. Inspect unfamiliar faces by eye."""
+    settings = tuple(sorted((k, float(v)) for k, v in (axes or {}).items()))
+    _caption_face(*_identity(file), settings)
+    return dict(settings)
+
+
 def caption(file, text, *, frame=(1920, 1080), size=64, y=0.5, axes=None):
     """Center a short overlay by ink. Size is relative to a 1080 px short edge.
 
@@ -547,10 +554,7 @@ def caption(file, text, *, frame=(1920, 1080), size=64, y=0.5, axes=None):
         raise ValueError("Check frame dimensions and relative vertical center.")
     if not 48 <= size <= 78:
         raise ValueError("Use 48–78 px at 1080 for this overlay.")
-    key = _identity(file)
-    settings = tuple(sorted((k, float(v)) for k, v in (axes or {}).items()))
-    _caption_face(*key, settings)
-    line = shape(file, text, axes=dict(settings))
+    line = shape(file, text, axes=check_face(file, axes))
     run = line.place(size * min(w, h) / 1080, w / 2, h * y, align=0.5, center_ink=True)
     if not run.fits((0.10 * w, 0.09 * h, 0.90 * w, 0.91 * h)):
         raise ValueError("The line leaves the safe area. Shorten it or move it inward.")

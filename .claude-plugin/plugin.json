@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cinetic",
   "displayName": "cinetic",
-  "version": "3.0.0-beta.3",
+  "version": "3.0.0-beta.4",
   "description": "Direct, score and finish launch films and product demonstrations with Cinetic Studio. Includes kinetic typography, vector motion, local reference analysis, export review and the Cinetic Remotion kit for React projects.",
   "author": {
     "name": "Leonxlnx",

@@ -54,12 +54,18 @@ video[hidden],#ab[hidden]{display:none}
 #ab button[aria-pressed=true]{color:#102a27;background:var(--mint)}
 #otherName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;flex:1}
 #compareNote{color:var(--hint);font-size:12px;margin:6px 0 0}#compareNote:empty{display:none}
+#solo{color:var(--mint);font-size:13px;border:1px solid #406a64}
+#solo[aria-pressed=true]{background:var(--mint);color:#082925}
+#rehearsal{display:grid;position:absolute;inset:0;place-content:center;background:#101114;text-align:center;padding:5%;font-size:clamp(20px,3vw,54px);line-height:1.28;letter-spacing:-.03em;white-space:pre-line;overflow-wrap:anywhere;cursor:pointer}
+#rehearsal[hidden]{display:none}
+#rehearsal:empty:after{content:"No editorial words";color:var(--hint);font-size:13px;letter-spacing:normal}
+#missing{z-index:2}
 </style>
 <header><div class="brand" aria-hidden="true"><i></i><i></i><i></i></div><h1 id="file"></h1><span id="format"></span></header>
 <main>
 <article>
 <p id="notes" role="status"></p>
-<figure><video id="video" playsinline preload="auto"></video><p hidden id="missing">Video unavailable. Keep the movie next to its review folder or open the proof sheets directly.</p></figure>
+<figure><video id="video" playsinline preload="auto"></video><div id="rehearsal" hidden></div><p hidden id="missing">Video unavailable. Keep the movie next to its review folder or open the proof sheets directly.</p></figure>
 <div class="row controls">
 <button id="play" aria-label="Play or pause">Play</button>
 <button id="back" title="Previous frame (Left)" aria-label="Previous frame">−1</button>
@@ -68,7 +74,7 @@ video[hidden],#ab[hidden]{display:none}
 <button id="fit" aria-pressed="false" title="Show two seconds around the current frame">Zoom</button>
 <button id="loop" aria-pressed="false" title="Loop one second around the current frame">Loop</button>
 <select aria-label="Playback speed" id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option></select>
-<button id="audio">Mute</button>
+<button id="audio">Mute</button><button id="solo" hidden aria-pressed="false" title="Rehearse just the planned words at their true reading intervals">Words only</button>
 </div>
 <div id="decks"><canvas id="graph" tabindex="0" role="slider" aria-label="Review timeline" aria-valuemin="0"></canvas><div id="cursor"></div></div>
 <footer><span id="legend"><b>Picture change</b> &nbsp; <b>Mono peak</b></span><span id="stats"></span>
@@ -82,7 +88,7 @@ video[hidden],#ab[hidden]{display:none}
 <div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
 </article>
 <aside>
-<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="reads" aria-pressed="false" hidden>Reads</button><button id="proof">Frames</button></div>
+<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="reads" aria-pressed="false" hidden>Reads</button><button id="script" aria-pressed="false" hidden>Script</button><button id="proof">Frames</button></div>
 <div id="list"></div><p id="asideNote"></p>
 </aside>
 </main>
@@ -128,21 +134,35 @@ const beats=r.edit?.beats||[],sections=beats.map(b=>{
 const reads=beats.filter(b=>b.readable!=null&&b.read_until>b.readable).map(b=>
  [b.readable,b.label,fmt(b.readable)+' – '+fmt(b.read_until-1)+' · '+b.read_frames+' f · '+(b.read_frames/fps).toFixed(2)+' s'+(b.read_until>b.stop?' · continues into the next action':''),b.read_until-1]
 );
-const lists={events:rows,cues:contacts,edit:sections,reads};
+const scriptData=r.edit?.script;
+const words=(scriptData?.lines||[]).map(b=>[b.first,b.line,[b.role,fmt(b.first)+' – '+fmt(b.until-1),b.seconds.toFixed(2)+' s'].filter(Boolean).join(' · '),b.until-1]);
+const lists={events:rows,cues:contacts,edit:sections,reads,script:words};
+const isRead=()=>tab==='reads'||tab==='script';
+const solo=q('solo'),stage=q('rehearsal');
+q('script').hidden=solo.hidden=!words.length;
+function rehearse(){
+ if(stage.hidden)return;
+ const text=words.filter(([a,,,b])=>a<=cur&&cur<=b).map(v=>v[1]).join('\n');
+ if(stage.textContent!==text)stage.textContent=text;
+}
+solo.onclick=()=>{stage.hidden=!stage.hidden;pressed('solo',!stage.hidden);rehearse()};
+stage.onclick=()=>toggle();
+const scriptNote=scriptData?scriptData.clear_seconds.toFixed(2)+' s of marked copy. Words only shows the written lines in neutral type. Turn it off to check the actual design. The timing follows cut A.':'';
 q("reads").hidden=!reads.length;
 q("edit").hidden=!beats.length;
 const editNote=r.edit?.mode==='launch'?'Launch · Check continuity, camera direction, reading time and the settled mark. Loop replays the selected beat.':beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
 let selected=-1;
 function currentBeat(){return beats.findIndex(b=>cur>=b.frame&&cur<b.stop)}
 function followBeat(){
- if(tab!=='edit'&&tab!=='reads')return;
+ if(tab!=='edit'&&!isRead())return;
  const contains=row=>row&&row[0]<=cur&&cur<=row[3];
- const idx=tab==='edit'?currentBeat():contains(reads[selected])?selected:reads.findIndex(contains);
+ const which=lists[tab];
+ const idx=tab==='edit'?currentBeat():contains(which[selected])?selected:which.findIndex(contains);
  if(idx===selected)return;
  q("list").children[selected]?.removeAttribute("aria-current");
  q("list").children[idx]?.setAttribute("aria-current","true");
  selected=idx;
- if(tab==='reads')paint();
+ if(isRead())paint();
 }
 function pressed(k,v){q(k).setAttribute("aria-pressed",String(v))}
 function paint(){
@@ -160,8 +180,8 @@ function paint(){
    ctx.fillRect(x,54,Math.max(b,.75),-35*Math.sqrt(data.change[i]/high));
    if(data.audio.length){ctx.fillStyle="#80dfcf";ctx.fillRect(x,60,Math.max(b,.75),35*Math.max(0,Math.min(1,(data.audio[i]+42)/42)))}
  }
- if(tab==='reads'){
-   reads.forEach(([a,,,z],i)=>{if(z<from||a>to)return;ctx.fillStyle=i===selected?'#99e3d4':'#99e3d457';ctx.fillRect((a-from)*b,15,Math.max(1,(z-a+1)*b),3)});
+ if(isRead()){
+   lists[tab].forEach(([a,,,z],i)=>{if(z<from||a>to)return;ctx.fillStyle=i===selected?'#99e3d4':'#99e3d457';ctx.fillRect((a-from)*b,15,Math.max(1,(z-a+1)*b),3)});
  }
  if(looping){ctx.fillStyle="#ffffff1a";ctx.fillRect((start-from)*b,0,b*(end-start+1),h)}
  ctx.fillStyle="#faf9f6";for(let [f] of lists[tab])ctx.fillRect((f-from+.5)*b-1,55,2,4);
@@ -177,13 +197,14 @@ function update(f){
  q("stats").textContent="Δ "+data.change[cur].toFixed(2)+(data.audio.length?"   /   "+data.audio[cur].toFixed(1)+" dBFS":"");
  q("cursor").style.left=(100*(cur-from+.5)/(to-from+1))+"%";
  chart.setAttribute('aria-valuenow',cur);
+ rehearse();
  followBeat();
 }
 function markLoop(){
  if(tab==='edit'&&selected>=0){
    start=beats[selected].frame;end=beats[selected].stop-1;
- }else if(tab==='reads'&&selected>=0){
-   start=reads[selected][0];end=reads[selected][3];
+ }else if(isRead()&&selected>=0){
+   start=lists[tab][selected][0];end=lists[tab][selected][3];
  }else{start=cap(cur-.5*fps);end=cap(cur+.5*fps)}
 }
 function jump(f,pause=true,focus=false){
@@ -302,16 +323,16 @@ function show(which){
  for(const [i,[f,name,detail]] of lists[which].entries()){
    const btn=document.createElement("button");
    for(const [tag,text] of [['time',fmt(f)],['span',name],['small',detail]]){let el=document.createElement(tag);el.textContent=text;btn.appendChild(el)}
-   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");if(which==='reads')selected=i;jump(f,true,true);if(which==='reads')paint()};
+   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");if(isRead())selected=i;jump(f,true,true);if(isRead())paint()};
    q("list").appendChild(btn);
  }
  q("list").scrollTop=0;
- q("asideNote").textContent=which==="edit"?editNote:which==="reads"?"Select an authored reading interval. Loop plays the whole interval, even across a change of action. Check the first and last clear frames.":which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
+ q("asideNote").textContent=which==="script"?scriptNote:which==="edit"?editNote:which==="reads"?"Select an authored reading interval. Loop plays the whole interval, even across a change of action. Check the first and last clear frames.":which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
  followBeat();markLoop();
  paint();
 }
 q("events").onclick=()=>show('events');q("cues").onclick=()=>show("cues");
-q("edit").onclick=()=>show("edit");q("reads").onclick=()=>show("reads");
+q("script").onclick=()=>show("script");q("edit").onclick=()=>show("edit");q("reads").onclick=()=>show("reads");
 const gallery=q('sheets'),menu=q('choose'),hover=q('hover'),tiles=q('tiles');
 for(const [i,s] of r.sheets.entries()){
  const label=s.title||(s.center==null?'Overview':fmt(s.center)+(s.point?'   ·   1:1 at '+s.point.join(', '):'   ·   Motion'));

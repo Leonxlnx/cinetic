@@ -82,19 +82,52 @@ This returns float32 coverage in [0,1]. It starts at zero and resolves to the ex
 
 ## Active typography
 
-Set up a precise exchange. Shape the parts of a sentence independently when a moving picture will occupy one word’s position. Position groups by their visible bounds on one baseline. Preserve kerning inside each. Expand the gap before inserting the result. Exchange on a musical attack without blending the old word through the image. Keep the existing tracking of both neighbors. Seat the new image and let the next detail start during its tail. A second approach is to let material occlude a word, then reveal a different word under the same edge. Compare both approaches at the same size. See [the layout functions](tools.md#choreograph-a-line-and-a-change-of-shape).
+For a launch, treat the words as foreground artwork. Use a single strong decision per read. An object can change width in the middle of a sentence, a verb can alter its own material or an image can become a real control. Hold the nonchanging words in focus. Emphasize meaning with timing, a short release of color or an active mask. Keep punctuation with its word. Change scale between the major statement, supporting phrase, graphic evidence and the actual interface.
 
-A single point of focus can carry several changes. Consider a printed dash that becomes a cut line and finally part of a word in the next shot. Keep the line bonded to its parent during rotation, and exchange before its minimum projected size becomes a flickering hairline. Alternatively, hold the words still and change what is visible through an aperture in the photograph. Use a single strong decision per read. Leave time to absorb the sentence after it becomes clear.
+**Choose the right layer.** Use `kinetic.title` for a display line, `lettering.caption` for a small editorial overlay and `lettering.shape` for faithful UI type, custom geometry or a different layout. Shape the complete run in its final font, size, weight, tracking and language. The first two functions check the metadata and the apparent weight of the H if available. They fit actual visible ink inside the safe area and ask for a different composition on overflow. They never resize the sentence behind your back. Inspect new faces with `lettering.py --specimen`. Unclassified fonts need a human check.
 
-## Type that helps
+**Read the line at the final size.** At a 1080 px short edge a three-word launch thought might take 120 px and its explanation 92 px. One or two words can take more. Different faces have very different x-heights. Try two real samples before settling on a size. At phone width, small captions should remain secondary. Avoid thick poster faces, enormous stacked lines, far-left slogans, doubled shadows, outline trains, RGB offsets, chromatic echoes and giant 3D numerals. Keep the product’s mark intact.
 
-Check the shot with editorial copy hidden. Which idea, if any, is missing? Answer it in as few words as possible, in a regular or medium sans that matches the actual product. A single line centered on the ink, enough contrast and room to breathe are a good start. At 1080p, try 50–78 px for new copy. For small labels, measure the original control including weight, tracking, radii, glyphs and icon strokes. Frame the important label legibly from the start. Keep a familiar landmark. Give any new camera move a reason beyond making the text bigger.
+### A phrase that makes space
 
-When a value changes, fix its point of alignment. For a timecode, test the widest value, the separators and the instant a digit rolls. For a typed search, reveal a few final characters at a plausible pace, preserve the caret width and show what the search brings back. When a selection changes, respect which letters are highlighted and how long it takes the host interface to respond. Let secondary type move with its parent. A word can remain perfectly still while the world around it changes.
+The optional [kinetic.py](../scripts/kinetic.py) uses the same scripts directory, NumPy, Skia and HarfBuzz as the [lettering tools](tools.md#keep-type-sharp-through-a-camera-move). Put the scripts directory on the Python path. This sample uses a local regular sans file and times in frames at 60 fps. Draw it on a light background.
 
-Avoid big left-aligned two-line headlines, condensed or heavy poster lettering, doubled shadows, outline trains, RGB offsets, chromatic echoes and giant 3D numerals. Keep the product's mark intact. Do not invent a keyboard or oversized icon for a shortcut the viewer already sees in context. Match the precise platform, app version and available controls. Compare the rendered proof against primary imagery at equal scale.
+```python
+import kinetic as kt
 
-Use `lettering.caption` for a centered line of new copy. Compare weakly classified faces with `lettering.py --specimen`. Static width and weight metadata can lie. The caption helper also looks at visible stems when an H exists. Its measurements are warning signs, never an aesthetic verdict. For the product's native text use `lettering.shape` and the real baseline. Shape the entire run before exposing individual pieces. `run.select("word")` preserves its exact location. `run.clusters` groups combining marks and ligatures. For joined scripts keep the connected regions together. Use a full layout engine for mixed directions or fallback. Recheck the resolved font in the final picture.
+line = kt.title("fonts/Regular.ttf", "Keep the last take", size=124, tracking=-.015)
+thought = kt.Phrase(line, ["Keep", "the last", "take"])
+
+def draw_thought(canvas, frame):
+    words = thought.at(frame, [0, 20, 49], duration=[16, 13, 18], lead=7, move=19)
+    for word in words:
+        _, top, _, bottom = word.box
+        word.draw(canvas, 0xFF151722, lift=bottom - top + 3, blur=4,
+                  accent=0xFF326AF8, mask=True)
+```
+
+Time the new groups to the thought or music. Here the first word starts moving over at frame 13. The second group begins seven frames later, when the opening is already wide enough to notice. The last part gets its own delay. An early shift is useful only when the viewer still has time to read what was there. Compare against keeping the text in its final position. For that version use the original `word.ink.path` with a mask of your own.
+
+Each `Word` exposes `ink`, a horizontal `dx`, `phase` from zero to one and the resting vertical bounds in `box` at the current horizontal position. These let a designer substitute a new drawing method. The provided painter uses a clipped rise and a traveling color front when requested. A plain cut-on can use the path directly. Give the active phrase its own texture. Keep neighboring words at normal contrast. The example is a test of the spacing, not a prescribed animation.
+
+Use `line.select("take")` for a full word at its true position. `line.clusters` groups combining marks and ligatures. `Phrase` can group whole words into spoken units and handles repeated words. Keep joining scripts connected. Use a full layout engine for mixed directions or font fallback. Check the actual printed outlines.
+
+### A different job for each effect
+
+| Intent | Construction | Failure to watch for |
+| --- | --- | --- |
+| A word opens a seam | Put the new material underneath. Apply `kt.divide(canvas, run, paint, gap, origin=(x,y), normal=(1,.24), slide=distance)` to the old ink. Measure the opening across the normal. Open a matching slit in the background. | At zero gap and zero slide draw the uncut path once. Keep the seam off thin stems until the read ends. For a break between complete words, use `motion.row`. |
+| A control changes an object in a sentence | Use `motion.exchange` to reserve sufficient width. Align two runs on the same baseline. Pass them to `kt.roll(canvas, old, new, progress, paint)` during the exchange. Keep adjacent words outside their union until the roll ends. | Early contraction clips a wide outgoing word. The moving type stays at real scale. Use `progress` from an eased curve, then hold the new value. |
+| A word reads through a moving field | Fill only its outlines with a gradient. Move a soft leading band through the stressed word. Tie the width to its cap height, remove the band and let it become a control of the same color. | Pale foreground on a bright ground costs reading time. Mark the first **legible** frame. A gradient across all text gives no emphasis. |
+| A region changes resolution | Register two crops. Order the cells by distance along the acting edge, the position of a highlight or an actual data field. Build `kt.PixelPass(old, new, order, cell=11, jitter=.07, seed=13)` once. During the short change call `.at(progress, width=.32)`. | Use a tight crop, matching RGB or premultiplied RGBA arrays and a 2D order field in the crop’s coordinates. Put protected areas back with the same mask. Do not mix straight transparent RGB or unrelated images. |
+| A movement releases tiny details | Sample the actual boundary by length. Give each piece the local tangent and a short outward impulse. Use drag on velocity. Stagger lifetimes and group sizes by distance from the initiating edge. Reuse area, color or direction from the thing that moved. | Pieces must disappear before the next important word, avoid the reading area and follow the same camera as their source. A few exact flecks can communicate a release. |
+| A graphic becomes a product proof | Match a text selection or cut in a graphic to a measured highlight or control. Keep the point in place while the surrounding state assembles. Animate dependent controls with a small delay. | Retain recognizable landmarks. Use genuine typography, values, controls and operation order. A beautiful floating icon rarely proves the function. |
+
+For a local pixel change, the order field sets the sequence. A narrow band briefly averages each cell before the registered plates exchange places. Only the cell averages cross at the coarsest point. Unaffected pixels stay sharp. Evaluate inside a short movement, often a fraction of a second. A larger band involves more cells simultaneously. A direct cut is preferable when the original and new edge already agree perfectly.
+
+**Frame the proof.** For small labels, measure the original control including weight, tracking, radii, glyphs and icon strokes. Show the important label legibly from the start. Give a camera move a reason beyond making the text bigger. Avoid a detached shortcut key. Compare the proof against primary imagery at equal scale.
+
+**Check changing data.** Fix the point of alignment. For a timecode, test the widest value, separators and instant a digit rolls. For a typed search, reveal a few final characters at a plausible pace, preserve the caret width and show what the search brings back. When a selection changes, respect which letters are highlighted and how long the host needs to respond. Let secondary type move with its parent.
 
 ## Specialist geometry
 
