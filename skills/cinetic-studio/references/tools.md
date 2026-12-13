@@ -259,3 +259,117 @@ python <S>/review.py launch.mp4 --fps 60 --size 1920x1080 --seconds 40 --max-pea
 - `--web` optionally checks the specific delivery preset of progressive H.264, yuv420p, limited Rec.709, square pixels, constant cadence and 48 kHz stereo AAC with matching starts. Omit it for other specifications. For RGB delivery to this preset, use an explicit conversion and signal the resulting matrix, range, transfer and primaries. See the FFmpeg filter in `stage.render`. A tag does not perform color conversion.
 - `--minimum 40` tests a lower bound. `--strict-cadence` rejects sustained repeat patterns during clear movement, including common 24, 25, 30 and 50 fps conversions to 60. Very slow movement, blends or a moving overlay can hide duplicates. Review intentional stop motion visually. `--silent` allows an intentional silent cut. `--auto` keeps your chosen strips and looks outside them for additional events. Inspect other listed events explicitly.
 - Review suggestions are distinct from technical failures. A low-motion wordmark is expected. An editor needs to decide whether a flash was an intentional cut, a moving object or a corrupt frame. Recheck the whole final mux after any repair.
+
+## Choreograph a line and a change of shape
+
+For a launch, start with [the shot method](launch.md). The optional [motion functions](../scripts/motion.py) handle exact positions on screen. They have no built-in visual style. Use the script directory as below. The type example expects a verified regular sans font. The outline example uses NumPy only.
+
+### Exchange a word and an image at native scale
+
+This example makes physical room for a printed image in a short line. It holds a common baseline, centers the visible group using the true ink, exchanges the middle item at frame 90 and lets the outer words release. It returns positions across the whole shutter. Replace the words and timing with the chosen material. Draw a real prepared image or animation into the returned rectangle after the cut. For a different aspect ratio, compute the height from the source width.
+
+```python
+import sys
+sys.path.insert(0, "<S>")
+import lettering as lt
+import motion
+
+face = "fonts/Regular.ttf"
+words = [lt.shape(face, x).place(66, 0, 562) for x in ("Print", "this", "again")]
+old_w = words[1].ink[2] - words[1].ink[0]
+
+
+def print_exchange(canvas, paint, seconds, frame):
+    switch = motion.exchange(seconds * 60, (76, 90, 108), old_w, 202, clearance=14, latch=frame)
+    slots = motion.row([words[0], switch.width, words[2]], 960, gap=21, safe=(192, 1728))
+    for k in (0, 2):
+        canvas.save()
+        canvas.translate(slots[k].dx, 0)
+        canvas.drawPath(words[k].path, paint)
+        canvas.restore()
+    middle = slots[1].center
+    if not switch.new:
+        canvas.save()
+        canvas.translate(middle - words[1].anchor()[0], 0)
+        canvas.drawPath(words[1].path, paint)
+        canvas.restore()
+        return None
+    y = 540 + 13 * (1 - switch.resolve)
+    return middle - 101, y - 73, middle + 101, y + 73
+```
+
+Run the width test on every frame, including the widest anticipatory gap. Clip only within the intended parent. For a translating subject, write its true projected width into the layout at each subframe. The layout accepts an array of different gaps. For right-to-left copy, pass already shaped runs in visual order. Keep connected scripts and ligatures together. Design the entire line in its target language.
+
+### Change a printed shape into an opening
+
+Pin real points on the outgoing contour to corresponding points on the next one. Use the same coordinates on each side of the edit, including any parent transforms. Set one to four important landmarks by their **vertex indices**. The first pair establishes a seam. The paths close automatically. A repeated last vertex matching the first is ignored.
+
+```python
+import numpy as np
+import motion
+
+label = [(760,466),(1160,466),(1160,614),(760,614)]
+opening = [(817,415),(1082,415),(1136,469),(1136,665),(817,665)]
+edge = motion.contour(label, opening, pins=[(0,0),(1,1),(2,3),(3,4)], spacing=4)
+arrival = 2.4 + (edge.start[:, 0] - 760) / 400 * .08
+
+
+def opening_at(t):
+    phases = motion.sweep(t, arrival, duration=.27, attack=.36)
+    return edge.at(phases)
+
+
+for t in np.linspace(2, 2.55, 60):
+    assert motion.area(opening_at(t)) > 0
+assert np.allclose(opening_at(2.6)[list(edge.pins)], np.array(opening)[[0,1,3,4]])
+```
+
+The algorithm pairs normalized arc lengths between landmarks, keeping the vertices of each source at the endpoints. Winding is aligned automatically. An outline with holes needs a separate loop for each counter and the right fill rule. Inspect the intermediate poses. Signed area alone cannot detect self-intersections. Reposition pins, stage a covered cut or use a true solid if the intermediate form folds incorrectly. A scanned or animated material needs its own space. The outline can clip that space without stretching its contents.
+
+### Lead with the change in material
+
+Use actual field values, for example distance from a physically moving edge or the order in which ink reaches the surface. Precompute them outside the render loop where possible. Return coverage and an optional narrow response that disappears at both endpoints. Keep both confined to the actual subject.
+
+```python
+import motion
+import numpy as np
+
+def reveal_print(arrival_map, paper_mask, t):
+    fill, front = motion.ridge(arrival_map, t, softness=1.5, band=2.2)
+    return fill * paper_mask, front * paper_mask
+
+y, x = np.indices((96, 160), dtype=np.float32)
+order = np.hypot(x - 58, y - 45)
+mask = (y >= 7) & (y < 89)
+ink, wet_edge = reveal_print(order, mask, .52)
+assert not wet_edge[0].any()
+offset = motion.center_mark([(12, 5, 96, 89), (112, 16, 375, 77)], frame=(1920,1080))
+```
+
+Use floating-point masks in [0,1]. The field, softness and band width share units. For a hard cellular arrival, [stage.reveal_mask](../scripts/stage.py) applies an ordered reveal over the cells of an existing mask. Use the moving band only for a material consequence. A generic bright outline is rarely necessary. For the final signature, pass tight visible bounds to `center_mark`. Apply its returned translation to the group exactly once. Set the settled position at the last clear pose and keep it through the closing hold.
+
+## Measure a motion reference
+
+The optional [study utility](../scripts/study.py) streams frames at a maximum of 352 pixels on the long side. It reads presentation timestamps from local movies with one packet per picture. Provide Python 3.10+, NumPy and FFmpeg including ffprobe. For optical tracking also install `opencv-python-headless` in the project environment. When absent, automatic mode skips tracking and marks the result as unavailable. `--tracking on` requires it. Use a new path for the output.
+
+```text
+python <S>/study.py reference.mp4 launch.mp4 --out work/movement.json
+python <S>/review.py launch.mp4 --web --fps 60 --seconds 45 --edit edit.json --launch --html --out work/launch-review
+```
+
+- `changes` lists up to eight high-change frames at least 0.6 seconds apart. Inspect nearby frames with `--frame`. Measurements every tenth of a second compare to the closest available picture. A pixel counts when any decoded channel changes by at least 22 levels. The short interval can miss a whole transition. Step through selected joins at source cadence.
+- `scale_runs` lists several consecutive tenth-second intervals where a broad set of tracked points grows or shrinks in one direction. Each interval must show a change above 1.4 percent with a cumulative log-scale magnitude of at least 0.073. `nearby_reversals` lists opposite directions within 1.5 seconds, including changes on different sides of a cut. A moving object may trigger this. Textureless backgrounds or a sharp cut can defeat point tracking. `tracked_fraction` shows how often a fit was available. Treat every candidate as an invitation to look.
+- `final_image` estimates the visible union on a uniform field. Offsets are percentages of full width and height, positive to the right and down. This estimate cannot recognize brand artwork or account for grain, text, compression and optical alignment. `quiet_tail_seconds` measures from the last adjacent change covering more than 0.1 percent of preview pixels. Confirm the full-size mark stays centered through the last frame. A gentle drift can fall below the threshold.
+- With `--launch --edit`, optional string fields `carry` and `motion` describe the visible connection and the dominant movement. Set `readable` to the absolute frame where a new detail first becomes clear within that beat. The Edit tab displays these notes and review questions for repeated pushes and pulls (`push`, `pull` or `zoom`), an unclear connection, a short read or the last mark. Review the images. These are authored observations, not automatic classifications of the subject.
+
+A compact example at 60 fps follows. Extend the map to the actual edit. Only use `readable` when the material has a clear point of arrival.
+
+```json
+[
+  {"frame":0,"kind":"result","label":"A print comes off the press","motion":"feed"},
+  {"frame":52,"kind":"copy","label":"Words make room","carry":"the printed image","motion":"reflow","readable":69},
+  {"frame":90,"kind":"effect","label":"The print takes the middle position","motion":"exchange","carry":"upper edge of the print"},
+  {"frame":128,"kind":"action","label":"Adjust the crease","motion":"fold","feature":"Score"},
+  {"frame":194,"kind":"brand","label":"The crease lands inside the mark","readable":224}
+]
+```

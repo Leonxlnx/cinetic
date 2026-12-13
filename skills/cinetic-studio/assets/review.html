@@ -107,12 +107,12 @@ for(const [a,b] of checks.possible_doubled_frames)rows.push([a,"Possible repeate
 for(const s of r.sheets)if(s.center!=null&&!rows.some(v=>v[0]===s.center))rows.push([s.center,"Marked frame","Inspect the nearby action"]);
 rows.sort((a,b)=>a[0]-b[0]);contacts.sort((a,b)=>a[0]-b[0]);q("cues").hidden=!contacts.length;
 const beats=r.edit?.beats||[],sections=beats.map(b=>{
- const questions=r.edit.questions.filter(x=>x[0]===b.frame).map(x=>x[1]).join(' ');
- return [b.frame,b.label,[b.kind,b.feature,b.seconds.toFixed(2)+' s'].filter(Boolean).join(' · ')+(questions?'  '+questions:'')];
+ const questions=r.edit.questions.filter(x=>x[0]>=b.frame&&x[0]<b.stop).map(x=>x[1]).join(' ');
+ return [b.frame,b.label,[b.kind,b.feature,b.seconds.toFixed(2)+' s',b.motion,b.carry,b.readable!=null?'Clear at f'+b.readable:''].filter(Boolean).join(' · ')+(questions?'  '+questions:'')];
 });
 const lists={events:rows,cues:contacts,edit:sections};
 q("edit").hidden=!beats.length;
-const editNote=beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
+const editNote=r.edit?.mode==='launch'?'Launch · Check continuity, camera direction, reading time and the settled mark. Loop replays the selected beat.':beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
 let selected=-1;
 function currentBeat(){return beats.findIndex(b=>cur>=b.frame&&cur<b.stop)}
 function followBeat(){

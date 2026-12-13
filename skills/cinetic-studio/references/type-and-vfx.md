@@ -11,7 +11,7 @@ Take the last clear frame of the outgoing action and the first readable frame of
 - **Concealed join.** Send a foreground object or real panel edge through both shots. Project its leading edge continuously. Exchange the hidden layer once. Keep moving highlights and shadows attached to the right surfaces.
 - **Instant cut.** If the two frames already match, compare a direct cut on the recorded attack. Try it one frame sooner. A full-screen flash can destroy the point of reference.
 
-For a 45-second overview, two or three particularly memorable transformations can carry an entire film. Spend equal care on the small internal reactions. A correct four-frame press can communicate more than a three-second fly-around. The rest of the film needs variety in distance, speed and density. Avoid repeatedly tilting the same floating surface or passing through the same graphic shape.
+For a launch, design the strongest transformations first. Each should produce something the next shot needs. Let smaller transitions and sharp, quiet cuts vary the rhythm between them. For a walkthrough, give the real interaction and its outcome the most time. The rest of the film needs variety in distance, speed and density. Avoid repeatedly tilting the same floating surface or passing through the same graphic shape.
 
 ## Choose a technique that explains the action
 
@@ -80,9 +80,15 @@ def spectral_gate(selection, transient_x):
 
 This returns float32 coverage in [0,1]. It starts at zero and resolves to the exact original selection, even along its translucent edges. Apply it once to the replacement layer in the compositing space. For straight, opaque linear RGB use `before + alpha[..., None] * (after - before)`. For a softened edge with premultiplied layers, take care to avoid multiplying the same alpha twice. Keep the normal editor visible outside the selection at every instant. Scale the local cell to the source texture. At native density try a few pixels. With `cell=1` and `jitter=0` the same method follows a continuous physical field. A short regional treatment is sufficient. Leave it out if the unadorned cut works better.
 
+## Active typography
+
+Set up a precise exchange. Shape the parts of a sentence independently when a moving picture will occupy one word’s position. Position groups by their visible bounds on one baseline. Preserve kerning inside each. Expand the gap before inserting the result. Exchange on a musical attack without blending the old word through the image. Keep the existing tracking of both neighbors. Seat the new image and let the next detail start during its tail. A second approach is to let material occlude a word, then reveal a different word under the same edge. Compare both approaches at the same size. See [the layout functions](tools.md#choreograph-a-line-and-a-change-of-shape).
+
+A single point of focus can carry several changes. Consider a printed dash that becomes a cut line and finally part of a word in the next shot. Keep the line bonded to its parent during rotation, and exchange before its minimum projected size becomes a flickering hairline. Alternatively, hold the words still and change what is visible through an aperture in the photograph. Use a single strong decision per read. Leave time to absorb the sentence after it becomes clear.
+
 ## Type that helps
 
-Check the shot with editorial copy hidden. Which idea, if any, is missing? Answer it in as few words as possible, in a regular or medium sans that matches the actual product. A single line centered on the ink, enough contrast and room to breathe are a good start. At 1080p, try 50–78 px for new copy. For small labels, measure the original control including weight, tracking, radii, glyphs and icon strokes. Move the lens until the important label is legible. Keep landmarks around it so the viewer recognizes its place.
+Check the shot with editorial copy hidden. Which idea, if any, is missing? Answer it in as few words as possible, in a regular or medium sans that matches the actual product. A single line centered on the ink, enough contrast and room to breathe are a good start. At 1080p, try 50–78 px for new copy. For small labels, measure the original control including weight, tracking, radii, glyphs and icon strokes. Frame the important label legibly from the start. Keep a familiar landmark. Give any new camera move a reason beyond making the text bigger.
 
 When a value changes, fix its point of alignment. For a timecode, test the widest value, the separators and the instant a digit rolls. For a typed search, reveal a few final characters at a plausible pace, preserve the caret width and show what the search brings back. When a selection changes, respect which letters are highlighted and how long it takes the host interface to respond. Let secondary type move with its parent. A word can remain perfectly still while the world around it changes.
 

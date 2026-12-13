@@ -5,22 +5,22 @@
   </picture>
 </h1>
 
-<p align="center"><b>Cinetic 3</b> · Studio preview 2</p>
+<p align="center"><b>Cinetic 3</b> · Studio preview 3</p>
 <p align="center">One skill folder for directing, animating, scoring and checking a finished product film.</p>
 <p align="center">
   <a href="skills/cinetic-studio/SKILL.md">Open the skill</a> ·
   <a href="#install-studio">Install Studio</a> ·
-  <a href="skills/cinetic-studio/references/type-and-vfx.md">Product effects</a> ·
+  <a href="skills/cinetic-studio/references/launch.md">Launch direction</a> ·
   <a href="skills/cinetic-studio/references/tools.md">Working examples</a>
 </p>
 
 ## Give the agent a product and a goal
 
-> Make a 45-second launch film for a music editor. Follow a recording through choosing a take, lining it up, arranging a section, changing the sound and playing the finished piece. Use the actual interface. Let us hear each change. Deliver a 1080p60 movie with credits.
+> Make a 45-second launch film for a tool that prints illustrations. Let the moving ink carry us from the first line to the finished edition. Show the real controls briefly, make the lettering part of the action and land on the centered mark. Deliver 1080p60 with music, sound design and credits.
 
-The click in the original recording is still visible when its waveform lands in the arrangement. A filter opens and we hear it. The playhead crosses the join into the finished performance. The same sound connects several capabilities. The viewer can follow the edit with the sound off too.
+A gap in a line of type makes space for an illustration. The paper advances, the first layer of color registers and a small change at the press reveals the center of the image. When the sheet comes free, that same opening becomes part of the closing mark.
 
-A product name is enough to start. Studio checks the real product, finds a route through it, auditions music and tests a short, difficult passage before building the full film. A style reference is optional. For a feature-specific brief it stays within that feature.
+Studio works from the product alone. It can also study the movements, timing and sound of a supplied film. For an original brand it develops a visual identity and a result worth showing. For an existing product it checks the actual design and functionality. A walkthrough can follow the same piece through more detailed steps.
 
 ## Install Studio
 
@@ -38,6 +38,9 @@ Ask your agent to use `$cinetic-studio` with the product and any constraints. Th
 
 | Work | Where to start |
 | --- | --- |
+| Give an original launch its visual idea and direct the most demanding transitions | [Launch direction](skills/cinetic-studio/references/launch.md) |
+| Measure moving type, align vector contours and place a complete mark | [Motion](skills/cinetic-studio/scripts/motion.py) |
+| Inspect the source cadence, scale changes and last picture of a local movie | [Film study](skills/cinetic-studio/scripts/study.py) |
 | Choose a story and connect real capabilities in a 45-second overview | [Directing](skills/cinetic-studio/references/directing.md) |
 | Carry a real selection, image boundary or measured transient into the next shot | [Type and effects](skills/cinetic-studio/references/type-and-vfx.md) |
 | Check actual fonts, fit one quiet line, shape native controls and stabilize changing values | [Lettering](skills/cinetic-studio/scripts/lettering.py) |
@@ -45,21 +48,22 @@ Ask your agent to use `$cinetic-studio` with the product and any constraints. Th
 | Match a camera move, reveal part of a layer, compare music at equal loudness, resume and master | [Stage](skills/cinetic-studio/scripts/stage.py) |
 | Compare a planned edit with decoded pictures, loop a beat and inspect full-size details | [Review](skills/cinetic-studio/scripts/review.py) |
 
-Use a restrained sans throughout. Let the product fill the frame. Use a short centered line of regular or medium copy only if it adds information. The font helper checks family clues, declared weight, width and visible outlines. Inspect the result at actual size.
+Use a restrained sans throughout. Give words a physical role in the change. The font helper checks family clues, declared weight, width and visible outlines. Inspect the result at actual size.
 
 ### What changes in this preview
 
-- The opening identifies the product. Several related actions change the same material. A short insert or a hard cut can be the right transition.
-- `stage.reveal_mask` limits an effect to the actual edge or selection. `stage.audition` compares local excerpts at a common loudness with their dynamics intact.
-- `lettering.caption` checks a single line of new copy. `lettering.shape` retains control over the precise size and spacing of real interface text.
-- `review.py --edit edit.json --html` adds a selectable edit list to the local player. The [format and example](skills/cinetic-studio/references/tools.md#review-a-delivered-file) include sample frames, actions, results and the time spent away from the product. The editor supplies the labels. Compare them with the decoded stills before signing off.
+- Launch films and demonstrations have separate directing guides. The [launch guide](skills/cinetic-studio/references/launch.md) includes nine examples of timing decisions and a method for working without a reference.
+- `motion.row` centers measured text with live images. `motion.exchange` opens space before a cut. `motion.contour` matches selected points on two outlines. A [worked example](skills/cinetic-studio/references/tools.md#choreograph-a-line-and-a-change-of-shape) covers movement, masking and the final lockup.
+- `study.py` points to frames worth reviewing, with optional optical tracking of broad scale changes. An estimate of visible bounds helps check the final composition on a uniform ground.
+- `review.py --edit edit.json --launch --html` adds review questions about timing, repeated camera moves, continuity and the closing mark. The [example](skills/cinetic-studio/references/tools.md#measure-a-motion-reference) shows how the editor labels the beats.
 
 ### Start small
 
-The method works with an existing renderer. The bundled command-line tools use Python 3.10+ and FFmpeg with ffprobe. Use a project environment for optional packages. Add `numpy` for timing, exposure and mixing, `skia-python` and `uharfbuzz` for lettering, and `scipy` for signed distance fields. On a minimal Ubuntu host, include `libgl1 libegl1 libfontconfig1` and a local sans font for Skia. The [examples](skills/cinetic-studio/references/tools.md) show how to run each step.
+The method works with an existing renderer. The bundled command-line tools use Python 3.10+ and FFmpeg with ffprobe. Use a project environment for optional packages. Add `numpy` for timing, exposure and mixing, `skia-python` and `uharfbuzz` for lettering, `scipy` for signed distance fields and optionally `opencv-python-headless` for optical tracking. On a minimal Ubuntu host, include `libgl1 libegl1 libfontconfig1` and a local sans font for Skia. The [examples](skills/cinetic-studio/references/tools.md) show how to run each step.
 
 ```sh
 python skills/cinetic-studio/scripts/sound.py suggest music --match breakbeat --shortlist 3
+python skills/cinetic-studio/scripts/study.py --help
 python skills/cinetic-studio/scripts/review.py --help
 ```
 

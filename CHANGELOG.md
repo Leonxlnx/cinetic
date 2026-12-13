@@ -8,6 +8,13 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Cinetic 3 · Studio preview 3
+
+- A dedicated launch guide brings kinetic type, material transformations and musical timing into the first storyboards. Real and fictional products take separate routes through the brief.
+- The new motion module fits images between shaped words, pairs contour landmarks, staggers arrivals and centers the visible bounds of a complete signature.
+- A local film study tool identifies broad changes of scale, short reversals and possible issues on a flat closing frame. Optical tracking is optional.
+- Launch review in the local player supports notes on the dominant movement, the connection between shots and the first readable frame.
+
 ### Cinetic 3 · Studio preview 2
 
 - Studio now directs a complete task across several product capabilities, with an early product reveal, restrained typography and effects tied to visible changes.

@@ -21,13 +21,16 @@ FILES = (
     "assets/review.html",
     "references/catalog.json",
     "references/directing.md",
+    "references/launch.md",
     "references/tools.md",
     "references/type-and-vfx.md",
     "scripts/lettering.py",
+    "scripts/motion.py",
     "scripts/review.py",
     "scripts/rhythm.py",
     "scripts/sound.py",
     "scripts/stage.py",
+    "scripts/study.py",
 )
 
 
@@ -77,7 +80,9 @@ def exercise(root, font):
     scripts = root / SKILL.name / "scripts"
     sys.path.insert(0, str(scripts))
     import lettering as lt
+    import motion
     import review
+    import study
     import stage as st
 
     def cli(script, *args):
@@ -86,7 +91,7 @@ def exercise(root, font):
         )
 
     print("Checking the offline catalog and the lettering tools")
-    for name in ("sound.py", "rhythm.py", "lettering.py", "review.py"):
+    for name in ("sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
         assert "usage" in cli(name, "--help").lower()
     options = cli("sound.py", "suggest", "music", "--avoid", "Cold Funk", "--shortlist", "3")
     assert "Cold Funk" not in options
@@ -118,6 +123,34 @@ def exercise(root, font):
     texture = letter.field(resolution=160)
     assert texture.at(*window.center) > 0 and texture.data.min() < 0
     assert st.handoff(lambda t: [(1, 2)], lambda t: [(1, 2)], 1)["max_px"] == 0
+
+    print("Checking kinetic type, shape landmarks, leading edges and final centering")
+    for t in range(72):
+        change = motion.exchange(t, (4, 30, 55), 70, 166, clearance=8)
+        line = motion.row([title, change.width, run], 960, [20, 25], safe=(80, 1840))
+        assert np.isclose(line[0].left + line[-1].right, 1920)
+        assert np.isclose(line[0].dx + title.ink[0], line[0].left)
+        assert change.new == (t >= 30)
+        assert line[1].width >= (166 if change.new else 70) - 1e-6
+    label = [(0, 0), (12, 0), (12, 8), (0, 8)]
+    window = [(0, 0), (0, 10), (10, 10), (10, 2), (7, 0)]
+    pins = [(0, 0), (1, 4), (2, 2), (3, 1)]
+    shape = motion.contour(label, window, pins=pins, spacing=0.7)
+    assert np.allclose(shape.start[list(shape.pins)], label)
+    assert np.allclose(shape.stop[list(shape.pins)], np.array(window)[[0, 4, 2, 1]])
+    assert np.isclose(motion.area(shape.at(0)), motion.area(label))
+    assert np.isclose(motion.area(shape.at(1)), -motion.area(window))
+    assert motion.area(shape.at(motion.sweep(1, shape.arc() + 0.6, 0.9))) > 60
+    assert motion.center_mark([(10, 10, 20, 25), (24, 10, 50, 30)], (100, 100)) == (20, 30)
+    for t in (0, 0.5, 1):
+        fill, edge = motion.ridge(np.arange(100).reshape(10, 10), t, band=2)
+        assert np.all(edge <= fill)
+        assert bool(edge.any()) == (t == 0.5)
+    stamp = np.zeros((90, 160, 3), np.uint8)
+    stamp[32:58, 60:100] = 255
+    assert study.signature(stamp)["offset_percent"] == [0, 0]
+    motion_samples = [{"previous": i, "frame": i + 1, "ratio": 1.03} for i in range(4)]
+    assert study.runs(motion_samples)[0]["last"] == 4
 
     # A thin title travels 125 pixels per frame. Keep the exposed samples under two pixels apart.
     assert st.sample_count(lambda t: [(7500 * t, 0)], 1, shutter=0.36) == 23
@@ -234,6 +267,19 @@ def exercise(root, font):
     assert (root / "test.review" / "edit-01.png").exists()
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
+    report_path = root / "study.json"
+    cli("study.py", movie, "--tracking", "off", "--out", report_path)
+    sample = json.loads(report_path.read_text(encoding="utf-8"))[0]
+    assert sample["frames"] == 120 and sample["scale_runs"] is None
+    assert len(sample["samples"]) == 19
+    plan[0]["motion"] = "push"
+    plan[1]["motion"] = "pull"
+    plan[1]["carry"] = "cut line"
+    plan[-1]["readable"] = 96
+    (root / "edit.json").write_text(json.dumps(plan), encoding="utf-8")
+    direction = review.edit_plan(root / "edit.json", 120, 60, launch=True)
+    assert direction["mode"] == "launch" and len(direction["questions"]) == 2
+    assert direction["beats"][-1]["read_frames"] == 24
     print("Checked 120 progressive frames, stereo AAC and the local player.")
 
 

@@ -343,7 +343,7 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
     return sheets
 
 
-def edit_plan(path, n, fps):
+def edit_plan(path, n, fps, *, launch=False):
     """Compare the editor's frame list with actual pictures. Never infer meaning from pixels."""
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     kinds = ("product", "action", "result", "context", "effect", "copy", "brand")
@@ -365,7 +365,14 @@ def edit_plan(path, n, fps):
         label, feature = row.get("label"), row.get("feature", "")
         if not isinstance(label, str) or not label.strip() or not isinstance(feature, str):
             raise ValueError(f"Supply a visible label and optional feature name at frame {f}.")
-        beats.append({"frame": f, "kind": k, "label": label.strip(), "feature": feature.strip()})
+        beat = {"frame": f, "kind": k, "label": label.strip(), "feature": feature.strip()}
+        if launch:
+            for field in ("carry", "motion"):
+                value = row.get(field, "")
+                if not isinstance(value, str):
+                    raise ValueError(f"{field} at frame {f} needs a string.")
+                beat[field] = value.strip()
+        beats.append(beat)
     totals = dict.fromkeys(kinds, 0)
     window, gaps, questions = None, [], []
     seen = []
@@ -386,17 +393,43 @@ def edit_plan(path, n, fps):
                 window = None
         elif window is None:
             window = f
+        if launch:
+            if k in ("copy", "effect") and not b["carry"]:
+                questions.append([f, "What visible detail links this beat to the next?"])
+            if b["motion"].casefold() in {"push", "pull", "zoom"} and i:
+                direction = beats[i - 1]["motion"].casefold()
+                if direction in {"push", "pull", "zoom"}:
+                    questions.append(
+                        [f, "Try this join with a fixed camera. What does the lens add?"]
+                    )
+            if "readable" in data[i]:
+                read = data[i]["readable"]
+                if type(read) is not int or not f <= read < end:
+                    raise ValueError(f"Place the first clear frame within [{f}, {end}).")
+                b["readable"] = read
+                b["read_frames"] = end - read
+                if k == "copy" and end - read < 0.35 * fps:
+                    questions.append([read, "Can the viewer read the new words before the cut?"])
+            continue
         if k == "effect" and length > fps:
             questions.append([f, "Does this effect need a full second away from the task?"])
         if k == "copy":
             questions.append([f, "Could the viewer see this change happen in the product?"])
     if window is not None:
         gaps.append([window, n])
-    for a, end in gaps:
-        if end - a > 2 * fps:
-            questions.append([a, "What connects this stretch to the product?"])
+    if launch:
+        last = beats[-1]
+        if last["kind"] != "brand":
+            questions.append([last["frame"], "Does the final frame identify the product?"])
+        elif n - last.get("readable", last["frame"]) < fps:
+            questions.append([last["frame"], "Check the settled mark and the last sound."])
+    else:
+        for a, end in gaps:
+            if end - a > 2 * fps:
+                questions.append([a, "What connects this stretch to the product?"])
     return {
         "basis": "Editor labels. Inspect the decoded samples against the intended actions.",
+        "mode": "launch" if launch else "overview",
         "beats": beats,
         "features": seen,
         "frames_by_kind": totals,
@@ -689,7 +722,7 @@ def inspect(src, out, args):
     if args.cues:
         report["contacts"] = marks(args.cues, change, values, fps)
     if getattr(args, "edit", None):
-        report["edit"] = edit_plan(args.edit, n, fps)
+        report["edit"] = edit_plan(args.edit, n, fps, launch=getattr(args, "launch", False))
     (out / "delta.csv").write_text(
         "frame,seconds,delta,luma,mono_peak_dbfs\n"
         + "".join(
@@ -768,6 +801,11 @@ if __name__ == "__main__":
     )
     p.add_argument("--max-peak", type=float, default=0, help="Maximum decoded dBTP. Default 0.")
     p.add_argument(
+        "--launch",
+        action="store_true",
+        help="Use launch-film review questions and carry, motion and readable in the edit map.",
+    )
+    p.add_argument(
         "--edit",
         type=Path,
         help="JSON array of beat starts with frame, kind, label and optional sample and feature.",
@@ -798,6 +836,8 @@ if __name__ == "__main__":
     p.add_argument("--radius", type=int, default=7)
     p.add_argument("--width", type=int, default=288)
     args = p.parse_args()
+    if args.launch and not args.edit:
+        p.error("Supply --edit with --launch.")
     if args.radius < 0 or args.width < 32:
         p.error("Use a nonnegative radius and width >= 32.")
     if any(

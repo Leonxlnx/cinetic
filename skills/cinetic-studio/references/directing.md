@@ -1,5 +1,7 @@
 # Directing from the product
 
+Use this guide for product evidence, walkthroughs and interaction. For a launch or creative showcase, [start with the launch treatment](launch.md). Decide where direct evidence is most persuasive. Reconstruct only the surfaces needed for those shots. Let the outcomes, kinetic type and changes of material carry the rest of the idea.
+
 Imagine one person at the end of the session. What can they play, compare, send, hold or decide now? Make the first picture of that result. Work backwards to the earliest input that still makes sense on screen. Build the route between them from real, distinct product actions. Use one product version throughout. Check official documentation, UI strings and reference material before committing the shot list.
 
 ## Find the story in the product
