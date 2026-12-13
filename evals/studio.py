@@ -290,6 +290,39 @@ def exercise(root, font):
     direction = review.edit_plan(root / "edit.json", 120, 60, launch=True)
     assert direction["mode"] == "launch" and len(direction["questions"]) == 2
     assert direction["beats"][-1]["read_frames"] == 24
+
+    # A moving image can arrive between two words while both stay legible.
+    plan[1].update(kind="copy", readable=60, read_until=92)
+    edit_file = root / "edit.json"
+
+    def read_check():
+        edit_file.write_text(json.dumps(plan), encoding="utf-8")
+        return review.edit_plan(edit_file, 120, 60, launch=True)
+
+    check = read_check()
+    phrase = check["beats"][1]
+    assert phrase["read_frames"] == 32 and phrase["stop"] == 68
+    assert phrase["read_seconds"] == 0.5333
+    assert 60 not in [f for f, _ in check["questions"]]
+    plan[1]["read_until"] = 65
+    assert 60 in [f for f, _ in read_check()["questions"]]
+    for wrong in (True, 60, 59, 120.5, 121):
+        plan[1]["read_until"] = wrong
+        try:
+            read_check()
+        except ValueError as ex:
+            assert "read_until" in str(ex)
+        else:
+            raise AssertionError(wrong)
+    plan[1]["read_until"] = 120
+    assert read_check()["beats"][1]["read_frames"] == 60
+    del plan[1]["readable"]
+    try:
+        read_check()
+    except ValueError as ex:
+        assert "read_until" in str(ex)
+    else:
+        raise AssertionError("A reading interval requires a start")
     print("Checked 120 progressive frames, stereo AAC and the local player.")
 
 

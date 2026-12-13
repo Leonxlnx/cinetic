@@ -402,14 +402,21 @@ def edit_plan(path, n, fps, *, launch=False):
                     questions.append(
                         [f, "Try this join with a fixed camera. What does the lens add?"]
                     )
+            if "read_until" in data[i] and "readable" not in data[i]:
+                raise ValueError(f"Set readable before read_until at frame {f}.")
             if "readable" in data[i]:
                 read = data[i]["readable"]
                 if type(read) is not int or not f <= read < end:
                     raise ValueError(f"Place the first clear frame within [{f}, {end}).")
-                b["readable"] = read
-                b["read_frames"] = end - read
-                if k == "copy" and end - read < 0.35 * fps:
-                    questions.append([read, "Can the viewer read the new words before the cut?"])
+                until = data[i].get("read_until", end)
+                if type(until) is not int or not read < until <= n:
+                    raise ValueError(f"read_until must be a frame after {read}, at most {n}.")
+                b.update(
+                    readable=read, read_until=until, read_frames=until - read,
+                    read_seconds=round((until - read) / fps, 4),
+                )
+                if k == "copy" and until - read < 0.35 * fps:
+                    questions.append([read, "Do the words stay clear long enough to read?"])
             continue
         if k == "effect" and length > fps:
             questions.append([f, "Does this effect need a full second away from the task?"])
@@ -421,6 +428,8 @@ def edit_plan(path, n, fps, *, launch=False):
         last = beats[-1]
         if last["kind"] != "brand":
             questions.append([last["frame"], "Does the final frame identify the product?"])
+        elif last.get("read_until", n) != n:
+            questions.append([last["frame"], "Does the mark stay visible through the last frame?"])
         elif n - last.get("readable", last["frame"]) < fps:
             questions.append([last["frame"], "Check the settled mark and the last sound."])
     else:
@@ -803,7 +812,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--launch",
         action="store_true",
-        help="Use launch-film review questions and carry, motion and readable in the edit map.",
+        help="Use launch-film review questions and carry, motion, readable and read_until in the edit map.",
     )
     p.add_argument(
         "--edit",

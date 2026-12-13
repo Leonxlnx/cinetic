@@ -398,16 +398,19 @@ python <S>/review.py launch.mp4 --web --fps 60 --seconds 45 --edit edit.json --l
 - `changes` lists up to eight high-change frames at least 0.6 seconds apart. Inspect nearby frames with `--frame`. Measurements every tenth of a second compare to the closest available picture. A pixel counts when any decoded channel changes by at least 22 levels. The short interval can miss a whole transition. Step through selected joins at source cadence.
 - `scale_runs` lists several consecutive tenth-second intervals where a broad set of tracked points grows or shrinks in one direction. Each interval must show a change above 1.4 percent with a cumulative log-scale magnitude of at least 0.073. `nearby_reversals` lists opposite directions within 1.5 seconds, including changes on different sides of a cut. A moving object may trigger this. Textureless backgrounds or a sharp cut can defeat point tracking. `tracked_fraction` shows how often a fit was available. Treat every candidate as an invitation to look.
 - `final_image` estimates the visible union on a uniform field. Offsets are percentages of full width and height, positive to the right and down. This estimate cannot recognize brand artwork or account for grain, text, compression and optical alignment. `quiet_tail_seconds` measures from the last adjacent change covering more than 0.1 percent of preview pixels. Confirm the full-size mark stays centered through the last frame. A gentle drift can fall below the threshold.
-- With `--launch --edit`, optional string fields `carry` and `motion` describe the visible connection and the dominant movement. Set `readable` to the absolute frame where a new detail first becomes clear within that beat. The Edit tab displays these notes and review questions for repeated pushes and pulls (`push`, `pull` or `zoom`), an unclear connection, a short read or the last mark. Review the images. These are authored observations, not automatic classifications of the subject.
+- With `--launch --edit`, optional string fields `carry` and `motion` describe the visible connection and the dominant movement. Set `readable` to the absolute frame where a new detail first becomes clear within that beat. The Edit tab displays these notes and review questions for repeated pushes and pulls (`push`, `pull` or `zoom`), an unclear connection, a short read or the last mark. Review the images. These are observations you supply.
+- In the **Reads** tab, choose a row and enable Loop to test just the interval where you can read the words or recognize the result. The green line shows the stated interval. Slow down to verify both edges, then check the time at full speed. By default it ends at the next beat. If the words become hard to read early or stay clear through the next action, supply `read_until`, the first frame outside that clear interval. For a hold to the end use the total frame count. It must come after `readable`. Separate intervals may overlap. The **Edit** tab still loops the underlying action.
 
 A compact example at 60 fps follows. Extend the map to the actual edit. Only use `readable` when the material has a clear point of arrival.
 
 ```json
 [
   {"frame":0,"kind":"result","label":"A print comes off the press","motion":"feed"},
-  {"frame":52,"kind":"copy","label":"Words make room","carry":"the printed image","motion":"reflow","readable":69},
+  {"frame":52,"kind":"copy","label":"Words make room","carry":"the printed image","motion":"reflow","readable":69,"read_until":123},
   {"frame":90,"kind":"effect","label":"The print takes the middle position","motion":"exchange","carry":"upper edge of the print"},
   {"frame":128,"kind":"action","label":"Adjust the crease","motion":"fold","feature":"Score"},
   {"frame":194,"kind":"brand","label":"The crease lands inside the mark","readable":224}
 ]
 ```
+
+In this example, the picture moves in at frame 90. Both words are already clear at frame 69. The picture only covers them at frame 123. Check frames 69 through 122 as one 0.90 s interval, including the 33 frames when both actions share the stage. If the picture breaks the reading order earlier, move `read_until` back to the first interruption.

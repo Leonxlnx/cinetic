@@ -68,7 +68,7 @@ aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 <div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
 </article>
 <aside>
-<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="proof">Frames</button></div>
+<div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="reads" aria-pressed="false" hidden>Reads</button><button id="proof">Frames</button></div>
 <div id="list"></div><p id="asideNote"></p>
 </aside>
 </main>
@@ -110,18 +110,24 @@ const beats=r.edit?.beats||[],sections=beats.map(b=>{
  const questions=r.edit.questions.filter(x=>x[0]>=b.frame&&x[0]<b.stop).map(x=>x[1]).join(' ');
  return [b.frame,b.label,[b.kind,b.feature,b.seconds.toFixed(2)+' s',b.motion,b.carry,b.readable!=null?'Clear at f'+b.readable:''].filter(Boolean).join(' · ')+(questions?'  '+questions:'')];
 });
-const lists={events:rows,cues:contacts,edit:sections};
+const reads=beats.filter(b=>b.readable!=null&&b.read_until>b.readable).map(b=>
+ [b.readable,b.label,fmt(b.readable)+' – '+fmt(b.read_until-1)+' · '+b.read_frames+' f · '+(b.read_frames/fps).toFixed(2)+' s'+(b.read_until>b.stop?' · continues into the next action':''),b.read_until-1]
+);
+const lists={events:rows,cues:contacts,edit:sections,reads};
+q("reads").hidden=!reads.length;
 q("edit").hidden=!beats.length;
 const editNote=r.edit?.mode==='launch'?'Launch · Check continuity, camera direction, reading time and the settled mark. Loop replays the selected beat.':beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
 let selected=-1;
 function currentBeat(){return beats.findIndex(b=>cur>=b.frame&&cur<b.stop)}
 function followBeat(){
- if(tab!=='edit')return;
- const idx=currentBeat();
+ if(tab!=='edit'&&tab!=='reads')return;
+ const contains=row=>row&&row[0]<=cur&&cur<=row[3];
+ const idx=tab==='edit'?currentBeat():contains(reads[selected])?selected:reads.findIndex(contains);
  if(idx===selected)return;
  q("list").children[selected]?.removeAttribute("aria-current");
  q("list").children[idx]?.setAttribute("aria-current","true");
  selected=idx;
+ if(tab==='reads')paint();
 }
 function pressed(k,v){q(k).setAttribute("aria-pressed",String(v))}
 function paint(){
@@ -138,6 +144,9 @@ function paint(){
    let x=(i-from)*b;ctx.fillStyle="#ffba51";
    ctx.fillRect(x,54,Math.max(b,.75),-35*Math.sqrt(data.change[i]/high));
    if(data.audio.length){ctx.fillStyle="#80dfcf";ctx.fillRect(x,60,Math.max(b,.75),35*Math.max(0,Math.min(1,(data.audio[i]+42)/42)))}
+ }
+ if(tab==='reads'){
+   reads.forEach(([a,,,z],i)=>{if(z<from||a>to)return;ctx.fillStyle=i===selected?'#99e3d4':'#99e3d457';ctx.fillRect((a-from)*b,15,Math.max(1,(z-a+1)*b),3)});
  }
  if(looping){ctx.fillStyle="#ffffff1a";ctx.fillRect((start-from)*b,0,b*(end-start+1),h)}
  ctx.fillStyle="#faf9f6";for(let [f] of lists[tab])ctx.fillRect((f-from+.5)*b-1,55,2,4);
@@ -158,6 +167,8 @@ function update(f){
 function markLoop(){
  if(tab==='edit'&&selected>=0){
    start=beats[selected].frame;end=beats[selected].stop-1;
+ }else if(tab==='reads'&&selected>=0){
+   start=reads[selected][0];end=reads[selected][3];
  }else{start=cap(cur-.5*fps);end=cap(cur+.5*fps)}
 }
 function jump(f,pause=true,focus=false){
@@ -191,19 +202,19 @@ function show(which){
  selected=-1;
  for(const name of Object.keys(lists))pressed(name,which===name);
  q("list").replaceChildren();
- for(const [f,name,detail] of lists[which]){
+ for(const [i,[f,name,detail]] of lists[which].entries()){
    const btn=document.createElement("button");
    for(const [tag,text] of [['time',fmt(f)],['span',name],['small',detail]]){let el=document.createElement(tag);el.textContent=text;btn.appendChild(el)}
-   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");jump(f,true,true)};
+   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");if(which==='reads')selected=i;jump(f,true,true);if(which==='reads')paint()};
    q("list").appendChild(btn);
  }
  q("list").scrollTop=0;
- q("asideNote").textContent=which==="edit"?editNote:which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
+ q("asideNote").textContent=which==="edit"?editNote:which==="reads"?"Select an authored reading interval. Loop plays the whole interval, even across a change of action. Check the first and last clear frames.":which==="events"?"Review prompts only. An intentional cut or a long read can be correct. The PNG strips show exact decoded frames.": "Mix peaks include music. A take time, when available, compares the edited effect with the final mix. Positive means later. Listen to confirm.";
  followBeat();markLoop();
  paint();
 }
 q("events").onclick=()=>show('events');q("cues").onclick=()=>show("cues");
-q("edit").onclick=()=>show("edit");
+q("edit").onclick=()=>show("edit");q("reads").onclick=()=>show("reads");
 const gallery=q('sheets'),menu=q('choose'),hover=q('hover'),tiles=q('tiles');
 for(const [i,s] of r.sheets.entries()){
  const label=s.title||(s.center==null?'Overview':fmt(s.center)+(s.point?'   ·   1:1 at '+s.point.join(', '):'   ·   Motion'));
