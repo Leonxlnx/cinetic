@@ -119,8 +119,9 @@ def suggest(args):
         print(item["source"])
         if "alternate" in item:
             print(item["alternate"])
-        if "credit" in rights:
-            print(rights["credit"].format(title=title))
+        credit = item.get("credit", rights.get("credit"))
+        if credit:
+            print(credit.format(title=title))
         if "terms" in rights:
             terms = item.get("terms", rights["terms"])
             if terms != item["source"]:

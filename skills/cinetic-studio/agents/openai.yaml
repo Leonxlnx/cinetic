@@ -1,4 +1,4 @@
 interface:
   display_name: "Cinetic Studio"
   short_description: "Design, animate and score original launch films"
-  default_prompt: "Use $cinetic-studio to make a 45-second 1080p60 launch film. Create an original visual idea through material transformations, kinetic sans typography, accurate product details and a distinctive soundtrack. End on a clean centered mark. Verify the exported film."
+  default_prompt: "Use $cinetic-studio to make a 45-second 1080p60 launch film. Make the promise clear on mute. Animate the key words in sans, turn them into striking visual effects and prove the idea in the actual product. Score the changes. End on a clean centered mark. Verify the exported film."

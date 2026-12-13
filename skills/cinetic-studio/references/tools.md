@@ -4,7 +4,7 @@ Run these in the film project. Substitute the absolute path to this skill’s `s
 
 ## Find a score and the right take
 
-Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [51 compositions by 14 artists and 40 sound sources](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [59 compositions by 15 artists and 40 sound sources](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
 
 To compare two to eight local recordings, call `st.audition([("audio/a.wav", 9.5), ("audio/b.wav", 24.0)], "work/compare.wav", seconds=8)` after importing `stage as st` below. Each pair is a source and start time in seconds. Choose starts so that the main accent falls on the same frame of the proof. The private 48 kHz stereo WAV contains equal-length excerpts separated by half a second. Each excerpt gets a constant gain, short edge fades and the same loudness target. The target drops for all excerpts when one needs extra peak headroom. The returned list includes `at_s` for the start of each excerpt, measured levels and gains. Check playback yourself. Remove the comparison from any shared package.
 
@@ -273,6 +273,18 @@ python <S>/review.py --plan edit.json --seconds 6 --fps 60
 ```
 
 Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. It cannot determine reading difficulty in every language. No score here can establish quality.
+
+### Play the words before there is a movie
+
+Rehearse with the map alone by adding `--html --out work/rehearsal`. Open the resulting `index.html` in a modern browser. Space plays or pauses on the main view. The arrows step a frame and Shift with an arrow steps a second. Choose a line to jump to its first clear frame. The repeat control isolates that read. Overlaps appear together. Empty intervals stay empty during playback. Green spans mark the union of clear intervals. The right edge of a line in the list shows its time in view.
+
+For several ideas on a common timeline, repeat `--plan` and optionally supply one `--name` per map. Compare the same moment in each treatment by choosing the film name under **Compare timing**. Click a colored strip to try a different position. Shared lines of at least three tokens are listed for comparison. Case and punctuation are ignored. Read the opening of each film as well. A change of nouns can conceal the same script.
+
+```sh
+python <S>/review.py --plan a.json --name "Take one" --plan b.json --name "Take two" --fps 60 --seconds 45 --html --out work/read
+```
+
+**Add audio** auditions a local track against the words. It plays from zero and stops at the shorter ending. Choose a file for each film. The file stays local and is forgotten when the page closes. Rehearsal type is neutral and fitted to the screen. Check real clarity and contrast in the exported picture. Keep the output directory dedicated to this comparison.
 
 For a real export, run the usual movie review with `--launch --edit edit.json --html`. The **Script** tab lets you isolate each marked phrase and loop its exact clear interval. **Words only** hides the picture and rehearses just those phrases at their actual times in neutral type. Turn it off to test the true font, occlusion and contrast. The script always describes cut A. Verify every marked interval from actual frames before relying on the numbers. The **Reads** tab also includes marked nonverbal actions and results.
 

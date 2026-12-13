@@ -215,6 +215,134 @@ def roll(canvas, old, new, progress, paint, *, next_paint=None, down=False, pad=
         canvas.restore()
 
 
+def ink_mask(run, rect):
+    """Rasterize a placed glyph group in a tight (left, top, width, height) crop.
+
+    Returns coverage as float32 in [0,1]. Coordinates are in the placed run's
+    space. A crop can include the extents of other paths that share this stage.
+    """
+    x, y, w, h = map(operator.index, rect)
+    if min(w, h) <= 0 or not run.fits((x, y, x + w, y + h)):
+        raise ValueError("Include the entire placed ink in the crop.")
+    canvas = sk.Surface(w, h)
+    c = canvas.getCanvas()
+    c.clear(0)
+    c.translate(-x, -y)
+    c.drawPath(run.path, sk.Paint(AntiAlias=True, Color=0xFFFFFFFF))
+    return canvas.makeImageSnapshot().toarray()[:, :, 3].astype(np.float32) / 255
+
+
+class InkFlow:
+    """Transport coverage between two aligned silhouettes, column by column.
+
+    Calculate once outside the frame loop on a small region of interest. In
+    each column, equal percentiles of the two ink distributions travel together.
+    One band can open into two sides of a counter. The gaps remain transparent.
+    An empty column opens from, or closes to, guide. Use transposed masks for
+    horizontal travel. These are linear coverage masks, never color images.
+    """
+
+    def __init__(self, source, target, *, guide=None):
+        def mask(a):
+            p = np.asarray(a)
+            if (p.ndim != 2 or not p.size or p.dtype.kind not in "buif"
+                    or not np.isfinite(p).all() or p.min() < 0 or p.max() > 1):
+                raise ValueError("Use finite, nonempty 2D coverage in [0,1].")
+            return p.astype(np.float32, copy=True)
+
+        self.source, self.target = mask(source), mask(target)
+        if self.source.shape != self.target.shape:
+            raise ValueError("Register the two masks to the same crop first.")
+        h, w = self.source.shape
+        y = np.broadcast_to(np.asarray(h / 2 if guide is None else guide, float), (w,))
+        if not np.isfinite(y).all() or y.min() < 0 or y.max() > h:
+            raise ValueError("Put the guide inside the crop, in pixel coordinates.")
+        self.changed = np.flatnonzero(np.any(self.source != self.target, axis=0))
+        self.ramp = np.linspace(0, 1, w)
+
+        def strips(a):
+            # Collapse constant runs. Preserve every partial edge pixel.
+            ends = np.r_[0, np.flatnonzero(a[1:] != a[:-1]) + 1, h]
+            density = a[ends[:-1]].astype(float)
+            nz = density > 0
+            x, span = ends[:-1][nz], np.diff(ends)[nz]
+            total = np.r_[0., np.cumsum(density[nz] * span)]
+            if total[-1] == 0:
+                return None
+            return x, span, total / total[-1], total[-1]
+
+        def match(side, a, b, fallback):
+            if side is None:
+                z = np.full_like(a, fallback)
+                return z, z, np.zeros_like(z)
+            x, span, q, weight = side
+            j = np.searchsorted(q, a, side="right") - 1
+            step = span[j] / (q[j + 1] - q[j])
+            lo = x[j] + (a - q[j]) * step
+            hi = x[j] + (b - q[j]) * step
+            return lo, hi, (b - a) * weight
+
+        layers = []
+        columns = []
+        for pos, x in enumerate(self.changed):
+            a, b = strips(self.source[:, x]), strips(self.target[:, x])
+            q = np.unique(np.concatenate([s[2] for s in (a, b) if s is not None]))
+            q0, q1 = q[:-1], q[1:]
+            old = match(a, q0, q1, y[x])
+            new = match(b, q0, q1, y[x])
+            layers.append(np.stack((*old, *new), axis=0))
+            columns.append(np.full(q0.size, pos, np.intp))
+        if layers:
+            table = np.concatenate(layers, axis=1)
+            self.initial = table[:3]
+            self.delta = table[3:] - self.initial
+            self.index = np.concatenate(columns)
+            self.offset = self.index * (h + 2)
+
+    def at(self, progress, *, stagger=0, order=None):
+        """Return a float32 mask. Stagger is the share of the move used for delays.
+
+        Order is a value in [0,1] per column, by default left to right. Pass a
+        shaped phase from a motion curve or use a linear one for even travel.
+        """
+        _check(progress, stagger)
+        if not 0 <= stagger < 1:
+            raise ValueError("Stagger must be in [0,1).")
+        seq = self.ramp if order is None else np.asarray(order, dtype=float)
+        if (seq.shape != self.ramp.shape or not np.isfinite(seq).all()
+                or seq.min() < 0 or seq.max() > 1):
+            raise ValueError("Set one finite phase in [0,1] per column.")
+        if progress <= 0 or not self.changed.size:
+            return self.source.copy()
+        if progress >= 1:
+            return self.target.copy()
+        local = np.clip((progress - stagger * seq[self.changed]) / (1 - stagger), 0, 1)
+        lo, hi, amount = self.initial + self.delta * local[self.index]
+        size = hi - lo
+        density = np.divide(amount, size, where=size > 1e-12, out=np.zeros_like(amount))
+        # Integrate each constant-density span over pixel boxes, using two
+        # prefix-sum impulses even for subpixel marks and separated strokes.
+        h = self.source.shape[0]
+        n = len(self.changed) * (h + 2)
+
+        def edge(v):
+            v = np.clip(v, 0, h)
+            k = v.astype(np.intp)
+            tail = (v - k) * density
+            return (np.bincount(self.offset + k, density - tail, minlength=n) +
+                    np.bincount(self.offset + k + 1, tail, minlength=n))
+
+        d = (edge(lo) - edge(hi)).reshape(-1, h + 2)[:, :h]
+        np.cumsum(d, axis=1, out=d)
+        out = self.source.copy()
+        out[:, self.changed] = np.clip(d.T, 0, 1)
+        done = self.changed[local >= 1]
+        ahead = self.changed[local <= 0]
+        out[:, done] = self.target[:, done]
+        out[:, ahead] = self.source[:, ahead]
+        return out
+
+
 class PixelPass:
     """A moving band of local detail loss that hands one image to the next.
 
@@ -285,7 +413,9 @@ class PixelPass:
         amt *= amt * (3 - 2 * amt)
         pixel = active[i]
         m = amt[i][pixel, None]
-        out = src[pixel] * (1 - m) + value[i][pixel] * m
+        # Expand only cells touched by the passing band.
+        py, px = np.nonzero(pixel)
+        out = src[pixel] * (1 - m) + value[self.sy[py], self.sx[px]] * m
         if src.dtype.kind == "u":
             out = np.clip(np.rint(out), 0, np.iinfo(src.dtype).max)
         src[pixel] = out

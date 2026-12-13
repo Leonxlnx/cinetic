@@ -434,6 +434,54 @@ def script_windows(beats, n, fps, questions):
     }
 
 
+def rehearse(plans, n, fps, *, names=None):
+    """Compare visible language at one frame rate. Keep private paths out of the report."""
+    if not 1 <= len(plans) <= 32:
+        raise ValueError("Compare between one and 32 edit maps in a rehearsal.")
+    labels = names or [p.stem if p.stem.lower() not in ("plan", "edit") else
+                       p.parent.name or f"Film {i + 1}" for i, p in enumerate(plans)]
+    if not len(labels) == len(plans) or any(not s.strip() or len(s.splitlines()) != 1 for s in labels):
+        raise ValueError("Supply one short --name per plan, or leave all names out.")
+    films, found = [], {}
+    for i, (path, label) in enumerate(zip(plans, labels)):
+        report = edit_plan(path, n, fps, launch=True)
+        for row in report.get("script", {}).get("lines", []):
+            phrase = re.findall(r"[^\W_]+", row["line"].casefold())
+            if len(phrase) >= 3:
+                found.setdefault(" ".join(phrase), []).append([i, row["first"]])
+        films.append(dict(name=label.strip(), **report))
+    shared = [dict(phrase=k, occurrences=v)
+              for k, v in found.items() if len(set(j for j, _ in v)) > 1]
+    return dict(
+        fps=fps, frames=n, films=films, shared=shared,
+        basis="Shared complete lines of at least three tokens, ignoring punctuation and case. "
+              "Film numbers in occurrences start at zero. Compare concepts and movement yourself.",
+    )
+
+
+def script_page(data):
+    """One local file. Treat every string from an edit map as untrusted text."""
+    template = Path(__file__).resolve().parents[1] / "assets" / "script.html"
+    raw = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+    text = template.read_text(encoding="utf-8")
+    if text.count("/*SCRIPT_DATA*/") != 1:
+        raise ValueError("Check the script rehearsal template.")
+    return text.replace("/*SCRIPT_DATA*/", raw)
+
+
+def write_script_page(data, out):
+    if not any(f.get("script") for f in data["films"]):
+        raise ValueError("Mark at least one visible line with line and readable to rehearse it.")
+    target = out / "index.html"
+    page = script_page(data)
+    if target.is_symlink() or (target.exists() and
+            "<!-- Cinetic script rehearsal -->" not in target.read_text(encoding="utf-8")[:180]):
+        raise ValueError("Use a dedicated rehearsal directory. An unrelated index is already here.")
+    out.mkdir(parents=True, exist_ok=True)
+    target.write_text(page, encoding="utf-8")
+    print("Script rehearsal", target, file=sys.stderr)
+
+
 def edit_plan(path, n, fps, *, launch=False):
     """Compare the editor's frame list with actual pictures. Never infer meaning from pixels."""
     if type(n) is not int or n <= 0 or not math.isfinite(fps) or fps <= 0:
@@ -904,8 +952,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("movie", type=Path, nargs="?")
     p.add_argument(
-        "--plan", type=Path, metavar="EDIT_JSON",
-        help="Inspect a launch edit and the visible script before rendering. Add --fps and --seconds.",
+        "--plan", type=Path, action="append", metavar="EDIT_JSON",
+        help="Inspect an edit before rendering. Repeat to compare scripts. Add --fps and --seconds.",
+    )
+    p.add_argument(
+        "--name", action="append", help="Optional display title per --plan, in the same order.",
     )
     p.add_argument(
         "--out", type=Path, help="Dedicated proof folder. Existing sheets here will be refreshed."
@@ -965,12 +1016,16 @@ if __name__ == "__main__":
     p.add_argument("--radius", type=int, default=7)
     p.add_argument("--width", type=int, default=288)
     args = p.parse_args()
+    if args.name and not args.plan:
+        p.error("Use --name with --plan.")
     if args.plan:
         if args.movie or args.fps is None or args.seconds is None:
             p.error("Use --plan EDIT_JSON --fps RATE --seconds LENGTH without a movie.")
-        if any(s.split("=", 1)[0] not in ("--fps", "--plan", "--seconds")
+        if any(s.split("=", 1)[0] not in ("--fps", "--plan", "--name", "--seconds", "--out", "--html")
                for s in sys.argv[1:] if s.startswith("--")):
-            p.error("Only --fps and --seconds apply to --plan.")
+            p.error("Use --plan with --fps, --seconds and optionally --name, --html and --out.")
+        if args.out and not args.html:
+            p.error("Use --html with --out to write a rehearsal.")
     elif not args.movie:
         p.error("Supply a movie or --plan EDIT_JSON --fps RATE --seconds LENGTH.")
     if args.launch and not args.edit:
@@ -988,7 +1043,13 @@ if __name__ == "__main__":
             if not math.isfinite(positions) or positions < 0.5:
                 p.error("Choose a finite duration of at least one frame.")
             count = round(positions)
-            print(json.dumps(edit_plan(args.plan, count, args.fps, launch=True), indent=2))
+            series = rehearse(args.plan, count, args.fps, names=args.name)
+            if args.html:
+                write_script_page(series, args.out or args.plan[0].with_suffix(".script"))
+            if len(args.plan) == 1 and not args.name:
+                print(json.dumps({k: v for k, v in series["films"][0].items() if k != "name"}, indent=2))
+            else:
+                print(json.dumps(series, indent=2))
             sys.exit(0)
         if args.color_only:
             if len(sys.argv) != 3:

@@ -118,6 +118,13 @@
       "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
       "license": "CC0 1.0",
       "link": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "techtheist": {
+      "artist": "techtheist",
+      "terms": "https://freemusicarchive.org/music/techtheist/fma2021-part-2/aesynchv6/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by techtheist. Free Music Archive. CC BY 4.0."
     }
   },
   "music": {
@@ -316,7 +323,9 @@
       "rights": "loyalty",
       "source": "https://loyaltyfreakmusic.com/music/roller-disco-dance-dance/",
       "tags": "dance disco electronic",
-      "idea": "Lock one detail in place through a quick series of different applications."
+      "idea": "Lock one detail in place through a quick series of different applications.",
+      "alternate": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_01_Roller_Fever/",
+      "terms": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_01_Roller_Fever/"
     },
     "People are spinning": {
       "rights": "loyalty",
@@ -437,6 +446,65 @@
       "source": "https://creatorchords.com/music/trailer/",
       "tags": "orchestra orchestral cinematic dramatic strings brass percussion",
       "idea": "Try a sudden rest between two orchestral phrases. Let a dry contact in the gap start an object that takes a full bar to assemble."
+    },
+    "Master Key": {
+      "rights": "handz",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/master-key/",
+      "tags": "drum bass breakbeat electronic bright pads syncopated",
+      "idea": "Seat two fast changes on the offbeats. Keep the third ready across the longer synth note and release it on the next kick.",
+      "terms": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/master-key/"
+    },
+    "Coming Home": {
+      "rights": "nihilore",
+      "source": "https://www.nihilore.com/drum-n-bass#block-yui_3_17_2_1_1782868709290_9714",
+      "tags": "electronic drum bass syncopated clipped melodic",
+      "idea": "Give one part of a moving word to the bass and another to the high attacks. Listen for the entrance of the tune before the largest move."
+    },
+    "Ae/Synch.v6": {
+      "rights": "techtheist",
+      "source": "https://freemusicarchive.org/music/techtheist/fma2021-part-2/aesynchv6/",
+      "tags": "electronic syncopated progressive echo synth rhythmic",
+      "idea": "Try the musical break immediately after a decision. Let a changing harmony bring back three earlier visual details at different points.",
+      "terms": "https://freemusicarchive.org/music/techtheist/fma2021-part-2/aesynchv6/"
+    },
+    "Funk Trunk": {
+      "rights": "ketsa",
+      "source": "https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/funk-trunk/",
+      "tags": "funk brass drums syncopated guitar groove playful",
+      "idea": "Answer the opening notes with small changes to a phrase. Try a dry human voice in the gap between two hits and check the first consonant.",
+      "terms": "https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/funk-trunk/",
+      "credit": "{title} by Ketsa. Ketsa.uk. Free Music Archive. CC BY 4.0."
+    },
+    "Between Moments": {
+      "rights": "holizna",
+      "source": "https://freemusicarchive.org/music/holiznacc0/ivy-vol3/between-moments/",
+      "tags": "hip hop instrumental warm laid-back flowing relaxed",
+      "idea": "Let one continuous edge move across the phrase. Use the pulse to pass the edge into the next object without breaking its velocity.",
+      "terms": "https://freemusicarchive.org/music/holiznacc0/ivy-vol3/between-moments/"
+    },
+    "All Out": {
+      "rights": "grumplefunk",
+      "source": "https://freemusicarchive.org/music/grumplefunk/single/all-out-1/",
+      "tags": "electronic techno dance pulse synth energetic",
+      "idea": "Try a precise anticipation on the pickup. Give its release a little flight time, then return to the original baseline exactly on the accent.",
+      "terms": "https://freemusicarchive.org/music/grumplefunk/single/all-out-1/"
+    },
+    "Boulevard": {
+      "rights": "jmhbm",
+      "source": "https://freemusicarchive.org/music/beat-mekanik/single/boulevard-1/",
+      "tags": "modern funk instrumental guitar horns groove brass break",
+      "idea": "A guitar attack can introduce a close detail. Let the horn response change the size of the whole composition and leave the break to a real contact.",
+      "terms": "https://freemusicarchive.org/music/beat-mekanik/single/boulevard-1/",
+      "bpm": 108
+    },
+    "Designed": {
+      "rights": "kv",
+      "source": "https://www.free-stock-music.com/kv-designed.html",
+      "tags": "bright electronic melodic house vocal chops dance rhythm",
+      "idea": "Try two entrances with identical timing and different sounds. Take out a bar of the tune, keep the same movement and bring both back together.",
+      "terms": "https://www.free-stock-music.com/kv-designed.html",
+      "alternate": "https://www.youtube.com/watch?v=cHMAFXzvgxA",
+      "bpm": 125
     }
   },
   "fx": {

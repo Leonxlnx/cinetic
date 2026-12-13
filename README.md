@@ -54,15 +54,15 @@ Use a restrained sans throughout. Give words a physical role in the change. The 
 ### What changes in this preview
 
 - [Direct the launch](skills/cinetic-studio/references/launch.md) from the visible words. Compare three routes to a specific promise, work out what moves inside each shot and decide where the viewer needs a moment to read.
-- [Shape a phrase](skills/cinetic-studio/references/type-and-vfx.md#active-typography) and animate the individual words. The new `kinetic` module includes a split, a rolling exchange, selective focus and a local pixel pass.
-- [Rehearse the copy](skills/cinetic-studio/references/tools.md#read-the-script-on-its-own) before rendering with `review.py --plan edit.json --seconds 45 --fps 60`. Check exact phrases, reading intervals and gaps. After export, open **Script** in the local review player. Try **Words only** at the pace of the real cut.
+- [Shape a phrase](skills/cinetic-studio/references/type-and-vfx.md#active-typography) and animate the individual words. The new `kinetic` module includes a split, a rolling exchange, selective focus, [ink moving between silhouettes](skills/cinetic-studio/references/type-and-vfx.md#let-one-stroke-open-into-letters) and a local pixel pass.
+- [Rehearse the copy](skills/cinetic-studio/references/tools.md#read-the-script-on-its-own) before rendering with `review.py --plan edit.json --seconds 45 --fps 60`. Check exact phrases, reading intervals and gaps. Add `--html` to play a [timed rehearsal](skills/cinetic-studio/references/tools.md#play-the-words-before-there-is-a-movie) against a local score, or compare the language across several plans. After export, open **Script** in the local review player. Try **Words only** at the pace of the real cut.
 
 ### Other tools in Studio
 
 - `motion.row` centers measured text with live images. `motion.exchange` opens space before a cut. `motion.contour` matches selected points on two outlines. [`motion.imprint`](skills/cinetic-studio/references/tools.md#let-the-tip-leave-the-mark) leaves a mark exactly where the moving tip meets the surface. A [worked example](skills/cinetic-studio/references/tools.md#choreograph-a-line-and-a-change-of-shape) covers movement, masking and the final lockup.
 - `study.py` points to frames worth reviewing, with optional optical tracking of broad scale changes. An estimate of visible bounds helps check the final composition on a uniform ground.
 - `motion.Polyline` follows a drawn edge by distance. Use `motion.quad_gap` to find the frame where moving labels get too close.
-- The [sound guide](skills/cinetic-studio/references/tools.md) covers 51 compositions by 14 artists and 40 sound sources. Rank tracks by timbre and skip links in earlier credit sheets.
+- The [sound guide](skills/cinetic-studio/references/tools.md) covers 59 compositions by 15 artists and 40 sound sources. Rank tracks by timbre and skip links in earlier credit sheets.
 - Run `review.py proof.mp4 --color-only` to check the first coded H.264 picture against the container before a long export. The result states which color fields were available.
 - `review.py film.mp4 --edit edit.json --launch --html` checks timing, repeated camera moves, continuity and the closing mark. Loop an entire reading interval across a change of action. **Compare cut** switches between two local versions of the same length at the same time. The [example](skills/cinetic-studio/references/tools.md#read-the-script-on-its-own) shows how to label the beats.
 

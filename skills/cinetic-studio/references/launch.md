@@ -42,6 +42,14 @@ Start by choosing two or three moments whose meaning can be **drawn**. A launch 
 
 See [Type and visual effects](type-and-vfx.md#active-typography) for practical tools. Choose a small consistent vocabulary. Surprising uses of one familiar mechanism are usually more convincing than a collection of unrelated tricks.
 
+### Test the motion on the board
+
+A row of attractive stills can hide a static edit. Put three small drawings under the most challenging image. Show the start of the move, the instant its meaning changes and the first clean result. Mark the frame, the moving contour, the real text and the part that stays fixed. Include the occluded middle even when it would make a poor poster. Test whether a viewer could follow the same subject through all three.
+
+For example, take a correction from a proofing tool. Show the highlighted date in the invitation. The underline detaches from the selection, splits to create the strokes of the corrected day, and settles back into the real document. The invitation stays in the same place. [Try the coverage transfer](type-and-vfx.md#let-one-stroke-open-into-letters) for the short change in the middle. If the correction is harder to read than a precise cut, give that frame to the result.
+
+Check the latest version against the entire series. A second film with a different story can still share every movement, from the first accent to the timing of the handoff. Compare the entrances side by side, then compare the strongest midpoints with their labels hidden. Change the underlying motion if the films look interchangeable.
+
 ### Choose the mix for this brief
 
 For a high-energy, type-led launch, one useful rough board gives about a third of the running time to kinetic copy, another third to product-specific visual effects, about a quarter to animated interface evidence, and very little to literal footage or modeled examples. Several roles can coexist in one picture. Use a different mix when the assignment calls for it. If an app demonstration takes over, shorten navigation and show what the interesting action does. If an elaborate rendered example takes over, make its most telling change the transition back to the product. A cast of characters or a cinematic subplot is rarely necessary.

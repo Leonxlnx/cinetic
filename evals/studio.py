@@ -20,6 +20,7 @@ FILES = (
     "agents/openai.yaml",
     "assets/review.html",
     "assets/pair.html",
+    "assets/script.html",
     "references/catalog.json",
     "references/directing.md",
     "references/launch.md",
@@ -127,6 +128,22 @@ def exercise(root, font):
     mid = transition.at(0.5)
     assert np.array_equal(mid, transition.at(0.5))
     assert np.array_equal(mid[0, 0], b[0, 0]) and np.array_equal(mid[-1, -1], a[-1, -1])
+    title_alpha = kt.ink_mask(line, (0, 360, 1920, 360))
+    assert np.array_equal((title_alpha * 255).round(), reference[360:720, :, 3])
+    ink = np.zeros((22, 6), dtype=np.float32)
+    ink[12:14, :4] = 1
+    end = np.zeros_like(ink)
+    end[0:3, 1:5] = .8
+    end[18:21, 1:5] = 1
+    flow = kt.InkFlow(ink, end, guide=14)
+    assert np.array_equal(flow.at(0), ink) and np.array_equal(flow.at(1), end)
+    middle = flow.at(.5)
+    assert np.allclose(middle.sum(0), .5 * (ink + end).sum(0))
+    assert np.all(middle[10:13, 1:4] == 0)
+    assert np.allclose(middle[:, -1], 0)
+    delayed = flow.at(.5, stagger=.5)
+    assert np.array_equal(delayed[:, 0], end[:, 0])
+    assert np.array_equal(delayed[:, 5], ink[:, 5])
     edit_file = root / "words.json"
     edit_file.write_text(json.dumps([
         dict(frame=0, kind="copy", label="Opening", line="Listen to this", readable=5, read_until=61),
@@ -139,6 +156,15 @@ def exercise(root, font):
     assert plan["script"]["gaps"] == [[0, 5], [120, 240]]
     assert plan["script"]["lines"][-1]["role"] == "proof"
 
+    series = json.loads(cli("review.py", "--plan", edit_file, "--plan", edit_file,
+                            "--fps", "60", "--seconds", "4", "--name", "First",
+                            "--name", "</script><bogus>", "--html", "--out", "rehearsal"))
+    assert [r["phrase"] for r in series["shared"]] == ["listen to this", "listen to this again"]
+    assert series["shared"][0]["occurrences"] == [[0, 5], [1, 5]]
+    content = (root / "rehearsal" / "index.html").read_text(encoding="utf-8")
+    assert "<bogus>" not in content and r"\u003cbogus>" in content and str(root) not in content
+    assert "/*SCRIPT_DATA*/" not in content
+
     print("Checking the offline catalog and the lettering tools")
     for name in ("sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
         assert "usage" in cli(name, "--help").lower()
@@ -149,7 +175,8 @@ def exercise(root, font):
     assert "kv-pool" not in cli("sound.py", "suggest", "music", "Arena")
     music = json.loads((root / SKILL.name / "references" / "catalog.json").read_text(encoding="utf-8"))
     pages = [row["source"] for row in music["music"].values()]
-    assert len(set(pages)) == len(pages) >= 51
+    assert len(set(pages)) == len(pages) >= 59
+    assert "Ketsa.uk" in cli("sound.py", "suggest", "music", "Funk Trunk")
     assert len(music["fx"]) >= 40
     used = root / "earlier credits.md"
     used.write_text("[Previous](" + music["music"]["Clockwork"]["source"] + ")\n", encoding="utf-8")

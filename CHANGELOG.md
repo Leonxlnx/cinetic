@@ -12,7 +12,10 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 - The launch guide starts with the visible script. It covers distinct approaches for a series, matching brand typography, changing pace within a shot and designing a transition around what the words mean.
 - `kinetic.py` fits a phrase by its shaped bounds and composes word-level motion, focus, split masks, rolling replacements and a local pixel effect. Smaller captions retain their original controls.
-- `review.py --plan` reads the edit before a render. It checks explicit reading windows and reports how much of the story the audience can actually read from the plan. The offline player adds script navigation and a timed **Words only** rehearsal.
+- `review.py --plan` reads the edit before a render. It checks explicit reading windows and reports the length and position of planned reads. The offline player adds script navigation and a timed **Words only** rehearsal.
+- Before making the first movie, play the words at speed with a local score or compare the same instant across multiple scripts. Identify repeated lines in a series.
+- `InkFlow` transfers ink within the columns of a pair of shapes. It preserves empty space, holes in the letters and partial edge coverage.
+- Eight more compositions and one more artist bring the searchable music index to 59 pieces by 15 artists.
 - The standalone evaluation checks the new lettering tools, the plan and an annotated export from a clean copy of the folder.
 
 ### Cinetic 3 · Studio preview 3

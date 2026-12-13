@@ -112,6 +112,30 @@ Each `Word` exposes `ink`, a horizontal `dx`, `phase` from zero to one and the r
 
 Use `line.select("take")` for a full word at its true position. `line.clusters` groups combining marks and ligatures. `Phrase` can group whole words into spoken units and handles repeated words. Keep joining scripts connected. Use a full layout engine for mixed directions or font fallback. Check the actual printed outlines.
 
+### Let one stroke open into letters
+
+A drawn line has no holes. A word does. Give both shapes the same horizontal extent, then let the stroke divide where the ink of each letter needs it. In this example a proofreading underline becomes the correction itself. The right edge waits a little longer. The change is finished everywhere by frame 22.
+
+```python
+import numpy as np
+import kinetic as kt
+
+correction = kt.title("fonts/Regular.ttf", "Wednesday", size=136)
+crop = (400, 400, 1120, 280)
+letters = kt.ink_mask(correction, crop)
+a, _, b, bottom = correction.ink
+base_y = int(round(bottom - crop[1] + 9))
+stroke = np.zeros_like(letters)
+stroke[base_y:base_y + 5, int(a - crop[0]):int(b - crop[0])] = 1
+reveal = kt.InkFlow(stroke, letters, guide=base_y + 2.5)
+
+def proof_mask(frame):
+    p = max(0, min(1, frame / 22))
+    return reveal.at(p * p * (3 - 2 * p), stagger=.38)
+```
+
+Use the returned coverage to composite one ink color over the crop. Draw the finished word from the original outlines at the same coordinates for a change in camera scale. With vertical travel each column can split, close or emerge from its own guide. Supply a measured highlight or curve as an array of guide heights. Set `order` to a per-column array from zero to one when both ends need to move at once or when a particular location should lead. Transpose the two masks and the output for horizontal movement. Inspect the middle frame. If the letter shapes collapse into spikes, try a different direction, a shorter transfer or a shaped cut. A registered visual relationship is essential.
+
 ### A different job for each effect
 
 | Intent | Construction | Failure to watch for |
