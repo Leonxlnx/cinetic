@@ -68,8 +68,17 @@ Use [motion.py](../scripts/motion.py) for optional layout, timing and mask geome
 - **Words and pictures.** Shape whole words. Use the visible bounds for layout, a single baseline for the text and the true width of the changing image. Let neighbors make space by a small amount in advance. Cut or mask in the new noun. Keep letters at their native scale. Long words can use a separate short shot. Recheck all positions between the endpoints.
 - **Masks.** Start from the thing that acted. Keep a clean edge where it touches the old image, grow the opening and let the next detail become sharp before the effect fully leaves. A local resolution change can bridge matched colors. Avoid a field of unrelated pixels. Keep pixels aligned to one parent.
 - **Contour.** Match corresponding landmarks, winding and visible corners. Watch the silhouette, holes and occlusion. A cut under cover is often better than a long twist through unrelated shapes. A flat vector tween cannot stand in for a turning physical object. Model faces, depth and lighting when they become visible.
+- **Contact.** Let the surface drive the path. Sample the actual curved edge by distance. Use a short span for a rolling object, a longer one for a word balanced above the same curve. Measure the gap between the moving bounds and the next object across the entire turn. [A worked pass](tools.md#let-a-line-of-type-travel-with-the-material) handles the arc, baseline and closest approach.
 - **Inertia.** Give the main movement a peak appropriate to its material. Let trailing edges catch up. Keep the vertical endpoint of a syllable consistent even if widths change. Transfer momentum only when the physical or visual connection warrants it.
 - **Attention.** Temporarily disable the composition camera and cursor. The most ambitious sequence should still establish a change, reveal a result and settle. Reintroduce a camera where it explains scale, depth, context or a new side. If the next move would undo that travel, test a local rearrangement or a direct cut.
+
+### Direct the hardest second
+
+When the strongest idea still feels like a screen recording, redraw its hardest second as five small silhouettes. Put the control in the first drawing, the desired result in the fifth and the exact moment when the two coexist in the middle. In the two remaining drawings, show what the material must do to get there. Remove any effect you cannot place in one of those frames.
+
+Try two routes at the same duration, music level and scale. For a sound being sampled, one route might trace the waveform until it closes into the playable key. The other might match the vibrating object directly to that key at the second attack. Keep the one in which someone can point to the source of the sound without reading a label. Restore actual lighting, texture and type once the timing holds up.
+
+Check the next ten seconds. Give the consequence room to develop. Repeating the control-to-result trick with different nouns can turn a campaign into a set of interchangeable demos. Change the kind of movement or the order in which the idea becomes clear. The central premise should still be easy to explain.
 
 ## Decide whether the cut deserves to ship
 

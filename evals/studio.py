@@ -132,6 +132,16 @@ def exercise(root, font):
         assert np.isclose(line[0].dx + title.ink[0], line[0].left)
         assert change.new == (t >= 30)
         assert line[1].width >= (166 if change.new else 70) - 1e-6
+    edge = motion.Polyline([(0, 0), (3, 4), (9, 4)])
+    assert np.isclose(edge.length, 11)
+    assert np.allclose(edge.at([5, 11]), [(3, 4), (9, 4)])
+    assert np.allclose(edge.pose(9, 3, offset=-1), [7, 3, 0])
+    loop = motion.Polyline([(0, 0), (8, 0), (8, 8), (0, 8)], closed=True)
+    assert np.allclose(loop.pose([-32, 0, 32], 2), [0, 0, -np.pi / 4])
+    bounds = np.asarray(st.Pose().corners((0, 0, 12, 8)))
+    copies = bounds + np.array([(12, 0), (15, 12), (10, 4)])[:, None]
+    assert np.allclose(motion.quad_gap(bounds, copies), [0, 5, -2])
+    assert np.allclose(motion.quad_gap(copies, bounds[::-1]), [0, 5, -2])
     label = [(0, 0), (12, 0), (12, 8), (0, 8)]
     window = [(0, 0), (0, 10), (10, 10), (10, 2), (7, 0)]
     pins = [(0, 0), (1, 4), (2, 2), (3, 1)]

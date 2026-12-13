@@ -125,6 +125,110 @@ def sweep(t, arrivals, duration, *, attack=0.5):
     return np.where(x < attack, x * x / attack, 1 - (1 - x) ** 2 / (1 - attack))
 
 
+class Polyline:
+    """Move by distance along a drawn edge. Cache once for a fixed path.
+
+    Use a sampled curve in output pixels. Preserve the true corners. For a curve
+    that changes shape, rebuild from the evaluated geometry at each shutter time.
+    """
+
+    def __init__(self, points, *, closed=False):
+        pts = np.array(points, dtype=float, copy=True)
+        if pts.ndim != 2 or pts.shape[1] != 2 or not np.isfinite(pts).all():
+            raise ValueError("Supply finite (x, y) pairs.")
+        if closed and len(pts) > 1 and np.array_equal(pts[0], pts[-1]):
+            pts = pts[:-1]
+        if len(pts) < (3 if closed else 2):
+            raise ValueError("Give an open line two points or a closed loop at least three.")
+        self.closed = bool(closed)
+        self.points = np.vstack((pts, pts[0])) if closed else pts
+        self.points.setflags(write=False)
+        delta = np.diff(self.points, axis=0)
+        step = np.hypot(delta[:, 0], delta[:, 1])
+        self.distances = np.r_[0.0, np.cumsum(step)]
+        if not np.isfinite(self.distances).all() or (np.diff(self.distances) < 1e-8).any():
+            raise ValueError("Remove zero length edges and check the coordinate scale.")
+        self.distances.setflags(write=False)
+        self.length = float(self.distances[-1])
+
+    def at(self, distance):
+        """One distance or an array. Return matching (x, y) points. Only loops wrap."""
+        s = np.asarray(distance, dtype=float)
+        if not np.isfinite(s).all():
+            raise ValueError("Distances must be finite.")
+        if self.closed:
+            s = s % self.length
+        elif (s < -1e-8).any() or (s > self.length + 1e-8).any():
+            raise ValueError("Extend the path or keep the anchor inside its length.")
+        return np.stack([np.interp(s, self.distances, x) for x in self.points.T], axis=-1)
+
+    def pose(self, distance, footprint, *, offset=0):
+        """Return (..., 3) positions and headings, in pixels and radians.
+
+        The angle spans a physical width on the curve, clipped at open ends.
+        Positive offsets are on the right when moving forward in screen space.
+        Distances, widths and offsets can broadcast. Re-evaluate the angle for
+        each exposure or unwrap a sequence before interpolating its rotations.
+        """
+        s, w, d = np.broadcast_arrays(
+            *[np.asarray(a, dtype=float) for a in (distance, footprint, offset)]
+        )
+        if not np.isfinite(w).all() or (w <= 0).any() or not np.isfinite(d).all():
+            raise ValueError("Use finite offsets and positive finite footprints.")
+        if self.closed and (w >= self.length).any():
+            raise ValueError("Choose a footprint shorter than one lap.")
+        origin = self.at(s)
+        a, b = s - w / 2, s + w / 2
+        if not self.closed:
+            a = np.maximum(0, a)
+            b = np.minimum(self.length, b)
+        chord = self.at(b) - self.at(a)
+        x, y = chord[..., 0], chord[..., 1]
+        norm = np.hypot(x, y)
+        if (norm < 1e-8).any():
+            raise ValueError("The footprint doubles back on itself. Choose a smaller span.")
+        return np.stack(
+            (origin[..., 0] - d * y / norm, origin[..., 1] + d * x / norm, np.arctan2(y, x)),
+            axis=-1,
+        )
+
+
+def quad_gap(one, two):
+    """Signed separation of convex projected bounds. Positive is clear, negative is overlap.
+
+    Each argument is (..., 4, 2) in perimeter order, e.g. stage.Pose.corners().
+    Returns the Euclidean clearance or the negative minimum translation needed
+    to separate the two boxes. Checks geometry, not the transparency of the ink.
+    """
+    a, b = (np.asarray(q, dtype=float) for q in (one, two))
+    for q in (a, b):
+        if q.shape[-2:] != (4, 2) or not np.isfinite(q).all():
+            raise ValueError("Use four finite screen points per shape.")
+        d = np.roll(q, -1, axis=-2) - q
+        e = np.roll(d, -1, axis=-2)
+        turn = d[..., 0] * e[..., 1] - d[..., 1] * e[..., 0]
+        if not ((turn > 1e-10).all(axis=-1) | (turn < -1e-10).all(axis=-1)).all():
+            raise ValueError("Provide convex quadrilaterals in perimeter order.")
+    a, b = np.broadcast_arrays(a, b)
+    # Edge normals cover intersection and vertex-to-edge distance. A shortest
+    # segment between two corners may have a direction parallel to neither.
+    lines = np.concatenate(
+        [np.roll(q, -1, axis=-2) - q for q in (a, b)], axis=-2
+    )
+    normals = lines[..., ::-1] * [-1, 1]
+    between = (a[..., :, None, :] - b[..., None, :, :]).reshape(a.shape[:-2] + (16, 2))
+    axes = np.concatenate((normals, between), axis=-2)
+    lengths = np.hypot(axes[..., 0], axes[..., 1])
+    axes = axes / np.where(lengths > 0, lengths, 1)[..., None]
+    origin = a[..., :1, :]
+    pa, pb = ((q - origin) @ axes.swapaxes(-1, -2) for q in (a, b))
+    gap = np.maximum(
+        pa.min(axis=-2) - pb.max(axis=-2),
+        pb.min(axis=-2) - pa.max(axis=-2),
+    )
+    return np.max(np.where(lengths > 0, gap, -np.inf), axis=-1)
+
+
 def _poly(path):
     p = np.asarray(path, dtype=float)
     if p.ndim != 2 or p.shape[1] != 2 or not np.isfinite(p).all():

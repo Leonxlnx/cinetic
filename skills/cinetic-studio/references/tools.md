@@ -300,6 +300,44 @@ def print_exchange(canvas, paint, seconds, frame):
 
 Run the width test on every frame, including the widest anticipatory gap. Clip only within the intended parent. For a translating subject, write its true projected width into the layout at each subframe. The layout accepts an array of different gaps. For right-to-left copy, pass already shaped runs in visual order. Keep connected scripts and ligatures together. Design the entire line in its target language.
 
+### Let a line of type travel with the material
+
+Suppose a strip of paper feeds through a scanner. The printed name follows the paper until the ink separates. During the bend, keep a word rigid and derive its position from the actual curved edge. The distance is in output pixels. A short physical span responds to small turns. A span near the word width lets a whole word bank gently. Shape first, then move the ink with a single pose. This preserves kerning, connected letters and the thickness of the strokes.
+
+```python
+import sys
+sys.path.insert(0, "<S>")
+import numpy as np
+import lettering as lt
+import motion
+from stage import Pose
+
+face = "fonts/Regular.ttf"
+x = np.linspace(80, 1840, 481)
+edge = motion.Polyline(np.column_stack((x, 560 + 69 * np.sin(x / 343))))
+run = lt.shape(face, "Paper").place(62, 0, 0)
+anchor = run.anchor(0.5, 1)
+width = run.ink[2] - run.ink[0]
+
+
+def on_paper(progress):
+    px, py, theta = edge.pose(330 + progress * 1060, width, offset=-20)
+    return Pose.focus(anchor, (px, py), angle=theta)
+
+
+# Test projected ink against a fixed scanner control throughout the movement.
+times = np.linspace(0, 1, 481)
+bounds = [on_paper(float(t)).corners(run.ink) for t in times]
+control = Pose().corners((1034, 702, 1196, 780))
+gaps = motion.quad_gap(bounds, control)
+tightest = int(gaps.argmin())
+assert gaps[tightest] > 12, (times[tightest], gaps[tightest])
+```
+
+Draw with the pose translation and angle in radians. A positive offset points down for a left-to-right horizontal path. `edge.at(s)` returns the point alone. `edge.pose(s, footprint)` also accepts arrays of distances. An open path rejects travel beyond its end. For a wheel or a continuous loop, pass `closed=True` and let distance continue through the seam. Use `np.unwrap` before interpolating a series of returned angles.
+
+`quad_gap` checks convex projected bounds in perimeter order. Zero means contact, a negative gap means overlap and a positive value is the nearest distance. Sample the full shutter where movement is fast. Include the outer stroke, bevel or shadow when it matters. Test the interval around the tightest pose again at higher density. Keep intentional crossings explicit, with the right occlusion order. The gap describes the bounds. A counter or other transparent opening still needs an ink-level check.
+
 ### Change a printed shape into an opening
 
 Pin real points on the outgoing contour to corresponding points on the next one. Use the same coordinates on each side of the edit, including any parent transforms. Set one to four important landmarks by their **vertex indices**. The first pair establishes a seam. The paths close automatically. A repeated last vertex matching the first is ignored.
