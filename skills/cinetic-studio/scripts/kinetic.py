@@ -215,6 +215,134 @@ def roll(canvas, old, new, progress, paint, *, next_paint=None, down=False, pad=
         canvas.restore()
 
 
+class SharedText:
+    """Keep actual outlines across two shaped lines with the same letter sequence.
+
+    Shape both lines before construction. Keep whole clusters. The kept text may
+    have a different size, position, tracking or kerning in its destination. Use
+    the same face and variation settings. Occurrence counts start at zero.
+    """
+
+    def __init__(self, old, new, text, *, occurrences=(0, 0)):
+        i, j = (operator.index(n) for n in occurrences)
+        self.old = old
+        self.new = new
+        self.source = old.select(text, i)
+        self.target = new.select(text, j)
+
+        def split(run, center):
+            used, others = [], []
+            for part in run.clusters:
+                if center.start <= part.start < center.start + len(text):
+                    used.append(part)
+                else:
+                    others.append(part)
+            return tuple(used), tuple(others)
+
+        a, self.leaving = split(old, self.source)
+        b, self.entering = split(new, self.target)
+        if [c.text for c in a] != [c.text for c in b] or not self.source.path.isInterpolatable(self.target.path):
+            raise ValueError("The selection changes shaped outlines. Choose a stable group.")
+
+        # A match in contour verbs alone can admit two different weights or
+        # contextual forms. Compare every point after scaling to the new height.
+        heights = [s.ink[3] - s.ink[1] for s in (self.source, self.target)]
+        if min(heights) <= 0:
+            raise ValueError("Both selections must have visible height.")
+        self._ratio = heights[1] / heights[0]
+        for first, last in zip(a, b):
+            if not first.path.isInterpolatable(last.path):
+                raise ValueError("Keep the same contours in each shaping cluster.")
+            x, y = first.anchor()
+            u, v = last.anchor()
+            for n in range(first.path.countPoints()):
+                p, q = first.path.getPoint(n), last.path.getPoint(n)
+                dx = (p.x() - x) * self._ratio - (q.x() - u)
+                dy = (p.y() - y) * self._ratio - (q.y() - v)
+                if math.hypot(dx, dy) > max(.005, abs(self._ratio) * .005):
+                    raise ValueError("The kept glyph changes shape. Check face, axes and context.")
+
+    def path(self, progress, *, offset=(0, 0)):
+        """Return one outline at this instant. Supply an eased fraction and pixel offset."""
+        x, y = offset
+        _check(progress, x, y)
+        t = min(1., max(0., progress))
+        p = sk.Path()
+        if not self.source.path.interpolate(self.target.path, 1. - t, p):
+            raise ValueError("The path geometry changed after layout.")
+        if x or y:
+            p.offset(x, y)
+        return p
+
+    def _sides(self, center, pieces):
+        left, _, right, _ = center.ink
+        sides = {-1: sk.Path(), 1: sk.Path()}
+        for p in pieces:
+            a, _, b, _ = p.ink
+            if b <= left:
+                sides[-1].addPath(p.path)
+            elif a >= right:
+                sides[1].addPath(p.path)
+            else:
+                raise ValueError("Ink crosses the wipe. Use path() and choreograph the other clusters.")
+        return {k: v for k, v in sides.items() if not v.isEmpty()}
+
+    def draw(self, canvas, progress, paint, *, accent=None, offset=(0, 0)):
+        """A letterpress wipe. Unshared letters slide under the outside edges.
+
+        Supply linear time from zero to one. The moving edges are from the
+        shaped type. Only use this wipe where each boundary has clear space.
+        The optional offset applies to the whole line at this instant.
+        """
+        _check(progress, *offset)
+        t = min(1., max(0., progress))
+        if (t == 0 or t == 1) and accent is None and tuple(offset) == (0, 0):
+            canvas.drawPath(self.old.path if not t else self.new.path, paint)
+            return
+        before = self._sides(self.source, self.leaving)
+        after = self._sides(self.target, self.entering)
+        u = t * t * (3 - 2 * t)
+        kept = self.path(u, offset=offset)
+        current = kept.computeTightBounds()
+        # Anchor each flank at the moving edge adjacent to it. Translation
+        # therefore respects kerning changes inside the retained selection.
+        for center, source, other, scale, at in (
+            (self.source, before, after, 1 + u * (self._ratio - 1), t),
+            (self.target, after, before, u + (1 - u) / self._ratio, 1 - t),
+        ):
+            for side, part in source.items():
+                advance = min(1., at / (.50 if side in other else .78))
+                if advance == 1:
+                    continue
+                slide = advance * advance * (3 - 2 * advance)
+                edge = center.ink[0 if side < 0 else 2]
+                goal = current.left() if side < 0 else current.right()
+                box = part.computeTightBounds()
+                far = box.left() if side < 0 else box.right()
+                # Keep a share of the real side bearing through the wipe. A
+                # moving stem should never touch the stationary letter beside it.
+                near = box.right() if side < 0 else box.left()
+                clearance = max(0., abs(edge - near) - 1. / scale)
+                seam = edge + side * min(clearance, (box.height() * .047))
+                left = min(far, seam)
+                right = max(far, seam)
+                canvas.save()
+                try:
+                    canvas.translate(goal, current.top())
+                    canvas.scale(scale, scale)
+                    canvas.translate(-edge, -center.ink[1])
+                    pad = 2. / scale
+                    canvas.clipRect(sk.Rect.MakeLTRB(
+                        left - (pad if side < 0 else 0), box.top() - pad,
+                        right + (pad if side > 0 else 0), box.bottom() + pad
+                    ), doAntiAlias=True)
+                    canvas.translate((seam - far) * slide, 0)
+                    canvas.drawPath(part, paint)
+                finally:
+                    canvas.restore()
+        canvas.drawPath(kept, paint if accent is None else accent)
+
+
 def ink_mask(run, rect):
     """Rasterize a placed glyph group in a tight (left, top, width, height) crop.
 

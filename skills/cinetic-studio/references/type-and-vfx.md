@@ -112,6 +112,32 @@ Each `Word` exposes `ink`, a horizontal `dx`, `phase` from zero to one and the r
 
 Use `line.select("take")` for a full word at its true position. `line.clusters` groups combining marks and ligatures. `Phrase` can group whole words into spoken units and handles repeated words. Keep joining scripts connected. Use a full layout engine for mixed directions or font fallback. Check the actual printed outlines.
 
+### Keep the letters that do both jobs
+
+Suppose an inbox tool can speak incoming messages. Before drawing the button, try changing “unread” into “read aloud”. The viewer can follow the four letters in the middle as their meaning shifts. Shape both full phrases. Give the shared letters one continuous exposure.
+
+```python
+import skia as sk
+import kinetic as kt
+
+waiting = kt.title("fonts/Regular.ttf", "unread", size=158)
+speaking = kt.title("fonts/Regular.ttf", "read aloud", size=145, tracking=-.01)
+reading = kt.SharedText(waiting, speaking, "read")
+dark = sk.Paint(AntiAlias=True, Color=0xFF17191E)
+voice = sk.Paint(AntiAlias=True, Color=0xFF185ADC)
+
+def change_verb(canvas, frame):
+    # Frames 23 to 42 of this 60 fps study. Keep the four letters visible.
+    u = min(1., max(0., (frame - 23) / 19))
+    reading.draw(canvas, u, dark, accent=voice)
+```
+
+Watch the transition with the letters the same color first. If the motion works, consider where a change of ink could help. Here, give the voice waveform the blue already held by “read”. In another brief you could put a selection around those exact letters and move them into an editable field. Break the line differently if a viewer starts reading the disappearing fragment as a separate word.
+
+`SharedText` counts occurrences from zero. For the second “in” in one line and the first in the next, use `occurrences=(1, 0)`. Choose exact text, including case. The painter uses a wipe from the left and right edges of the retained group. It needs a gap on each side. For an overhanging glyph or a different action, draw `reading.path(eased_progress)` once. It returns an interpolated Skia path. Direct the remaining `reading.leaving` and `reading.entering` clusters yourself, keeping any joining strokes intact. The optional `offset=(dx, dy)` is in output pixels. Bring that offset to zero at both ends.
+
+Construction compares full shaping clusters, contour verbs and points. Use the same face and variation settings. Some contextual forms and ligatures cannot be retained across the two phrases. Choose a stable piece or let its original outlines hand off to another shape. Avoid stretching unrelated letters into each other.
+
 ### Let one stroke open into letters
 
 A drawn line has no holes. A word does. Give both shapes the same horizontal extent, then let the stroke divide where the ink of each letter needs it. In this example a proofreading underline becomes the correction itself. The right edge waits a little longer. The change is finished everywhere by frame 22.

@@ -120,6 +120,28 @@ def exercise(root, font):
     kt.divide(canvas, line, paint, 123, normal=(1, 0.3), slide=-23)
     assert np.any(frame.makeImageSnapshot().toarray() != reference)
     kt.roll(canvas, line, kt.title(font, "A shorter line"), 0.5, paint)
+    # Keep one set of four letters in two different shaped lines.
+    start = kt.title(font, "unread", size=158)
+    end = kt.title(font, "read aloud", size=145, tracking=-.01)
+    link = kt.SharedText(start, end, "read")
+    assert len(link.leaving) == 2 and len(link.entering) == 5
+    for u, full in [(0, start), (1, end)]:
+        assert np.allclose(tuple(link.path(u).computeTightBounds()), full.select("read").ink)
+        canvas.clear(0)
+        canvas.drawPath(full.path, paint)
+        complete = frame.makeImageSnapshot().toarray()
+        canvas.clear(0)
+        link.draw(canvas, u, paint)
+        assert np.array_equal(complete, frame.makeImageSnapshot().toarray())
+    link.draw(canvas, .3, paint)
+    link.draw(canvas, .7, paint)
+    assert np.allclose(link.path(.4, offset=(0, 20)).computeTightBounds().top(),
+                       link.path(.4).computeTightBounds().top() + 20)
+    try:
+        kt.SharedText(start, end, "un")
+        raise AssertionError("A missing selection cannot persist")
+    except ValueError:
+        pass
     yy, xx = np.indices((19, 23))
     a = np.repeat((xx * 8)[..., None], 3, axis=2).astype(np.uint8)
     b = 244 - a
