@@ -53,16 +53,19 @@ Use a restrained sans throughout. Give words a physical role in the change. The 
 ### What changes in this preview
 
 - Launch films and demonstrations have separate directing guides. The [launch guide](skills/cinetic-studio/references/launch.md) includes nine examples of timing decisions and a method for working without a reference.
-- `motion.row` centers measured text with live images. `motion.exchange` opens space before a cut. `motion.contour` matches selected points on two outlines. A [worked example](skills/cinetic-studio/references/tools.md#choreograph-a-line-and-a-change-of-shape) covers movement, masking and the final lockup.
+- `motion.row` centers measured text with live images. `motion.exchange` opens space before a cut. `motion.contour` matches selected points on two outlines. [`motion.imprint`](skills/cinetic-studio/references/tools.md#let-the-tip-leave-the-mark) leaves a mark exactly where the moving tip meets the surface. A [worked example](skills/cinetic-studio/references/tools.md#choreograph-a-line-and-a-change-of-shape) covers movement, masking and the final lockup.
 - `study.py` points to frames worth reviewing, with optional optical tracking of broad scale changes. An estimate of visible bounds helps check the final composition on a uniform ground.
-- `review.py --edit edit.json --launch --html` adds review questions about timing, repeated camera moves, continuity and the closing mark. The [example](skills/cinetic-studio/references/tools.md#measure-a-motion-reference) shows how the editor labels the beats.
+- `motion.Polyline` follows a drawn edge by distance. Use `motion.quad_gap` to find the frame where moving labels get too close.
+- The [sound guide](skills/cinetic-studio/references/tools.md) covers 51 compositions by 14 artists and 40 sound sources. Rank tracks by timbre and skip links in earlier credit sheets.
+- Run `review.py proof.mp4 --color-only` to check the first coded H.264 picture against the container before a long export. The result states which color fields were available.
+- `review.py film.mp4 --edit edit.json --launch --html` checks timing, repeated camera moves, continuity and the closing mark. Loop an entire reading interval across a change of action. **Compare cut** switches between two local versions of the same length at the same time. The [example](skills/cinetic-studio/references/tools.md#measure-a-motion-reference) shows how to label the beats.
 
 ### Start small
 
 The method works with an existing renderer. The bundled command-line tools use Python 3.10+ and FFmpeg with ffprobe. Use a project environment for optional packages. Add `numpy` for timing, exposure and mixing, `skia-python` and `uharfbuzz` for lettering, `scipy` for signed distance fields and optionally `opencv-python-headless` for optical tracking. On a minimal Ubuntu host, include `libgl1 libegl1 libfontconfig1` and a local sans font for Skia. The [examples](skills/cinetic-studio/references/tools.md) show how to run each step.
 
 ```sh
-python skills/cinetic-studio/scripts/sound.py suggest music --match breakbeat --shortlist 3
+python skills/cinetic-studio/scripts/sound.py suggest music --prefer "plucked mechanical" --shortlist 3
 python skills/cinetic-studio/scripts/study.py --help
 python skills/cinetic-studio/scripts/review.py --help
 ```

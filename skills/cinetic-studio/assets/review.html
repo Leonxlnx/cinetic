@@ -47,6 +47,13 @@ aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 #scan{max-width:100%;margin-top:8px}#tip{padding:9px 16px;font-size:13px;color:var(--hint);margin:0}
 #frameBox{position:relative}#hover{outline:2px solid var(--key);outline-offset:-2px;pointer-events:none;position:absolute;box-shadow:0 0 0 1px #0004}
 #hover output{position:absolute;right:4px;bottom:4px;padding:3px 4px;background:#090a0bdc;color:var(--key);font:12px var(--mono)}
+video[hidden],#ab[hidden]{display:none}
+#compare{color:var(--mint);padding:3px 4px;white-space:nowrap;font-size:12px}
+#ab{display:flex;align-items:center;min-width:0;gap:6px;padding-top:8px}
+#ab button{padding:4px 11px;background:#27292d}
+#ab button[aria-pressed=true]{color:#102a27;background:var(--mint)}
+#otherName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;flex:1}
+#compareNote{color:var(--hint);font-size:12px;margin:6px 0 0}#compareNote:empty{display:none}
 </style>
 <header><div class="brand" aria-hidden="true"><i></i><i></i><i></i></div><h1 id="file"></h1><span id="format"></span></header>
 <main>
@@ -64,7 +71,14 @@ aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 <button id="audio">Mute</button>
 </div>
 <div id="decks"><canvas id="graph" tabindex="0" role="slider" aria-label="Review timeline" aria-valuemin="0"></canvas><div id="cursor"></div></div>
-<footer><span id="legend"><b>Picture change</b> &nbsp; <b>Mono peak</b></span><span id="stats"></span></footer>
+<footer><span id="legend"><b>Picture change</b> &nbsp; <b>Mono peak</b></span><span id="stats"></span>
+<button id="compare" title="Choose an alternate local cut of the same duration">Compare cut</button>
+<input type="file" id="take" accept="video/mp4,video/webm,video/quicktime" hidden></footer>
+<div id="ab" hidden role="group" aria-label="Compare cuts">
+<button id="cutA" aria-pressed="false" title="Reviewed film (A)">A</button>
+<button id="cutB" aria-pressed="false" title="Alternate cut (B)">B</button>
+<span id="otherName"></span><button id="dropB" aria-label="Remove alternate" title="Remove alternate">×</button></div>
+<p id="compareNote" role="status"></p>
 <div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
 </article>
 <aside>
@@ -82,7 +96,8 @@ aside{border-left:1px solid var(--stroke);background:#191a1d;min-width:0}
 <script>
 'use strict';
 const data=/*REVIEW_DATA*/;
-const q=id=>document.getElementById(id),r=data.report,checks=r.inspect,V=q("video"),fps=r.fps,last=r.frames-1,chart=q("graph");
+const q=id=>document.getElementById(id),r=data.report,checks=r.inspect,original=q("video"),fps=r.fps,last=r.frames-1,chart=q("graph");
+let V=original;
 const fmt=f=>'f'+String(f).padStart(4,'0'),cap=f=>Math.max(0,Math.min(last,Math.round(f)));
 q("file").textContent=document.title=r.file;
 q("format").textContent=r.dimensions.join(" × ")+"   /   "+fps.toFixed(2)+" fps   /   "+r.seconds.toFixed(3)+" s";
@@ -185,10 +200,92 @@ function tick(){
  }
  requestAnimationFrame(tick);
 }
-function toggle(){if(!V.paused){V.pause();return}if(cur===last)jump(looping?start:0);V.play().catch(()=>{q("notes").textContent="The player could not start. Open the MP4 in a local player."})}
-V.onplay=()=>q("play").textContent="Pause";V.onpause=()=>q("play").textContent="Play";
-V.onended=()=>{if(looping){jump(start);toggle()}else update(last)};
-q("play").onclick=V.onclick=toggle;
+function toggle(){
+ if(!V.paused){V.pause();return}
+ if(cur===last)jump(looping?start:0);
+ const m=V;
+ m.play().catch(e=>{if(m===V&&e.name!=='AbortError')q("notes").textContent="The player could not start. Open the MP4 in a local player."});
+}
+// Load a second local take on demand. Only the visible player can run.
+let alternate=null, pending=null;
+function wire(m){
+ m.onplay=()=>{if(m===V)q("play").textContent="Pause";else m.pause()};
+ m.onpause=()=>{if(m===V)q("play").textContent="Play"};
+ m.onended=()=>{if(m===V){if(looping){jump(start);toggle()}else update(last)}};
+ m.onclick=toggle;
+}
+wire(original);
+q("play").onclick=toggle;
+const notice=q('compareNote');
+function cleanTake(m){
+ if(!m)return;
+ m.onloadeddata=m.onerror=m.onplay=m.onpause=m.onended=m.onclick=null;
+ m.pause();
+ const url=m.src;
+ m.removeAttribute('src');m.load();m.remove();
+ URL.revokeObjectURL(url);
+}
+function indicate(){
+ const b=V!==original;
+ pressed('cutA',!b);pressed('cutB',b);
+ q('otherName').textContent=alternate?.title||'';
+ q('otherName').title=alternate?.title||'';
+ q('compare').textContent=alternate?'Replace B':'Compare cut';
+ q('ab').hidden=!alternate;
+ q('audio').hidden=!r.audio&&!b;
+ q('audio').textContent=V.muted?'Unmute':'Mute';
+ q('proof').textContent=alternate?'Frames A':'Frames';
+ if(alternate)notice.textContent=(b?'Viewing B. ':'Viewing A. ')+'Graph, frames and measurements refer to A.';
+ else notice.textContent='';
+}
+function selectTake(next){
+ if(!next||next===V)return;
+ const resume=!V.paused, silent=V.muted||(!r.audio&&V===original), previous=cur;
+ V.pause();V.hidden=true;
+ V=next;V.hidden=false;V.muted=silent;V.playbackRate=Number(q("speed").value);
+ // A paused comparison keeps its position. A moving loop restarts at its in point.
+ jump(resume&&looping?start:previous);
+ indicate();
+ if(resume)toggle();
+}
+function discard(){
+ selectTake(original);
+ cleanTake(alternate);cleanTake(pending);
+ alternate=null;pending=null;
+ indicate();q('compare').focus();
+}
+function loadTake(file){
+ if(!file)return;
+ cleanTake(pending);
+ const m=document.createElement('video');
+ pending=m;m.hidden=true;m.playsInline=true;m.preload='auto';
+ m.disablePictureInPicture=true;m.title=file.name;
+ original.after(m);
+ notice.textContent='Checking the local cut…';
+ function fail(reason){
+   if(m!==pending&&m!==alternate)return;
+   if(m===alternate)discard();
+   else{pending=null;cleanTake(m)}
+   notice.textContent=reason;
+ }
+ m.onerror=()=>fail('Unable to decode that cut. Try a local H.264 MP4.');
+ m.onloadeddata=()=>{
+   if(pending!==m)return;
+   if(!m.videoWidth)return fail('Choose a file with a picture.');
+   if(!Number.isFinite(m.duration)||Math.abs(m.duration-(last+1)/fps)>Math.max(.035,1/fps)){
+     return fail('Use a cut with the same duration as A ('+r.seconds.toFixed(3)+' s).');
+   }
+   m.onloadeddata=null;pending=null;
+   const old=alternate;
+   wire(m);alternate=m;selectTake(m);cleanTake(old);
+ };
+ m.src=URL.createObjectURL(file);
+}
+q('compare').onclick=()=>q('take').click();
+q('take').onchange=e=>{const f=e.target.files[0];e.target.value='';loadTake(f)};
+q('cutA').onclick=()=>selectTake(original);
+q('cutB').onclick=()=>selectTake(alternate);
+q('dropB').onclick=discard;
 q("next").onclick=()=>jump(cur+1);q("back").onclick=()=>jump(cur-1);
 q("loop").onclick=()=>{looping=!looping;pressed("loop",looping);markLoop();paint()};
 q("fit").onclick=()=>{zoom=!zoom;pressed("fit",zoom);range();update(cur)};
@@ -256,6 +353,8 @@ window.addEventListener("keydown",e=>{
  if(gallery.open||e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
  if(e.code==="ArrowLeft"||e.code==="ArrowRight"){e.preventDefault();jump(cur+(e.code==="ArrowLeft"?-1:1)*(e.shiftKey?10:1))}
+ if(alternate&&e.code==="KeyA")selectTake(original);
+ if(alternate&&e.code==="KeyB")selectTake(alternate);
  if(e.code==="KeyL")q("loop").click();
 });
 window.addEventListener("resize",paint);show("events");update(0);tick();

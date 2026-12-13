@@ -5,14 +5,53 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 
-def shortlist(candidates, limit):
+def page_id(addr):
+    """Compare public source pages. Keep identifying query fields such as the ISRC."""
+    parsed = urlsplit(addr)
+    if not parsed.hostname or parsed.scheme not in ("http", "https"):
+        return None
+    host = parsed.hostname.lower().removeprefix("www.")
+    path = parsed.path.rstrip("/")
+    if host == "freemusicarchive.org" and path.startswith("/index.php/"):
+        path = path[10:]
+    params = tuple(sorted(
+        (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+        if not k.lower().startswith("utm_")
+    ))
+    return host, path, params
+
+
+def credited_pages(paths):
+    """Read page links in explicit local UTF-8 credit sheets without following them."""
+    pages = set()
+    for path in paths:
+        if not path.is_file():
+            raise ValueError(f"Pass a local credit sheet to --used ({path.name}).")
+        found = set()
+        with path.open(encoding="utf-8-sig") as notes:
+            for line in notes:
+                for value in re.findall(r"""https?://[^\s<>"'`]+""", line.replace("&amp;", "&")):
+                    try:
+                        page = page_id(value.rstrip(".,;:)]}”’"))
+                    except ValueError:
+                        continue
+                    if page:
+                        found.add(page)
+        if not found:
+            raise ValueError(f"No source URLs in {path.name}. Use --avoid for titles and artists.")
+        pages.update(found)
+    return pages
+
+
+def shortlist(candidates, limit, prefer=()):
     """Keep the first editorial match, then favor new artists and different instrumentation."""
     if limit is None:
         return candidates
@@ -28,7 +67,8 @@ def shortlist(candidates, limit):
             for prior in chosen:
                 used = set(prior[1]["tags"].lower().split())
                 score += (prior[3] == c[3]) + len(tags & used) / max(1, len(tags | used))
-            return score
+            fit = len(tags.intersection(prefer)) / max(1, len(prefer))
+            return score / max(1, len(chosen)) - fit
 
         pick = min(pool, key=distance)
         chosen.append(pick)
@@ -42,12 +82,18 @@ def suggest(args):
     data = json.loads(catalog.read_text(encoding="utf-8-sig"))
     results = []
     avoid = {word.strip().casefold() for word in args.avoid}
+    used = credited_pages(args.used)
+    prefer = set(args.prefer.casefold().split())
+    excluded = 0
     for title, item in data[args.group].items():
         if args.key and args.key.casefold() != title.casefold():
             continue
         rights = data["rights"][item["rights"]]
         artist = item.get("artist") or rights["artist"]
         if title.casefold() in avoid or artist.casefold() in avoid:
+            continue
+        if used and any(page_id(item[k]) in used for k in ("source", "alternate") if k in item):
+            excluded += 1
             continue
         details = [title, artist, rights["license"], item["tags"]]
         if "bpm" in item:
@@ -58,10 +104,14 @@ def suggest(args):
         if not all(word in haystack for word in args.match.casefold().split()):
             continue
         results.append((title, item, rights, artist, details))
-    picks = shortlist(results, args.shortlist)
+    if prefer:
+        results.sort(key=lambda c: -len(prefer.intersection(c[1]["tags"].casefold().split())))
+    picks = shortlist(results, args.shortlist, prefer)
     if not picks:
         raise ValueError(f"No {args.group} suggestion. Try fewer search words or exclusions.")
     print(data["description"])
+    if used:
+        print(f"Skipped {excluded} previously credited {args.group} source(s) by page link.")
     for title, item, rights, artist, details in picks:
         print()
         print(" | ".join(details))
@@ -217,6 +267,14 @@ def main():
         "--avoid", action="append", default=[], help="Skip a title or artist. Repeat for more."
     )
     parser.add_argument("--shortlist", type=int, help="Suggest up to N contrasting recordings")
+    parser.add_argument(
+        "--used", type=Path, action="append", default=[],
+        help="Exclude source pages in a local UTF-8 credit sheet. Repeat for more films.",
+    )
+    parser.add_argument(
+        "--prefer", default="",
+        help="Rank by matching musical or material tags before shortlisting. Separate tags with spaces.",
+    )
     parser.add_argument("--bpm", type=float)
     parser.add_argument("--zero", type=float, help="Confirmed beat in source seconds")
     parser.add_argument("--hit", type=float, help="Effect attack in source milliseconds")
@@ -235,8 +293,8 @@ def main():
         parser.error("Use a nonnegative destination frame.")
     if args.action == "suggest":
         return suggest(args)
-    if args.avoid or args.shortlist is not None:
-        parser.error("--avoid and --shortlist apply to suggest only.")
+    if args.avoid or args.shortlist is not None or args.prefer or args.used:
+        parser.error("--avoid, --used, --prefer and --shortlist apply to suggest only.")
     location = args.library.resolve()
     book = read(location)
     if args.action == "add":

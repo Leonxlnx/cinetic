@@ -111,6 +111,63 @@ def web_checks(video, audio, fps, offset):
     return errors
 
 
+def color_headers(src, video):
+    """Compare the first coded H.264 picture to the container. Return partial evidence
+    if this FFmpeg lacks trace_headers or does not print individual tags.
+    """
+    if video.get("codec_name") != "h264":
+        return {"coverage": "H.264 only"}, []
+    fields = ("colour_primaries", "transfer_characteristics", "matrix_coefficients", "video_full_range_flag")
+    coded, container = {}, {}
+    command = [
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "trace", "-threads", "1",
+        "-i", str(Path(src).resolve()), "-map", "0:v:0", "-frames:v", "1",
+        "-an", "-c:v", "copy", "-bsf:v", "trace_headers", "-f", "null", "-",
+    ]
+    # Read as a stream. Never store filenames or the rest of the media trace.
+    with subprocess.Popen(
+        command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8", errors="replace"
+    ) as proc:
+        for line in proc.stderr:
+            if "trace_headers @" in line:
+                hit = re.match(r"^\[trace_headers @ [^]]+\]\s+\d+\s+(\w+)\s+[01]+\s+=\s+(\d+)\s*$", line)
+                if hit and hit[1] in fields:
+                    coded.setdefault(hit[1], int(hit[2]))
+            elif line.startswith("[mov,"):
+                hit = re.search(r"\] (nclx|nclc): pri (\d+) trc (\d+) matrix (\d+)(?: full (\d+))?", line)
+                if hit:
+                    for key, raw in zip(fields, hit.groups()[1:]):
+                        if raw is not None:
+                            container.setdefault(key, int(raw))
+        status = proc.wait()
+    checks = {"container": container, "first_avc": coded}
+    required = dict(zip(fields, (1, 1, 1, 0)))
+    problems = []
+    for side, tags in checks.items():
+        wrong = [f"{k}={v}" for k, v in tags.items() if v != required[k]]
+        if wrong:
+            problems.append(f"Check {side} for limited Rec.709. Found {', '.join(wrong)}.")
+    if status or set(coded) != set(fields) or set(container) != set(fields):
+        checks["coverage"] = "Partial. Inspect any missing tags independently."
+    return checks, problems
+
+
+def color_only(src):
+    """Run a fast test on a short picture export before committing to a render."""
+    data = run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_streams", "-of", "json", str(src.resolve())])
+    tracks = json.loads(data.stdout)["streams"]
+    if len(tracks) != 1 or tracks[0].get("codec_name") != "h264":
+        raise ValueError("Check a single H.264 video track.")
+    checks, problems = color_headers(src, tracks[0])
+    expected = dict(color_primaries="bt709", color_transfer="bt709", color_space="bt709", color_range="tv")
+    checks["stream"] = {k: tracks[0].get(k) for k in expected}
+    if checks["stream"] != expected:
+        problems.append("The reported stream color tags do not specify limited Rec.709.")
+    print(json.dumps({**checks, "errors": problems}, indent=2))
+    return int(bool(problems))
+
+
 def local_flash(a, b, c):
     # A small one-frame rectangle can be invisible in the whole-frame mean.
     # Require a 4x4 patch in which both neighbors agree and the middle stands out.
@@ -689,6 +746,9 @@ def inspect(src, out, args):
         },
         "errors": issues,
     }
+    if args.web and len(vids) == 1:
+        report["headers"], conflicts = color_headers(src, video)
+        issues.extend(conflicts)
     if audio:
         au = audio[0]
         msg = run(
@@ -794,6 +854,10 @@ if __name__ == "__main__":
     p.add_argument(
         "--out", type=Path, help="Dedicated proof folder. Existing sheets here will be refreshed."
     )
+    p.add_argument(
+        "--color-only", action="store_true",
+        help="Only probe Rec.709 tags on a short H.264 proof, without writing files.",
+    )
     p.add_argument("--fps", type=float)
     p.add_argument("--seconds", type=float)
     p.add_argument("--minimum", type=float, help="Minimum length in seconds.")
@@ -855,6 +919,10 @@ if __name__ == "__main__":
     ):
         p.error("Positive duration and frame rate required.")
     try:
+        if args.color_only:
+            if len(sys.argv) != 3:
+                p.error("Use --color-only by itself with the movie path.")
+            sys.exit(color_only(args.movie))
         sys.exit(inspect(args.movie, args.out or args.movie.with_suffix(".review"), args))
     except (ValueError, OSError) as e:
         sys.exit(str(e))

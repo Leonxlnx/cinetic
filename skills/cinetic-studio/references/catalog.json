@@ -71,6 +71,53 @@
       "license": "CC BY 3.0",
       "link": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "{title} by LiQWYD | https://www.liqwydmusic.com\nRoyalty Free Music by https://www.free-stock-music.com\nCreative Commons / Attribution 3.0 Unported License (CC BY 3.0)"
+    },
+    "jmhbm": {
+      "artist": "JMHBM",
+      "terms": "https://freemusicarchive.org/music/beat-mekanik/single/horizons-1/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by JMHBM, Johnathon M. Horner (Beat Mekanik). CC BY 4.0."
+    },
+    "soularflair": {
+      "artist": "Soularflair",
+      "terms": "https://freemusicarchive.org/music/Soularflair/cc-by-free-to-use-for-anything-1/clockwork-electronica-chilled-would-suit-montage-scene/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Music by Soularflair ({title})"
+    },
+    "holizna": {
+      "artist": "HoliznaCC0",
+      "terms": "https://freemusicarchive.org/music/holiznacc0/bassic/make-funk/",
+      "license": "CC0 1.0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "{title} by HoliznaCC0. CC0 1.0."
+    },
+    "grumplefunk": {
+      "artist": "Grumplefunk",
+      "terms": "https://freemusicarchive.org/music/grumplefunk/single/baryon/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by Grumplefunk. CC BY 4.0."
+    },
+    "auroson": {
+      "artist": "AurosonMusic",
+      "terms": "https://freemusicarchive.org/music/aurosonmusic/single/future-bass-stellar-echo/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "{title} by AurosonMusic. CC BY 4.0."
+    },
+    "nakarada": {
+      "artist": "Alexander Nakarada",
+      "terms": "https://creatorchords.com/music/trailer/",
+      "license": "CC BY 4.0",
+      "link": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Music: {title} by Alexander Nakarada (https://creatorchords.com) Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)"
+    },
+    "openfx": {
+      "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0 1.0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
   },
   "music": {
@@ -334,6 +381,62 @@
       "tags": "bright keys vocal chop melodic upbeat electronic",
       "idea": "A brief stop makes space for a single quiet contact before the returning beat. Let the earlier vocal detail float.",
       "bpm": 110
+    },
+    "Horizons": {
+      "rights": "jmhbm",
+      "source": "https://freemusicarchive.org/music/beat-mekanik/single/horizons-1/",
+      "tags": "guitar bright melodic beats gentle tactile instrumental",
+      "idea": "Let the picked phrase trace one path. End the movement on the last articulated note and keep a little string decay over the next angle."
+    },
+    "Clockwork": {
+      "rights": "soularflair",
+      "source": "https://freemusicarchive.org/music/Soularflair/cc-by-free-to-use-for-anything-1/clockwork-electronica-chilled-would-suit-montage-scene/",
+      "tags": "electronica chilled precise motion pulse mechanical plucked",
+      "idea": "Lay out the small actions against the repeated plucks. Try leaving one note unillustrated before the subject changes scale."
+    },
+    "The Shadow Weeps": {
+      "rights": "soularflair",
+      "source": "https://freemusicarchive.org/music/Soularflair/cc-by-free-to-use-for-anything-1/the-shadow-weeps-glitch-minimal-deep/",
+      "tags": "electronic deep minimal glitch detail",
+      "idea": "Use the gaps between low tones for the sound of one material. Keep the low end free of extra impacts when it returns.",
+      "terms": "https://freemusicarchive.org/music/Soularflair/cc-by-free-to-use-for-anything-1/the-shadow-weeps-glitch-minimal-deep/"
+    },
+    "This Time is Precious": {
+      "rights": "nihilore",
+      "source": "https://www.nihilore.com/edm",
+      "tags": "electronic edm expressive rhythm melodic bright",
+      "idea": "Test a short pitched object against the harmony. Save its first recognizably musical repeat for a visible change in the composition."
+    },
+    "Make Funk": {
+      "rights": "holizna",
+      "source": "https://freemusicarchive.org/music/holiznacc0/bassic/make-funk/",
+      "tags": "funk playful bass groove elastic upbeat instrumental",
+      "idea": "Give the bass a character to move and the offbeats a different job. Land a second part of the body one subdivision later."
+    },
+    "Last Energy For The Day": {
+      "rights": "loyalty",
+      "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_08_Last_Energy_For_The_Day/",
+      "tags": "funk disco guitar bounce jaunty instrumental",
+      "idea": "Try a dry, close sound against the guitar and a broader texture on the fill. Let the moving shape travel through the drum roll.",
+      "terms": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_08_Last_Energy_For_The_Day/"
+    },
+    "Baryon": {
+      "rights": "grumplefunk",
+      "source": "https://freemusicarchive.org/music/grumplefunk/single/baryon/",
+      "tags": "techno instrumental precise mechanical electronic pulse",
+      "idea": "Connect one mechanical event to the pulse. Divide its return into smaller steps, then let a continuous movement take over."
+    },
+    "Future Bass - Stellar Echo": {
+      "rights": "auroson",
+      "source": "https://freemusicarchive.org/music/aurosonmusic/single/future-bass-stellar-echo/",
+      "tags": "melodic future bass drop atmospheric electronic synth",
+      "idea": "Let the melodic pickup start inside the old frame. A small change of surface can open out into a whole new space on the drop."
+    },
+    "Trailer": {
+      "rights": "nakarada",
+      "source": "https://creatorchords.com/music/trailer/",
+      "tags": "orchestra orchestral cinematic dramatic strings brass percussion",
+      "idea": "Try a sudden rest between two orchestral phrases. Let a dry contact in the gap start an object that takes a full bar to assemble."
     }
   },
   "fx": {
@@ -554,6 +657,74 @@
       "artist": "Joseph Sardin",
       "tags": "wheel ratchet gear tension",
       "idea": "Build tension one tooth at a time. Cut to silence on release."
+    },
+    "Train brakes and motor": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/metro-stopping-and-leaving-s3043.html",
+      "artist": "Joseph Sardin",
+      "tags": "transit mechanical motor stop acceleration",
+      "idea": "Try a slowing pass in reverse for a machine starting up. Keep the final hiss on the visible stop."
+    },
+    "Crossing bell": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/bell-of-a-level-crossing-s0899.html",
+      "artist": "Joseph Sardin",
+      "tags": "train bell metal crossing warning",
+      "idea": "Select one clear hit. Let a signal change on its first attack and pass into the next space during the ring."
+    },
+    "Harbor gulls": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+      "artist": "Joseph Sardin",
+      "tags": "gulls sea atmosphere exterior birds harbor",
+      "idea": "Begin the distant calls a moment before the view opens to establish the outdoor space by ear."
+    },
+    "Train doors": {
+      "rights": "bsb",
+      "source": "https://bigsoundbank.com/train-door-beeps-s3343.html",
+      "artist": "Joseph Sardin and Axeline T.",
+      "tags": "transit train beep signal door",
+      "idea": "Let the warning end before the doors meet. A quieter mechanical tick can mark the actual stop."
+    },
+    "Bicycle bell": {
+      "rights": "openfx",
+      "source": "https://freesound.org/people/ChemiCatz/sounds/267900/",
+      "artist": "ChemiCatz",
+      "tags": "bicycle bell metal ring pitched",
+      "idea": "The two strikes have different attacks. Cut them separately and compare how the second sounds when tuned to the score.",
+      "terms": "https://freesound.org/people/ChemiCatz/sounds/267900/"
+    },
+    "Wing beats": {
+      "rights": "openfx",
+      "source": "https://opengameart.org/content/large-wings-flap",
+      "artist": "AntumDeluge and dave.des",
+      "tags": "air bird flap fabric gesture",
+      "idea": "Listen for the pressure of each wingbeat. Let it peak during the fastest part of the downstroke.",
+      "terms": "https://opengameart.org/content/large-wings-flap"
+    },
+    "Pencil and eraser": {
+      "rights": "openfx",
+      "source": "https://opengameart.org/content/pencil-sounds",
+      "artist": "AntumDeluge, NachtmahrTV and damsur",
+      "tags": "pencil eraser graphite paper writing",
+      "idea": "Match the movement of a long stroke to its scrape. Use a softer erasing sound when the tip lifts.",
+      "terms": "https://opengameart.org/content/pencil-sounds"
+    },
+    "Fabric rustle": {
+      "rights": "openfx",
+      "source": "https://opengameart.org/content/fabric-rustling",
+      "artist": "Iochi Glaucus",
+      "tags": "cloth sleeve fabric rustle soft",
+      "idea": "Cut a dry fold from the recording. Use it under the slow follow-through after the main shape has already stopped.",
+      "terms": "https://opengameart.org/content/fabric-rustling"
+    },
+    "Drop in water": {
+      "rights": "openfx",
+      "source": "https://opengameart.org/content/object-dropping-into-water-0",
+      "artist": "angeloyazar",
+      "tags": "liquid small water drop splash",
+      "idea": "Place the compact attack at the first contact and let only the lower splash trail under the wider ring.",
+      "terms": "https://opengameart.org/content/object-dropping-into-water-0"
     }
   }
 }

@@ -383,3 +383,107 @@ def ridge(field, progress, *, softness=1.0, band=0.0):
         return fill, np.zeros_like(fill)
     v = np.clip((level - band - a) / softness + 0.5, 0, 1)
     return fill, np.maximum(0, fill - v * v * (3 - 2 * v))
+
+
+@dataclass(frozen=True)
+class Imprint:
+    """First contact on a surface. Unvisited samples have infinite arrival time."""
+
+    first: np.ndarray
+    samples: int
+
+    def at(self, t, *, develop=0.0, wet=0.0):
+        """Return lasting coverage and a temporary wet layer at absolute time t.
+
+        develop is the interval from contact to full coverage. wet is the time
+        until the highlight dries after full coverage. A return pass does not
+        re-wet a dry mark. Use separate imprints for separate coats.
+        """
+        _finite(t, develop, wet)
+        if min(develop, wet) < 0:
+            raise ValueError("Use nonnegative development and drying times.")
+        s = self.samples
+        h, w = self.first.shape
+        fill = np.empty((h // s, w // s), np.float32)
+        shine = np.zeros_like(fill)
+
+        def smooth(x):
+            u = np.clip(x, 0, 1)
+            return u * u * (3 - 2 * u)
+
+        def store(dst, i, v):
+            if s > 1:
+                v = v.reshape(len(v) // s, s, w // s, s).mean(axis=(1, 3))
+            dst[i:i + len(v)] = v
+
+        for i in range(0, len(fill), 64):
+            first = self.first[i * s:(i + 64) * s]
+            age = t - first
+            ink = smooth(age / develop) if develop else (age >= 0)
+            store(fill, i, ink)
+            if wet:
+                store(shine, i, ink * (1 - smooth((age - develop) / wet)))
+        return fill, shine
+
+
+def imprint(strokes, frame, *, origin=(0, 0), samples=1):
+    """Bake continuous first contact of moving round tips on a fixed 2D surface.
+
+    Pass one list of (time, x, y, radius) rows per uninterrupted stroke. Between
+    rows the tip moves linearly in position and radius. A one-row stroke stamps
+    once. The result is independent of playback order and output frame rate.
+    For a moving surface, send points in its local coordinates before projection.
+    frame=(width,height) can be a tight crop whose top-left corner is origin.
+    samples subdivisions per pixel axis trade memory for smoother silhouettes.
+    """
+    w, h = map(operator.index, frame)
+    s = operator.index(samples)
+    ox, oy = origin
+    _finite(ox, oy)
+    if min(w, h, s) < 1:
+        raise ValueError("Use positive integer dimensions and sampling.")
+    first = np.full((h * s, w * s), np.inf)
+    seen = False
+    for line in strokes:
+        line = np.asarray(line, dtype=float)
+        if (line.ndim != 2 or line.shape[1] != 4 or not len(line)
+                or not np.isfinite(line).all() or (line[:, 3] < 0).any()
+                or (np.diff(line[:, 0]) <= 0).any()):
+            raise ValueError("Supply finite tips with increasing time and nonnegative radius.")
+        seen = True
+        for p, q in zip(line, line[1:] if len(line) > 1 else line):
+            t, x, y, r = p
+            dt, vx, vy, dr = q - p
+            # The extrema of a linearly changing disc occur at its two endpoints.
+            left = max(0, math.floor((min(x - r, q[1] - q[3]) - ox) * s))
+            top = max(0, math.floor((min(y - r, q[2] - q[3]) - oy) * s))
+            right = min(w * s, math.ceil((max(x + r, q[1] + q[3]) - ox) * s))
+            bottom = min(h * s, math.ceil((max(y + r, q[2] + q[3]) - oy) * s))
+            if right <= left or bottom <= top:
+                continue
+            # Earliest root of A*u² - 2*B*u + C = 0 on the unit interval.
+            # C <= 0 was inside at the start. Use the conjugate form for
+            # cancellation near the tip, including the linear limit A == 0.
+            a = vx * vx + vy * vy - dr * dr
+            dx = (np.arange(left, right) + 0.5) / s + ox - x
+            for i in range(top, bottom, 64):
+                j = min(bottom, i + 64)
+                dy = ((np.arange(i, j) + 0.5) / s + oy - y)[:, None]
+                b = dx * vx + dy * vy + r * dr
+                c = dx * dx + dy * dy - r * r
+                disc = b * b - a * c
+                root = np.sqrt(np.maximum(0, disc))
+                part = np.full_like(root, np.inf)
+                denom = b + root
+                np.divide(c, denom, out=part, where=(disc >= 0) & (denom > 0))
+                if a < 0:
+                    np.divide(b - root, a, out=part, where=b < 0)
+                part[c <= 0] = 0
+                target = first[i:j, left:right]
+                mask = (part >= 0) & (part <= 1 + 1e-12)
+                arrival = t + dt * np.minimum(1, part)
+                np.minimum(target, arrival, out=target, where=mask)
+    if not seen:
+        raise ValueError("Supply at least one tip path.")
+    first.setflags(write=False)
+    return Imprint(first, s)

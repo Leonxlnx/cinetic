@@ -98,6 +98,21 @@ def exercise(root, font):
     assert sum(" | " in row for row in options.splitlines()) == 3
     assert "Garage Baker" in cli("sound.py", "suggest", "music", "--match", "breakbeat")
     assert "kv-pool" not in cli("sound.py", "suggest", "music", "Arena")
+    music = json.loads((root / SKILL.name / "references" / "catalog.json").read_text(encoding="utf-8"))
+    pages = [row["source"] for row in music["music"].values()]
+    assert len(set(pages)) == len(pages) >= 51
+    assert len(music["fx"]) >= 40
+    used = root / "earlier credits.md"
+    used.write_text("[Previous](" + music["music"]["Clockwork"]["source"] + ")\n", encoding="utf-8")
+    picks = ["sound.py", "suggest", "music", "--prefer", "chilled mechanical plucked", "--shortlist", "1"]
+    assert "Clockwork | Soularflair" in cli(*picks)
+    assert "Clockwork | Soularflair" not in cli(*picks, "--used", used)
+    assert "Bicycle bell | ChemiCatz" in cli("sound.py", "suggest", "fx", "--match", "bicycle bell")
+    ink = motion.imprint([[(10, .5, 3.5, 1), (20, 100.5, 3.5, 1)]], (102, 8))
+    assert np.isclose(ink.first[3, 50], 14.9)
+    assert ink.at(14.85)[0][3, 50] == 0 and ink.at(14.95)[0][3, 50] == 1
+    assert not ink.at(30, wet=1)[1].any()
+
     assert not lt.font_report(font).blocked
     assert lt._classify("Source Serif", b"")[0] == "serif"
     assert lt._classify("Sans Serif", b"")[0] == "sans"
@@ -270,6 +285,26 @@ def exercise(root, font):
     )
     report = json.loads((root / "test.review" / "report.json").read_text(encoding="utf-8"))
     assert report["frames"] == 120 and not report["errors"]
+    # A correct VUI can mask a conflicting MP4 nclx in ffprobe's merged stream.
+    tags = json.loads(cli("review.py", movie, "--color-only"))
+    assert not tags["errors"] and tags["stream"]["color_space"] == "bt709"
+    for side in ("container", "first_avc"):
+        assert report["headers"][side] == tags[side]
+    if tags["container"].get("colour_primaries") == 1:
+        mark = b"colrnclx\x00\x01\x00\x01\x00\x01"
+        data = movie.read_bytes()
+        assert data.count(mark) == 1
+        conflict = root / "mismatched container.mp4"
+        conflict.write_bytes(data.replace(mark, b"colrnclx\x00\x02\x00\x02\x00\x01"))
+        try:
+            cli("review.py", conflict, "--color-only")
+        except subprocess.CalledProcessError as e:
+            result = json.loads(e.output)
+            assert result["container"]["transfer_characteristics"] == 2
+            assert any("container" in msg for msg in result["errors"])
+        else:
+            raise AssertionError("A contradictory color box escaped the web proof.")
+        assert not conflict.with_suffix(".review").exists()
     assert report["edit"]["features"] == ["Align"]
     assert report["edit"]["product_frames"] == 94
     assert report["edit"]["away_intervals"] == [[94, 120]]

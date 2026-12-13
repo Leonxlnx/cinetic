@@ -4,13 +4,15 @@ Run these in the film project. Substitute the absolute path to this skill’s `s
 
 ## Find a score and the right take
 
-Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [42 compositions, three sound packs and 28 field recordings](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [51 compositions by 14 artists and 40 sound sources](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
 
 To compare two to eight local recordings, call `st.audition([("audio/a.wav", 9.5), ("audio/b.wav", 24.0)], "work/compare.wav", seconds=8)` after importing `stage as st` below. Each pair is a source and start time in seconds. Choose starts so that the main accent falls on the same frame of the proof. The private 48 kHz stereo WAV contains equal-length excerpts separated by half a second. Each excerpt gets a constant gain, short edge fades and the same loudness target. The target drops for all excerpts when one needs extra peak headroom. The returned list includes `at_s` for the start of each excerpt, measured levels and gains. Check playback yourself. Remove the comparison from any shared package.
 
-Use `--avoid` once for each reserved title or artist, spelling the full name. Use `--shortlist` for a small contrasting selection. The first matching entry leads. The following entries favor different artists and fewer repeated tags. Audition each against the actual motion before choosing.
+Use `--match` to require all search terms. Use `--prefer` for a space-separated set of desired tags. A candidate that fits more of those tags rises in the list. With `--shortlist` the best match leads, then tag fit, different artists and different instrumentation all matter. Audition the actual recordings against the same few seconds of motion at equal perceived level.
 
-The [Loyalty Freak Music](https://loyaltyfreakmusic.com/) entries link to albums. Find the named track and confirm the license supplied with that release. For [BigSoundBank](https://bigsoundbank.com/licenses.html) use the recording page’s author credit. A collection can include work by several recordists.
+For a series, use `--used` once per local UTF-8 credit sheet or sound library. It skips source pages linked in that file and never follows a link. This helps a second agent avoid reusing a recording that appeared under a different cue name. A shared album or genre page can exclude several tracks. A mirrored page, a different URL or a credit without a source link can miss one. Use `--avoid` once per additional title or artist, spelling the full name. Verify the final selections and their credits side by side.
+
+Some [Loyalty Freak Music](https://loyaltyfreakmusic.com/) entries link to albums. Find the named track and confirm the license supplied with that release. For [BigSoundBank](https://bigsoundbank.com/licenses.html) use the recording page’s author credit. A collection can include work by several recordists.
 
 The examples use local filenames. Replace them, the credits and the measured times with your recordings. For a CC BY track include the track title, artist, original link and license link and describe the edit.
 
@@ -18,6 +20,8 @@ The examples use local filenames. Replace them, the credits and the measured tim
 python <S>/sound.py suggest music --match "synth pulse"
 python <S>/sound.py suggest music --avoid "Origami" --avoid "Cold Funk" --shortlist 4
 python <S>/sound.py suggest music --match "breakbeat" --shortlist 2
+python <S>/sound.py suggest music --prefer "plucked mechanical" --used earlier/credits.md --shortlist 3
+python <S>/sound.py suggest fx --prefer "air bird fabric" --shortlist 3
 python <S>/sound.py suggest music --match "guitar brass"
 python <S>/sound.py suggest music "So Good"
 python <S>/sound.py suggest fx --match paper
@@ -229,6 +233,24 @@ Path("matches.json").write_text(json.dumps(found, indent=2), encoding="utf8")
 
 Pass `matches.json` to `review.py --cues` for the extra timing evidence. The test looks within 85 ms of contact. The delay of a strong match is positive when the take arrives late. Verify both streams start together. For a custom mix, `st.find_hit(program, take, target_s, hit_s)` accepts floating-point stereo samples at 48 kHz and times in seconds. Use the edited take after speed, reversal and filtering. A repeated loop, quiet tail, heavy processing or competing sound can produce weak, ambiguous or incorrect matches. Listen before shifting anything.
 
+## Check color on a short proof
+
+Use a few representative frames and the **same pipeline** as the final movie, including its muxer. Compare a dark neutral, a pale background and the brightest brand color to your source. On a limited Rec.709 H.264 export with one video track, run
+
+```text
+python <S>/review.py proof.mp4 --color-only
+```
+
+This reads the stream and tries to separate the MP4 color box from the first AVC header. It writes no files. The expected primaries, transfer and matrix codes are all 1, with a full-range flag of 0. In particular, two unspecified codes (2, 2, 1) can hide behind a correct merged stream report. Check any partial results yourself. FFmpeg builds without `trace_headers` or individual box traces may expose only the combined tags. The full `--web` review makes the same comparison on the final export.
+
+For full-range RGB pixels already prepared for Rec.709 display, the stage uses this FFmpeg output filter. It converts the pixels first, then marks the frames leaving the filter. Carry the same values through the encoder and inspect the muxed file.
+
+```text
+-vf "scale=in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709" -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv
+```
+
+Convert linear light, HDR, wide gamut or footage in another transfer function appropriately upstream. Tagging alone leaves the underlying values untouched. If a probe disagrees, check how the pixels were made before deciding whether a remux is sufficient.
+
 ## Review a delivered file
 
 **Optional edit map.** Write `edit.json` as an array of the changes a viewer should notice. Add `--edit edit.json` to the review command below. This lets the editor compare a plan directly with images sampled from the actual MP4. Here is a compact example for a short demonstration. Use the real frames of your cut.
@@ -253,10 +275,11 @@ python <S>/review.py launch.mp4 --fps 60 --size 1920x1080 --seconds 40 --max-pea
 ```
 
 - Open `proof/index.html` locally. Click a change or cue, step with arrows, zoom, loop or play at quarter speed. The player references the movie by path. Keep their relative locations intact. Browsers can seek imprecisely. Use the exact decoded strips for sign-off.
+- **Compare cut** opens a second local movie of the same running time. A is the reviewed export and B is the alternate. The alternate stays in this tab. Choose A or B with the buttons or the letter keys. On pause, compare at the same time. During playback with Loop on, switching replays the loop from its start. Each version plays its own audio. Use the same mix and level for a picture test. Compare with sound muted too. All graphs, timings, frame numbers, edit notes and decoded sheets refer to A. Match the cadence of the two exports to check individual poses. Remove B with × or close the tab.
 - `Frames` opens the overview or a sheet at the current position. Pick a sheet and click a tile to jump. With `--detail FRAME X Y`, the native sheet centers a fixed crop on pixel X,Y, clamped to the image boundary. Use `--width` for its width. The scanline PNG stacks the full original row Y over time, six display rows per frame. The first is the earliest. Request several points in one run to share a decoding pass.
 - `overview.png` samples the edit across its duration. Each `strip-*.png` shows neighboring frames in reading order. An amber border marks the requested frame. `--radius 12` gives up to 25 pictures per strip. `--at` accepts seconds. A high-resolution single frame can be extracted via FFmpeg with a `select` filter.
 - `report.json` lists the exact indices, detected anomalies and technical errors. `delta.csv` pairs visual change and luma with the mono audio peak per frame. For stereo this is the peak of (left + right) / 2 at the file’s sample rate. Opposite channels can cancel. The loudness and true peak readings use the original channels. `--cues` accepts a JSON array or CSV with columns `frame,action`. Contact offsets compare nearby **mix** peaks and whole-frame change. Neither identifies a particular sound. Check the isolated take. Optionally add `evidence,delay_ms,correlation` from source matching. Use `match` with both measurements or `weak` or `ambiguous` with unavailable measurements left blank.
-- `--web` optionally checks the specific delivery preset of progressive H.264, yuv420p, limited Rec.709, square pixels, constant cadence and 48 kHz stereo AAC with matching starts. Omit it for other specifications. For RGB delivery to this preset, use an explicit conversion and signal the resulting matrix, range, transfer and primaries. See the FFmpeg filter in `stage.render`. A tag does not perform color conversion.
+- `--web` optionally checks the specific delivery preset of progressive H.264, yuv420p, limited Rec.709, square pixels, constant cadence and 48 kHz stereo AAC with matching starts. Omit it for other specifications. For RGB delivery to this preset, use an explicit conversion and signal the resulting matrix, range, transfer and primaries. See [the short color check](tools.md#check-color-on-a-short-proof).
 - `--minimum 40` tests a lower bound. `--strict-cadence` rejects sustained repeat patterns during clear movement, including common 24, 25, 30 and 50 fps conversions to 60. Very slow movement, blends or a moving overlay can hide duplicates. Review intentional stop motion visually. `--silent` allows an intentional silent cut. `--auto` keeps your chosen strips and looks outside them for additional events. Inspect other listed events explicitly.
 - Review suggestions are distinct from technical failures. A low-motion wordmark is expected. An editor needs to decide whether a flash was an intentional cut, a moving object or a corrupt frame. Recheck the whole final mux after any repair.
 
@@ -385,6 +408,29 @@ offset = motion.center_mark([(12, 5, 96, 89), (112, 16, 375, 77)], frame=(1920,1
 ```
 
 Use floating-point masks in [0,1]. The field, softness and band width share units. For a hard cellular arrival, [stage.reveal_mask](../scripts/stage.py) applies an ordered reveal over the cells of an existing mask. Use the moving band only for a material consequence. A generic bright outline is rarely necessary. For the final signature, pass tight visible bounds to `center_mark`. Apply its returned translation to the group exactly once. Set the settled position at the last clear pose and keep it through the closing hold.
+
+### Let the tip leave the mark
+
+One frame of fast motion can move the tool dozens of pixels. Stamping once per frame leaves gaps. Animating a separate wipe can put the ink ahead of the tool. Use `motion.imprint` to solve when the moving tip first touches each sample. Feed the same path to the tool and the mask. For a flexing bristle, record its end after deformation. If the page moves, work in coordinates attached to the page and project the result with it.
+
+```python
+import motion
+
+# Absolute frame, x, y and contact radius, with one list per bristle or stroke.
+tips = [
+    [(56, 703, 488, 2), (60, 785, 453, 8), (67, 972, 486, 0)],
+    [(56, 701, 501, 1), (60, 782, 469, 3), (66, 944, 492, 0)],
+]
+paper = motion.imprint(tips, (300, 80), origin=(690, 435), samples=2)
+ink, glint = paper.at(60.25, develop=.4, wet=3)
+assert ink.shape == glint.shape == (80, 300)
+assert ink.any() and glint.any() and not ink[:, -70:].any()
+assert not paper.at(72, develop=.4, wet=3)[1].any()
+```
+
+Bake once. Sample `at` with the actual fractional exposure time. Coverage rises over `develop`. The second mask decays over `wet` after that. Both use the time units of the input. Mix the pigment with the first mask and let the second affect surface roughness or reflected light. The second mask already includes coverage.
+
+Positions and radius interpolate linearly. Sample curves more densely at bends. Split the list on every lift and make a separate imprint for a new coat. Every pass over an existing mark within one imprint keeps the earliest contact. Use a tight crop. At two samples per axis the cached times alone take about 63 MiB for a full 1080p surface.
 
 ## Measure a motion reference
 

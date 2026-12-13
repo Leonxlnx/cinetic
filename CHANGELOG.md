@@ -13,7 +13,11 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 - A dedicated launch guide brings kinetic type, material transformations and musical timing into the first storyboards. Real and fictional products take separate routes through the brief.
 - The new motion module fits images between shaped words, pairs contour landmarks, staggers arrivals and centers the visible bounds of a complete signature.
 - A local film study tool identifies broad changes of scale, short reversals and possible issues on a flat closing frame. Optical tracking is optional.
-- Launch review in the local player supports notes on the dominant movement, the connection between shots and the first readable frame.
+- Launch review in the local player supports notes on the dominant movement, the connection between shots and the first readable frame. Reading intervals can cross an action boundary. Compare two cuts locally at the same position or replay a chosen passage.
+- Follow a drawn path by distance and test clearance between moving labels, even on tilted surfaces.
+- Check the color tags in a short H.264 proof before rendering the full film. Web review reports differences between the MP4 container and the first coded picture.
+- `motion.imprint` follows moving tips between frames. Pressure, contact time and drying determine the two masks. A worked example covers two bristles moving over the same page.
+- Nine more tracks and nine more sound sources join the offline catalog. Music searches can rank soft preferences and exclude source pages linked in earlier credit sheets.
 
 ### Cinetic 3 · Studio preview 2
 
