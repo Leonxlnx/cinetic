@@ -90,7 +90,7 @@ footer{padding:18px 0 32px;color:var(--muted);font-size:13px;border-top:1px soli
 <button id="previous" title="Previous phrase" aria-label="Previous phrase"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4v16M19 5L8 12l11 7z"/></svg></button>
 <button id="next" title="Next phrase" aria-label="Next phrase"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 4v16M5 5l11 7L5 19z"/></svg></button>
 <button id="loop" title="Repeat the selected phrase" aria-label="Repeat the selected phrase" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11V8a2 2 0 0 1 2-2h15l-3-3m3 3-3 3M21 13v3a2 2 0 0 1-2 2H4l3 3m-3-3 3-3"/></svg></button>
-<output id="time"></output><span id="frame"></span>
+<a id="time" title="Pause and link to this frame"></a><span id="frame"></span>
 </div>
 <div class="score">
 <label class="file"><input id="attach" type="file" accept="audio/*,video/mp4,video/webm"><svg aria-hidden="true"><use href="#soundIcon"/></svg><span id="add">Add audio</span></label>
@@ -123,6 +123,16 @@ let filmIndex=-1,lines=[],active=-1,first=0,stop=N,playing=false,loop=false;
 let pos=0,signature='',stamp=0,job=0,revision=0,monitor=null,source=null,followUntil=0;
 const scores=new Map();
 const tag=i=>films[i].id||'film-'+(i+1);
+const point=(i,f)=>'#'+tag(i)+(f?'@'+f:'');
+function pinFrame(){
+ if(filmIndex<0)return;
+ const at=point(filmIndex,clamp(pos));
+ if(location.hash!==at)try{history.replaceState(null,'',at)}catch(e){location.hash=at}
+}
+$('time').onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();pause();pinFrame()
+};
 const bars=[];
 S.max=N-1;
 $('tech').textContent=(N/fps).toFixed(2)+' s   /   '+fps+' fps';
@@ -149,6 +159,11 @@ function refresh(force=false){
  for(const bar of bars)bar.style.left=pr;
  $('time').textContent=fmt(f)+' / '+fmt(N);
  $('frame').textContent='F '+String(f).padStart(4,'0');
+ if(filmIndex>=0){
+  $('time').href=point(filmIndex,f);
+  const route=films[filmIndex].watch;
+  if(route)$('watch').href=route+(f?'@'+f:'')
+ }
  const visible=lines.filter(x=>f>=x.first&&f<x.until);
  const key=visible.map(x=>x.frame).join('_');
  $('gap').hidden=visible.length>0||playing;
@@ -196,8 +211,8 @@ async function play(){
  if(version!==revision||!playing)return;
  resetClock();job=requestAnimationFrame(tick)
 }
-function jump(f,idx=-1){
- const resume=playing;pause();
+function jump(f,idx=-1,resume=playing){
+ pause();
  pos=clamp(f);active=idx;
  if(loop&&idx<0)loop=false;
  first=loop?lines[idx].first:0;stop=loop?lines[idx].until:N;
@@ -220,7 +235,8 @@ $('loop').onclick=()=>{
 };
 $('play').onclick=face.onclick=play;
 for(const kind of ['pointerdown','wheel','touchstart'])list.addEventListener(kind,()=>{followUntil=performance.now()+2400},{passive:true});
-S.addEventListener('input',()=>{pause();jump(Number(S.value))});
+// Capture the range value before pause redraws the transport.
+S.addEventListener('input',()=>jump(Number(S.value),-1,false));
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(document.activeElement.tagName))return;
  if(e.code==='Space'&&!['BUTTON','A'].includes(document.activeElement.tagName)){e.preventDefault();play()}
@@ -270,7 +286,7 @@ function choose(i,f=0,resume=false){
  $('previous').disabled=$('next').disabled=!lines.length;
  for(let j=0;j<films.length;j++)$('films').children[j].setAttribute('aria-current',String(i===j));
  setAudio();markPlay();refresh(true);
- if(location.hash!=='#'+tag(i))try{history.replaceState(null,'','#'+tag(i))}catch(e){}
+ pinFrame();
  if(resume)play()
 }
 for(let i=0;i<films.length;i++){
@@ -296,7 +312,12 @@ for(const match of data.shared){
 $('matches').hidden=!data.shared.length;
 $('drop').hidden=select.disabled=films.length<2;$('series').hidden=films.length<2;
 select.onchange=()=>choose(select.selectedIndex);
-function route(){const i=films.findIndex((f,j)=>tag(j)===location.hash.slice(1));choose(i<0?0:i)}
+function route(){
+ const [id,frame,...extra]=location.hash.slice(1).split('@');
+ const i=films.findIndex((f,j)=>tag(j)===id);
+ const valid=i>=0&&!extra.length&&/^\d+$/.test(frame||'')&&Number(frame)<N;
+ choose(i<0?0:i,valid?Number(frame):0)
+}
 window.addEventListener('hashchange',route);route();
 </script>
 </body></html>
