@@ -408,6 +408,23 @@ def exercise(root, font):
     assert report["edit"]["away_intervals"] == [[94, 120]]
     assert report["sheets"][1]["frames_in_reading_order"] == [7, 60, 80, 106]
     assert (root / "test.review" / "edit-01.png").exists()
+    assert not any("reading_rows" in s for s in report["sheets"])
+    # The first line holds beyond the end of the second. Its final
+    # pictures arrive last in decode order, in the first sheet row.
+    letters = json.loads(json.dumps(plan))
+    letters[0].update(readable=0, read_until=120, line="Hold")
+    letters[1].update(readable=59, read_until=60, line="Slide")
+    lines_path = root / "overlap.json"
+    lines_path.write_text(json.dumps(letters), encoding="utf-8")
+    mapped = review.edit_plan(lines_path, 120, 60, launch=True)
+    words_dir = root / "boundaries"
+    words_dir.mkdir()
+    sheets = review.picture_sheets(movie, words_dir, 120, 16 / 9, [], 160, 1, edit=mapped)
+    s = next(row for row in sheets if "reading_rows" in row)
+    assert s["reading_rows"] == [0, 1] and s["cols"] == 5
+    assert s["frames_in_reading_order"] == [0, 0, 59, 119, 119, 58, 59, 59, 59, 60]
+    tile = (words_dir / s["file"]).read_bytes()
+    assert tile.startswith(b"\x89PNG") and int.from_bytes(tile[20:24], "big") == 188
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
     report_path = root / "study.json"

@@ -147,7 +147,7 @@ function rehearse(){
 }
 solo.onclick=()=>{stage.hidden=!stage.hidden;pressed('solo',!stage.hidden);rehearse()};
 stage.onclick=()=>toggle();
-const scriptNote=scriptData?scriptData.clear_seconds.toFixed(2)+' s of marked copy. Words only shows the written lines in neutral type. Turn it off to check the actual design. The timing follows cut A.':'';
+const scriptNote=scriptData?scriptData.clear_seconds.toFixed(2)+' s of marked copy. Words only shows the written lines in neutral type. Frames checks each line against the picture in cut A.':'';
 q("reads").hidden=!reads.length;
 q("edit").hidden=!beats.length;
 const editNote=r.edit?.mode==='launch'?'Launch · Check continuity, camera direction, reading time and the settled mark. Loop replays the selected beat.':beats.length?('Editor labels · '+(r.edit.product_frames/fps).toFixed(2)+' s of product, action or result. Frames opens a decoded sample per beat. Loop replays the selected beat.'):'';
@@ -345,7 +345,9 @@ function displaySheet(){
  q('scan').hidden=!s.scan;
  q('strip').hidden=!s.scan;
  if(s.scan)q('scan').src=q('strip').href=s.scan;
- q('tip').textContent=fmt(ids[0])+' – '+fmt(ids.at(-1))+'    ·    Click a frame to inspect it.'+
+ q('tip').textContent=s.reading_rows?
+   'Cut A · One line per row. Before, first clear, middle, last clear, after. At the ends the nearest picture repeats. Click a frame to inspect it.':
+   fmt(ids[0])+' – '+fmt(ids.at(-1))+'    ·    Click a frame to inspect it.'+
    (s.scan?' The strip below samples row '+s.point[1]+' in the movie. Time runs downward. Open the PNG for native pixels.':'');
  hover.hidden=true;gallery.scrollTop=0;
 }
@@ -355,7 +357,8 @@ q('proof').onclick=()=>{
  const at=r.sheets.findIndex(s=>s.point&&s.frames_in_reading_order.includes(cur));
  const strip=r.sheets.findIndex(s=>s.center!=null&&s.frames_in_reading_order.includes(cur));
  const beat=tab==='edit'?r.sheets.findIndex(s=>s.title&&s.frames_in_reading_order.includes(beats[selected]?.sample)):-1;
- menu.selectedIndex=Math.max(0,beat>=0?beat:at>=0?at:strip);
+ const line=tab==='script'?r.sheets.findIndex(s=>s.reading_rows?.includes(selected)):-1;
+ menu.selectedIndex=Math.max(0,line>=0?line:beat>=0?beat:at>=0?at:strip);
  displaySheet();gallery.showModal();
 };
 function cell(e){
@@ -364,11 +367,20 @@ function cell(e){
  const j=Math.floor((e.clientX-box.left)*cols/box.width),k=Math.floor((e.clientY-box.top)*rows/box.height),i=k*cols+j;
  if(j<0||j>=cols||k<0||k>=rows||i>=ids.length){hover.hidden=true;return}
  Object.assign(hover.style,{left:100*j/cols+'%',top:100*k/rows+'%',width:100/cols+'%',height:100/rows+'%'});
- q('slot').textContent=fmt(ids[i]);hover.hidden=false;
+ q('slot').textContent=(s.reading_rows?'#'+(s.reading_rows[k]+1)+' · ':'')+fmt(ids[i]);hover.hidden=false;
  return ids[i];
 }
 tiles.onpointermove=cell;tiles.onpointerleave=()=>hover.hidden=true;
-tiles.onclick=e=>{const i=cell(e);if(Number.isInteger(i)){gallery.close();jump(i,true,true)}};
+tiles.onclick=e=>{
+ const i=cell(e);
+ if(!Number.isInteger(i))return;
+ gallery.close();
+ if(r.sheets[menu.selectedIndex].reading_rows){
+   if(!stage.hidden)solo.click();
+   if(V!==original)selectTake(original);
+ }
+ jump(i,true,true);
+};
 q('leave').onclick=()=>gallery.close();
 window.addEventListener("keydown",e=>{
  if(gallery.open||e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return;

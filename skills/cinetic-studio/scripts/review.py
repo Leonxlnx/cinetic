@@ -224,6 +224,7 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
     shots = sorted({round(i * (n - 1) / 35) for i in range(36)})
     layout = []
     boxes = {}
+    reading_rows = {}
     if native:
         full_w, full_h, points = native
         if full_w * full_h > 40_000_000:
@@ -249,6 +250,20 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             for start in range(0, len(samples), 24):
                 group = samples[start : start + 24]
                 layout.append((f"edit-{start // 24 + 1:02}.png", group, min(4, len(group)), None))
+            # A row spans the declared read, including the immediately adjacent
+            # pictures. Keep duplicate frame references at the film boundaries.
+            lines = edit.get("script", {}).get("lines", [])
+            for start in range(0, len(lines), 5):
+                group = []
+                indices = list(range(start, min(start + 5, len(lines))))
+                for index in indices:
+                    a, z = lines[index]["first"], lines[index]["until"]
+                    if not (0 <= a < z <= n):
+                        raise ValueError(f"Invalid reading interval {a}..{z}.")
+                    group.extend([max(0, a - 1), a, (a + z - 1) // 2, z - 1, min(n - 1, z)])
+                name = f"words-{start // 5 + 1:02}.png"
+                reading_rows[name] = indices
+                layout.append((name, group, 5, None))
         for i in targets:
             group = list(range(max(0, i - radius), min(n, i + radius + 1)))
             layout.append((f"strip-{i:05}.png", group, min(5, len(group)), i))
@@ -265,6 +280,10 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
         sheet = {"file": name, "cols": cols, "frames_in_reading_order": frames, "center": center}
         if name.startswith("edit-"):
             sheet["title"] = f"Edit · {name[5:-4]}"
+        if name in reading_rows:
+            indices = reading_rows[name]
+            sheet["reading_rows"] = indices
+            sheet["title"] = f"Words · {indices[0] + 1}–{indices[-1] + 1}"
         if native:
             left, top, x, y = boxes[name]
             sheet.update(
@@ -344,6 +363,9 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
         ]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
         book = {s["file"]: s for s in sheets}
+        # A long phrase can outlast the next phrase. The last slot in
+        # reading order may be decoded before the rest of the sheet.
+        remaining = {name: len(s["frames_in_reading_order"]) for name, s in book.items()}
         active = {}
         try:
             for i in sorted(needed):
@@ -381,7 +403,8 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
                         k = top + (y + 2) * stride + 6
                         addr = ((y + b) * input_w + a) * 3
                         dest[k : k + 3 * width] = pic[addr : addr + 3 * width]
-                    if slot == len(sheet["frames_in_reading_order"]) - 1:
+                    remaining[name] -= 1
+                    if remaining[name] == 0:
                         write_png(name, w, height, active.pop(name))
                         if native:
                             write_png(
@@ -390,7 +413,7 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
                                 (slot + 1) * sheet["scan_rows_per_frame"],
                                 scans.pop(name),
                             )
-            if proc.wait() != 0:
+            if proc.wait() != 0 or any(remaining.values()):
                 raise ValueError("Proof decode failed.")
         finally:
             proc.stdout.close()

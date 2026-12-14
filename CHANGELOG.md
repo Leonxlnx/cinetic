@@ -14,6 +14,7 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 - `kinetic.py` fits a phrase by its shaped bounds and composes word-level motion, focus, split masks, rolling replacements and a local pixel effect. Smaller captions retain their original controls.
 - `review.py --plan` reads the edit before a render. It checks explicit reading windows and reports the length and position of planned reads. The offline player adds script navigation and a timed **Words only** rehearsal.
 - Before making the first movie, play the words at speed with a local score or compare the same instant across multiple scripts. Identify repeated lines in a series.
+- After export, review each line in five decoded frames. Inspect the moment before the line clears, the first clear frame, the midpoint, the last clear frame and the picture that follows.
 - `SharedText` follows a continuous set of letters through two complete lines. It checks the outlines, accounts for spacing and lets the surrounding words change independently.
 - `InkFlow` transfers ink within the columns of a pair of shapes. It preserves empty space, holes in the letters and partial edge coverage.
 - Eight more compositions and one more artist bring the searchable music index to 59 pieces by 15 artists.
