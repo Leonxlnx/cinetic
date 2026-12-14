@@ -2,6 +2,8 @@
 
 A strong effect can make the product easier to understand. It can show what survived a change, uncover a useful detail or make a relationship visible. Start with a real control, subject or result and end on a different usable state. Describe both pictures before choosing a technique. If you have an idea for a spectacular transition and cannot name either state yet, save it for another project.
 
+[Reading position](type-and-vfx.md#one-place-to-read) · [An image in the line](type-and-vfx.md#let-a-small-picture-take-over) · [Depth](type-and-vfx.md#introduce-depth-around-the-line) · [Sound](type-and-vfx.md#let-a-sound-move-one-part) · [Clearance](type-and-vfx.md#protect-a-line-while-something-crosses-it) · [Geometry](type-and-vfx.md#specialist-geometry) · [Final checks](type-and-vfx.md#sign-off-on-movement)
+
 ## Decide where the eye goes
 
 Take the last clear frame of the outgoing action and the first readable frame of the next. Mark the detail the viewer follows on both. Draw a line between them. The destination can be exactly the same point. Use a second witness to preserve orientation, like the end of a selection and one peak inside it. In 3D, project the witnesses through both cameras. Check the center of the shutter and the most oblique view.
@@ -26,7 +28,7 @@ For a launch, design the strongest transformations first. Each should produce so
 
 An effect can be extremely short. A useful experiment at 60 fps is to spend frames 0–5 on the first physical response, 6–13 on a compact transfer, 14–23 resolving the last moving edge, and the next beat on the result. A sustained camera move might take the whole bar. Try a faster and slower version with identical endpoints. Preserve an easy read on entry and exit. Layer the effect inside the product, using the product's colors and true geometry. Keep every other part of the shot quiet enough to show the change.
 
-## Worked shot · put a real take on a timeline
+## Put a real take on a timeline
 
 The following example connects a close waveform to a position in an arrangement. It needs the scripts directory on the Python path as in [Working commands](tools.md), plus NumPy and Skia. Supply actual mono samples from the take being heard. The example uses a measured transient as an anchor. Set the destination from the real project.
 
@@ -80,22 +82,138 @@ def spectral_gate(selection, transient_x):
 
 This returns float32 coverage in [0,1]. It starts at zero and resolves to the exact original selection, even along its translucent edges. Apply it once to the replacement layer in the compositing space. For straight, opaque linear RGB use `before + alpha[..., None] * (after - before)`. For a softened edge with premultiplied layers, take care to avoid multiplying the same alpha twice. Keep the normal editor visible outside the selection at every instant. Scale the local cell to the source texture. At native density try a few pixels. With `cell=1` and `jitter=0` the same method follows a continuous physical field. A short regional treatment is sufficient. Leave it out if the unadorned cut works better.
 
+## Let a sound move one part
+
+Choose an element that could physically respond. On a struck membrane the center flexes and the rim stays fixed. Let a brief contact dent arrive with the heard strike. A second, softer response can travel outward from it after the attack. Here `x` and `y` are coordinates centered on a circular pad of unit radius and `t` is edit time in seconds. Use this for a small displacement of mesh vertices under a moving highlight. Compute the load and response once for the shot.
+
+```python
+import numpy as np
+import rhythm
+
+pad = rhythm.decode("pad.wav", rate=48000, stereo=True)
+load = rhythm.pressure(pad, (620, 1080), window_ms=15, start=1.5)
+skin = load.flex(hz=14, damping=.36)
+
+def dent(x, y, t):
+    r = np.hypot(x, y)
+    return -.018 * np.maximum(0, 1 - r*r) * skin.at(t - .016*r)
+```
+
+Pick the audible band on your own stem. The numbers here suit one illustrative slow-motion insert. Compare a free decay, a damped return and the still frame. Restrain the effect if it shakes type, obscures the operation or reacts to background music. See [timing and measurement](tools.md#drive-a-small-motion-with-a-recording).
+
 ## Active typography
 
-For a launch, treat the words as foreground artwork. Use a single strong decision per read. An object can change width in the middle of a sentence, a verb can alter its own material or an image can become a real control. Hold the nonchanging words in focus. Emphasize meaning with timing, a short release of color or an active mask. Keep punctuation with its word. Change scale between the major statement, supporting phrase, graphic evidence and the actual interface.
+### One place to read
 
-**Choose the right layer.** Use `kinetic.title` for a display line, `lettering.caption` for a small editorial overlay and `lettering.shape` for faithful UI type, custom geometry or a different layout. Shape the complete run in its final font, size, weight, tracking and language. The first two functions check the metadata and the apparent weight of the H if available. They fit actual visible ink inside the safe area and ask for a different composition on overflow. They never resize the sentence behind your back. Inspect new faces with `lettering.py --specimen`. Unclassified fonts need a human check.
+Use a regular or medium sans. Keep the main line short. Center its final ink, usually near the middle of the frame. A single centered line above a close view can do the same job. Without narration, read the line on mute at phone width while watching the action. If you have to choose which to look at, simplify or move their onsets apart.
 
-**Read the line at the final size.** At a 1080 px short edge a three-word launch thought might take 120 px and its explanation 92 px. One or two words can take more. Different faces have very different x-heights. Try two real samples before settling on a size. At phone width, small captions should remain secondary. Avoid thick poster faces, enormous stacked lines, far-left slogans, doubled shadows, outline trains, RGB offsets, chromatic echoes and giant 3D numerals. Keep the product’s mark intact.
+At 1920 × 1080 try a visible height of 54–86 px for a central thought. Many faces land here around 76–106 em pixels. Measure the actual outlines including descenders. Check the final image at a width of 390 pixels. Keep familiar UI labels subordinate. Try a bigger emphasis against a quieter neighboring shot. Avoid thick poster faces, enormous stacked lines, far-left slogans, doubled shadows, outline trains, RGB offsets, chromatic echoes and giant 3D numerals. Keep the product’s mark intact.
 
-### A phrase that makes space
+The optional [kinetic.py](../scripts/kinetic.py) uses the same scripts directory, NumPy, Skia and HarfBuzz as the [lettering tools](tools.md#keep-type-sharp-through-a-camera-move). Use `kinetic.title` for a display line, `lettering.caption` for a small editorial overlay and `lettering.shape` for faithful UI type or custom geometry. Shape the complete run in its final font, size, weight, tracking and language. The first two functions check the metadata and the apparent weight of the H if available. They fit actual visible ink inside the safe area and ask for a different composition on overflow. They never resize the sentence behind your back. Inspect new faces with `lettering.py --specimen`. Unclassified fonts need a human check.
 
-The optional [kinetic.py](../scripts/kinetic.py) uses the same scripts directory, NumPy, Skia and HarfBuzz as the [lettering tools](tools.md#keep-type-sharp-through-a-camera-move). Put the scripts directory on the Python path. This sample uses a local regular sans file and times in frames at 60 fps. Draw it on a light background.
+The current defaults for `title` and `alternates` are 88 em pixels on a 1080-pixel short edge. Set `size` explicitly to preserve the scale of a previous design. The same size can give very different visible heights for short lowercase words, capitals and descenders.
+
+#### Reserve the final positions
+
+Place each new **group** close to where it will be read. Let the interesting movement play out in the space it leaves. This example assumes a light ground, a local sans file and time in frames at 60 fps. It shows a phrase over an illustration of a change to an audio recording. Choose fresh words and timings for the film.
 
 ```python
 import kinetic as kt
 
-line = kt.title("fonts/Regular.ttf", "Keep the last take", size=124, tracking=-.015)
+face = "fonts/Regular.ttf"
+line = kt.title(face, "Hear the room", size=92, tracking=-.012)
+phrase = kt.Phrase(line, ["Hear", "the room"])
+
+def draw_line(canvas, f):
+    for group in phrase.read(f, [0, 14], half=2.2, offset=(0, 18)):
+        group.draw(canvas, 0xFF151722, start_color=0xFF647182)
+```
+
+At onset the first group is already legible, with a vertical displacement of 1.7% H. By the time the second arrives the first is effectively still. The whole line finishes centered. Make the offsets zero and omit `start_color` for a direct cut. Compare both against the same sound. To put the line on a surface, transform the whole group with the surface when it exits. Keep the type in focus while the audience reads it.
+
+#### Balance across a short addition
+
+When a phrase grows from a centered word, the existing group makes room as one unit. Here the shift starts three frames before the new words appear. No bouncing, resizing, or second line.
+
+```python
+def draw_balanced(canvas, f):
+    for group in phrase.read(f, [0, 22], half=2.1, balance=True, lead=3):
+        group.draw(canvas, 0xFF151722)
+```
+
+`Phrase.read` returns the groups in view. Each exposes its original shaped `ink`, placement offsets `dx` and `dy`, translated ink bounds `box` and residual fraction `remaining`. Use the same time units for onset, lead and half-life. The remaining distance roughly halves every `half` units, reaching exactly zero at seven half-lives. Use fractional times for exposure samples. The initial local `offset` also affects the first word. Watch fast additions on the way in, especially at the margins. An opening in the old line may be useful a few frames before an arrival. For a very long addition, reserve its place instead. The optional `blur` in `group.draw` gives that group an initial soft focus in pixels. Use it sparingly.
+
+#### Replace only the ending
+
+When an ending changes, center the group once using the union of the planned outlines. Hold the prefix still even when an ascender or descender changes. Use this only when successive options make a meaningful comparison.
+
+```python
+import skia as sk
+
+reads = kt.alternates(face, ["Hear the room", "Hear the voice"],
+                      prefix="Hear the", size=92, tracking=-.012)
+paint = sk.Paint(AntiAlias=True, Color=0xFF151722)
+
+def draw_choice(canvas, f):
+    canvas.drawPath(reads[int(f >= 54)].path, paint)
+```
+
+`alternates` returns complete shaped runs with a common baseline. With a stable left-to-right prefix they share their origin and reserve room for the widest. You can include the prefix itself as the first reading to let an ending arrive a moment later. Without a prefix each version centers on its own ink. Use `run.select` to accent just the new word if useful. If the options vary greatly in width, compare a cut to the full new centered phrase. Keep each variant legible. Never make a viewer solve a spelling puzzle.
+
+#### Let a small picture take over
+
+One small shape can earn a full-screen cut. In the [waveform example](type-and-vfx.md#put-a-real-take-on-a-timeline), put a short view of the recorded sound *inside* the phrase. Give the sound a little more room as its attack approaches. On the attack, drop the words and reveal the same peak in close-up. The peak’s position matters more than a smooth ramp through every scale.
+
+This continues the waveform example with its default 720 columns. Use the same `body`, `focus` and clock in both shots. Here the strike lands on frame 52 at 60 fps. `f` is the fractional exposure time in frames and `index` is the integer output frame. Choose the actual strike in your recording.
+
+```python
+import motion
+
+sentence = kt.title(face, "Right on time", size=88)
+before = sentence.select("Right")
+after = sentence.select("on time")
+
+def on_time(canvas, f, index, body, focus, ink, color):
+    if index >= 52:
+        draw_transition(canvas, (f - 52) / 60, color, body, focus)
+        return
+    prepare = st.travel(f, 39, 51)
+    width = 218 + 82 * prepare
+    a, slot, b = motion.row([before, width, after], 960, gap=29, safe=(174, 1746))
+    shift = (960 - slot.center) * prepare
+    for part, span in ((before, a), (after, b)):
+        canvas.save()
+        canvas.translate(span.dx + shift, 0)
+        canvas.drawPath(part.path, ink)
+        canvas.restore()
+    x = slot.center + shift
+    pose = st.Pose.focus(focus, (x, 540), width / 480)
+    canvas.save()
+    canvas.clipRect(sk.Rect.MakeXYWH(x - width / 2, 0, width, 1080))
+    canvas.translate(pose.x, pose.y)
+    canvas.scale(pose.scale, pose.scale)
+    canvas.drawPath(body, color)
+    canvas.restore()
+```
+
+Pass two fill paints to `on_time`. Select a take with enough signal on both sides of the attack. At rest the optically centered unit is the complete sentence including the sound. At frame 51 the peak is exactly in the middle. Frame 52 cuts to a much larger peak at the same point. The later camera move then has a different purpose. It shows where the sound landed in the arrangement.
+
+Check whether the small view is still a recognizable sound at phone width. Test a cut with no preparation at all. For a different product, look for a similarly specific, legible detail. A selected color in a swatch can survive a cut to the finished print. An arbitrary picture inserted between two words usually slows the read down.
+
+#### Introduce depth around the line
+
+Design in three passes. First, set the small clean line and the one result someone must understand. Next, place an object early enough to become recognizable at the edge. Let it cross in front of a previously read region or rotate out of the way, faster than the far layer. Finally, add the surface response where the change happens. For example, a moving light can skim a foreground edge, soften on the back plane and leave the type untouched. When plausible, distinguish a tight contact shadow from the broad shadow of a distant occluder. In an otherwise flat graphic use overlap, genuine counter-motion and local directional blur. Blurring everything, tilting every screen or adding a decorative solid makes depth harder to judge.
+
+Compare the last moment of legibility and the first frame of the new information. A shape can cut in one frame at speed while its preparation and recovery last half a second. Continue in the same direction. Inspect all the way through the middle. [Check clearance](type-and-vfx.md#protect-a-line-while-something-crosses-it) around the actual ink, including exposure. Return to a dry cut if the transition becomes more noticeable than the outcome.
+
+### A phrase that makes space
+
+The following tools offer more conspicuous interventions. Use them when the action calls for them, after testing a direct cut and the quieter treatment above.
+
+```python
+import kinetic as kt
+
+line = kt.title("fonts/Regular.ttf", "Keep the last take", size=94, tracking=-.015)
 thought = kt.Phrase(line, ["Keep", "the last", "take"])
 
 def draw_thought(canvas, frame):
@@ -178,6 +296,25 @@ first_tight = next((dy for dy in range(16) if underline_test(dy).any()), None)
 Paint the returned pixels in a contrasting proof color. Lower or shorten the line, adjust the path or start its transformation earlier. Keep the final artwork clean. Repeat the check at **each exposure sample** through the difficult movement. Two clear frame centers can conceal an overlap between them. Also check the composited blur, the decoded movie and the resized phone picture.
 
 The masks hold coverage from 0 to 1. The default threshold of 1/16 includes antialiased edges. A gap of zero flags shared pixels. A positive integer includes pixel centers within that radius of protected ink, even diagonally. Use a small crop and the visible parts of both shapes. For finer checks increase both resolution and gap together. Run this while the objects should stay separate. Deliberate overlaps need their own visual review.
+
+#### Keep a line clear at a change of ground
+
+A slanted edge can transform the whole setting while the words stay put. Try setting the line in dark ink on the light surface and light ink on the dark surface. Draw each surface **with** its type. Combine the two finished plates with one coverage mask. If the camera sees the edge in motion, repeat that composite at each shutter time, then average the results. Separately blurring the background and inverting a sharp word on top can give the letters a dirty fringe. Moving the edge faster or changing its angle can clear a thin stem in less time.
+
+Make two registered, equally graded versions of the crop. In the second one omit just the words. Keep the same grains, positions, occluders and light. In this example `letters` is the original coverage from the previous section. Supply the actual RGB images and a width appropriate to the full movie.
+
+```python
+def check_crossing(with_words, bare, width=1920):
+    alpha, change = kt.ink_change(letters, with_words, bare, scale=390 / width)
+    core = alpha >= .35
+    if not core.any():
+        raise ValueError("Inspect the type size at the viewing resolution.")
+    return core & (np.abs(change) < 22)
+```
+
+Look at the indicated pixels as a temporary overlay. These example thresholds find weak parts of a stroke. A positive change means the lettering brightens the ground. A negative change means it darkens it. A brief change of sign can be deliberate. Look for an entire letter disappearing, a thin stem turning gray for several frames or a specular reflection under the type just as the viewer needs to read it. Move the hotspot, make more space or delay the next entrance before adding a text effect.
+
+Supply tight, matching `uint8` RGB crops. The result is a pair of 2D arrays. Coverage and the signed change in luma use the same area reduction. The second array uses 8-bit code values with Rec. 709 weights. Its sign can cancel within a single reduced pixel. The crop starts its own sampling grid. Check the actual resized and encoded frame, especially when small shifts change the result. A busy background, color, unfamiliar spelling or timing can affect a read even at high contrast.
 
 ### A different job for each effect
 

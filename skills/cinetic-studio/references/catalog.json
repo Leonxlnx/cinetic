@@ -125,6 +125,11 @@
       "license": "CC BY 4.0",
       "link": "https://creativecommons.org/licenses/by/4.0/",
       "credit": "{title} by techtheist. Free Music Archive. CC BY 4.0."
+    },
+    "CC0": {
+      "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0 1.0",
+      "link": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
   },
   "music": {
@@ -505,6 +510,83 @@
       "terms": "https://www.free-stock-music.com/kv-designed.html",
       "alternate": "https://www.youtube.com/watch?v=cHMAFXzvgxA",
       "bpm": 125
+    },
+    "Goldberg Variations, BWV 988 · Variation 12": {
+      "rights": "CC0",
+      "artist": "Kimiko Ishizaka",
+      "source": "https://archive.org/details/OpenGoldbergVariations",
+      "tags": "classical live chamber piano counterpoint intimate canon solo playful Bach",
+      "idea": "Find the upside-down reply to the first line. Let one stroke run against another, with different timing in each hand. Keep the attack and the room decay.",
+      "terms": "https://archive.org/details/OpenGoldbergVariations"
+    },
+    "Má vlast · Vltava": {
+      "rights": "pd",
+      "artist": "Musopen Symphony Orchestra",
+      "source": "https://commons.wikimedia.org/wiki/File:Smetana_-_M%C3%A1_Vlast_-_Vltava_%28Musopen_Symphony%29.flac",
+      "tags": "classical live orchestral harp strings river dynamics flight Smetana cinematic",
+      "idea": "Follow the two woodwind currents into one line. Near the end, pick out the rising harp figures and decide which movement can run all the way through them.",
+      "alternate": "https://archive.org/details/musopen-lossless-dvd"
+    },
+    "String Quartet No. 2 in D major · Scherzo": {
+      "rights": "pd",
+      "artist": "Musopen String Quartet",
+      "source": "https://commons.wikimedia.org/wiki/File:Borodin_-_String_Quartet_No._2_in_D_major_-_II._Scherzo._Allegro_%28Musopen_String_Quartet%29.flac",
+      "tags": "classical live chamber strings violin cello pizzicato playful Borodin acoustic",
+      "idea": "Follow the handoffs among the four players. Leave the picture completely still under one busy phrase. Answer a small pluck on the next beat.",
+      "alternate": "https://musopen.org/music/690-string-quartet-no-2-in-d-major/"
+    },
+    "Eunoia": {
+      "rights": "nihilore",
+      "source": "https://www.nihilore.com/dreamy-0/",
+      "tags": "electronic plucked dream synth cinematic pulse liquid melodic",
+      "idea": "Place a crisp highlight on the first pluck. Let the moving image change scale across the sustained line while the smaller notes carry the same pulse.",
+      "alternate": "https://www.nihilore.com/crediting"
+    },
+    "Time and Space": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/time-and-space/",
+      "tags": "cinematic piano winds dramatic orchestra tension pulse",
+      "idea": "Compare the quiet figure with the drive around 2:05. Let the listener hear the first figure come back through the new motion before showing the reveal."
+    },
+    "Awakening": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/awakening/",
+      "tags": "cinematic intimate harp strings recorder winds plucked suspended",
+      "idea": "Pick a gesture that can finish before the harp figure does. Leave the last note exposed against an unchanging shape."
+    },
+    "Winter Waltz": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/winter-waltz/",
+      "tags": "cinematic classical triple orchestra choir dance movement",
+      "idea": "Use the offbeats of the waltz for a shift of weight. Carry one continuous turn across two bars. Save the choir for a genuine change of scope."
+    },
+    "Eidolon": {
+      "rights": "scott",
+      "source": "https://www.scottbuckley.com.au/library/eidolon/",
+      "tags": "cinematic chamber cello harp pulse playful string",
+      "idea": "Find a short exchange between harp and cello. Let one texture grow out of the other, then clear the middle for a recognizable foreground sound."
+    },
+    "Le nozze di Figaro, K. 492 · Overture": {
+      "rights": "pd",
+      "artist": "Musopen Symphony Orchestra",
+      "source": "https://commons.wikimedia.org/wiki/File:Mozart_-_Le_nozze_di_Figaro%2C_K492_-_Overture_%28Musopen_Symphony%29.flac",
+      "tags": "classical live orchestral woodwind strings playful urgent Mozart",
+      "idea": "Try the rushing opening under a deceptively simple line. Land on the change of scale at the ensemble entrance. Keep the build intact."
+    },
+    "Die Zauberflöte, K. 620 · Overture": {
+      "rights": "pd",
+      "artist": "Musopen Symphony Orchestra",
+      "source": "https://commons.wikimedia.org/wiki/File:Mozart_-_Die_Zauberfl%C3%B6te%2C_K620_-_Overture_%28Musopen_Symphony%29.flac",
+      "tags": "classical live orchestral brass strings counterpoint dramatic Mozart",
+      "idea": "Compare the breadth of the opening chords with the following imitative entrances. Let the long space between chords determine when to change the picture."
+    },
+    "Symphony No. 4 in A major · Allegro vivace": {
+      "rights": "CC0",
+      "artist": "Musopen Symphony Orchestra",
+      "source": "https://commons.wikimedia.org/wiki/File:Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_I._Allegro_vivace.ogg",
+      "tags": "classical live orchestral winds strings dancing buoyant Mendelssohn",
+      "idea": "Look for the breath between string phrases over the wind pulse. Add weight to a fast move by letting the underlying pattern keep going as the subject pauses.",
+      "terms": "https://commons.wikimedia.org/wiki/File:Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_I._Allegro_vivace.ogg"
     }
   },
   "fx": {
@@ -793,6 +875,136 @@
       "tags": "liquid small water drop splash",
       "idea": "Place the compact attack at the first contact and let only the lower splash trail under the wider ring.",
       "terms": "https://opengameart.org/content/object-dropping-into-water-0"
+    },
+    "Brush on wood": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/brush-on-wood-s1106.html",
+      "tags": "material bristle scrape wood tactile paint",
+      "idea": "Use the grain of a quieter stroke for ink on rough stock. Place the sharpest part where the bristles splay."
+    },
+    "Horsehair brush": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/horsehair-brush-s1856.html",
+      "tags": "material horsehair brush dry swipe fine paper",
+      "idea": "Keep a little of the air at the end for the last few hairs. Compare a second recording for the return."
+    },
+    "Drops of water 3": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/drops-of-water-3-s1386.html",
+      "tags": "water drop liquid resonant bead wet",
+      "idea": "Separate the smallest drop from the bed. Delay its return until the main surface has gone quiet."
+    },
+    "Scissors": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/scissors-s0008.html",
+      "tags": "metal scissors paper cut click",
+      "idea": "Listen for the blade opening and closing. Keep the first sound quiet before a cut and place the second on the exact separation."
+    },
+    "Bubble wrap breakouts": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/bubble-wrap-breakouts-s0462.html",
+      "tags": "packaging dry sharp snap pop burst plastic",
+      "idea": "Take different snaps from the series. Use the smallest at the beginning of a compact burst, then cut to open air."
+    },
+    "Great Page that Turns 1": {
+      "rights": "bsb",
+      "artist": "DenisChardonnet",
+      "source": "https://bigsoundbank.com/great-page-that-turns-1-s0362.html",
+      "tags": "paper heavy page book turn tactile",
+      "idea": "Check the low movement before the snap. Let it start a frame or two before a wide sheet lifts."
+    },
+    "Bristles": {
+      "rights": "bsb",
+      "artist": "Joseph Sardin",
+      "source": "https://bigsoundbank.com/brush-s1961.html",
+      "tags": "brush strokes close granular ink",
+      "idea": "Try matching the length of one discrete sweep to a changing line. Keep the release, even if it runs into the next shape."
+    },
+    "Analog camera shutter": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/Kinoton/sounds/515652/",
+      "artist": "Kinoton",
+      "tags": "mechanical shutter camera gate film metal",
+      "idea": "Let the first mechanical sound prepare a tiny exposure change. Keep the last tick as the film settles.",
+      "terms": "https://freesound.org/people/Kinoton/sounds/515652/"
+    },
+    "Stopwatch ticking II": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/Kevin.Gamble.Audio/sounds/674234/",
+      "artist": "Kevin.Gamble.Audio",
+      "tags": "mechanical time clock stopwatch tick",
+      "idea": "Find the alternating tick weights. Keep the original rhythm through a gap in the music, then omit one tick at a decisive moment.",
+      "terms": "https://freesound.org/people/Kevin.Gamble.Audio/sounds/674234/"
+    },
+    "Sand pour on metal": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/martinimeniscus/sounds/199362/",
+      "artist": "martinimeniscus",
+      "tags": "grains pour sand metal granular texture",
+      "idea": "Shape the stream from isolated grains to a continuous sound. Cross the visual edge of the material with the loudest run.",
+      "terms": "https://freesound.org/people/martinimeniscus/sounds/199362/"
+    },
+    "Metal and glass foley": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/qubodup/sounds/185596/",
+      "artist": "qubodup",
+      "tags": "glass metal foley resonant handling collision",
+      "idea": "Choose two attacks of different sizes. Preserve some natural distance between impacts. The recordist asks for a page link.",
+      "terms": "https://freesound.org/people/qubodup/sounds/185596/"
+    },
+    "Summer rain": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/moxobna/sounds/87781/",
+      "artist": "moxobna",
+      "tags": "ambience rain weather drops metal tone",
+      "idea": "Find the bright resonance around 64.5 seconds and try carrying its pitch into a later, smaller contact.",
+      "terms": "https://freesound.org/people/moxobna/sounds/87781/"
+    },
+    "Raindrops on window": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/clif_creates/sounds/381417/",
+      "artist": "clif_creates",
+      "tags": "weather rain glass pane light detail",
+      "idea": "Let the high points play briefly without a bed of rain. Introduce the wider sound when the pane fills the view.",
+      "terms": "https://freesound.org/people/clif_creates/sounds/381417/"
+    },
+    "Movie clapper": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/aaronholmquist/sounds/91292/",
+      "artist": "aaronholmquist",
+      "tags": "slate film clapper close wood impact",
+      "idea": "Match the crack to the closing edge. Leave enough air after it to hear the room, or cut it off for a deliberate interruption.",
+      "terms": "https://freesound.org/people/aaronholmquist/sounds/91292/"
+    },
+    "Rain on a metal roof": {
+      "rights": "CC0",
+      "source": "https://freesound.org/people/GregorQuendel/sounds/239939/",
+      "artist": "GregorQuendel",
+      "tags": "ambience rain roof metal resonant wet",
+      "idea": "Compare the ring of the roof with a window recording. Change the surface on the same raindrop and let the two tails overlap.",
+      "terms": "https://freesound.org/people/GregorQuendel/sounds/239939/"
+    },
+    "VSCO 2 Community Edition": {
+      "rights": "CC0",
+      "source": "https://github.com/sgossner/VSCO-2-CE",
+      "terms": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+      "artist": "Versilian Studios",
+      "tags": "music sample orchestra instruments flute winds strings sustain",
+      "idea": "Try several articulations of one written note. Keep the real breath or bow noise with it, then let that attack become a visual cue."
+    },
+    "Karoryfer x bigcat cello": {
+      "rights": "CC0",
+      "source": "https://github.com/sfzinstruments/karoryfer-bigcat.cello",
+      "artist": "Kamila Borowiak · Karoryfer Samples and Bigcat Instruments",
+      "tags": "music sample cello bow string short pluck harmonics",
+      "idea": "Try the friction at the start of a bow as a tiny preparatory sound. Let the pitch come into focus as the surface smooths out.",
+      "terms": "https://github.com/sfzinstruments/karoryfer-bigcat.cello/blob/master/LICENSE",
+      "alternate": "https://shop.karoryfer.com/pages/free-karoryfer-x-bigcat-cello"
     }
   }
 }

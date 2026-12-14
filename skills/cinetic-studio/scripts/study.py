@@ -5,6 +5,7 @@ Results point to frames to inspect. They do not measure artistic quality.
 """
 
 import argparse
+import base64
 import contextlib
 import itertools
 import json
@@ -312,22 +313,42 @@ def _sample_path(times, offsets):
     return indices.tolist(), max(first - 1, 0), last
 
 
-def _pair_frames(path, size, a, b):
-    with contextlib.closing(read(path, size)) as frames:
-        pictures = list(itertools.islice(frames, a, b + 1))
+_PANELS = {"tl": (0, 0), "tr": (1, 0), "bl": (0, 1), "br": (1, 1)}
+_TILE = 6
+
+
+def _pair_frames(path, size, a, b, view="full", *, tiles=None):
+    # Crop one panel after area reduction. Copy it so siblings are not retained.
+    width, height = size
+    scale = 1 if view == "full" else 2
+    col, row = _PANELS.get(view, (0, 0))
+    x0, y0 = col * width, row * height
+    pictures = {}
+    with contextlib.closing(read(path, (scale * width, scale * height))) as frames:
+        for i, image in enumerate(itertools.islice(frames, a, b + 1), a):
+            pictures[i] = image if scale == 1 else image[y0:y0 + height, x0:x0 + width].copy()
     if len(pictures) != b - a + 1:
         raise ValueError(f"Could not decode the selected pictures in {path.name}.")
     data = {}
-    for j, img in enumerate(pictures):
+    rows = np.arange(0, height, _TILE)
+    columns = np.arange(0, width, _TILE)
+    for i, img in pictures.items():
         center, area = None, None
-        if j:
-            delta = np.max(np.abs(img.astype(np.int16) - pictures[j - 1]), axis=2)
-            y, x = np.where(delta >= 22)
+        if i > a:
+            delta = np.max(np.abs(img.astype(np.int16) - pictures[i - 1]), axis=2)
+            mask = delta >= 22
+            y, x = np.where(mask)
             area = round(len(x) / delta.size, 5)
             if len(x):
                 center = [round((float(z.mean()) + .5) / wh, 4) for z, wh in zip((x, y), size)]
-        data[j + a] = dict(area=area, center=center)
-    return dict(enumerate(pictures, start=a)), data
+                # Count the actual pixels in each cell, including partial edge cells.
+                # A local page can then change boxes without reading a file URL canvas.
+                if tiles is not None:
+                    bands = np.add.reduceat(mask, rows, axis=0, dtype=np.uint8)
+                    counts = np.add.reduceat(bands, columns, axis=1, dtype=np.uint8)
+                    tiles[str(i)] = base64.b64encode(counts.tobytes()).decode("ascii")
+        data[i] = dict(area=area, center=center)
+    return pictures, data
 
 
 def _pair_boards(folder, images, rows, width, height):
@@ -360,7 +381,7 @@ def _pair_boards(folder, images, rows, width, height):
         ], input=canvas.tobytes(), check=True)
 
 
-def pair(sources, frames, dest, before=.45, after=.75, sound=False):
+def pair(sources, frames, dest, before=.45, after=.75, sound=False, *, views=("full", "full")):
     """Hold two distinct instants together, with a common clock in microseconds.
 
     Local working material only. Source pictures are reduced. Sound is opt-in.
@@ -373,11 +394,14 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
         raise FileExistsError("Choose a fresh output directory.")
     if not all(math.isfinite(v) and v >= 0 for v in (before, after)) or not after:
         raise ValueError("Use a nonnegative lead and a positive tail in seconds.")
+    if (not isinstance(views, (tuple, list)) or len(views) != 2 or
+            not all(v in ("full", *_PANELS) for v in views)):
+        raise ValueError("Choose a view for each film from full, tl, tr, bl and br.")
     if before + after > 6:
         raise ValueError("Compare up to six seconds at a time.")
     lo, hi = -round(before * 1e6), round(after * 1e6)
     clocks, tracks, starts = {}, {}, {}
-    for k, path, f in zip(("a", "b"), sources, frames):
+    for k, path, f, view in zip(("a", "b"), sources, frames, views):
         (w, h), pts, length, start = metadata(path, start=True)
         if type(f) is not int or not 0 <= f < len(pts):
             raise ValueError(f"Choose an anchor between 0 and {len(pts) - 1} in {path.name}.")
@@ -388,7 +412,7 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
         starts[k] = start + float(pts[f])
         clocks[k] = times
         lo, hi = max(int(times[0]), lo), min(round(length * 1e6) - int(t[f]), hi)
-        tracks[k] = dict(file=path.name, source=[w, h], frames=len(pts),
+        tracks[k] = dict(file=path.name, source=[w, h], view=view, frames=len(pts),
                          anchor=f, at=float(pts[f]), audio=None)
     if hi <= 0:
         raise ValueError("Choose a longer comparison interval.")
@@ -412,7 +436,7 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
     for edge in (544, 512, 448, 384, 320, 256, 192):
         for track in tracks.values():
             source = track["source"]
-            factor = min(edge / max(source), 1.0)
+            factor = min(edge / max(source), 1.0 if track["view"] == "full" else .5)
             track["preview"] = [max(2, round(z * factor)) for z in source]
         w, h = [max(track["preview"][j] for track in tracks.values()) for j in (0, 1)]
         if len(rows) * 2 * 3 * w * h <= 192 * 1024**2:
@@ -424,7 +448,9 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
             track = tracks[k]
             pts = clocks[k]
             ids, a, b = _sample_path(pts, ticks)
-            images[k], changes = _pair_frames(path, track["preview"], a, b)
+            track["tiles"] = {}
+            images[k], changes = _pair_frames(path, track["preview"], a, b, track["view"],
+                                               tiles=track["tiles"])
             level = None
             if sound:
                 target = out / (k + ".wav")
@@ -442,7 +468,7 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
                 row[k] = state
             assert ids[ticks.index(0)] == track["anchor"]
         _pair_boards(out, images, rows, w, h)
-        info = dict(tracks=tracks, start_us=lo, stop_us=hi, anchor=ticks.index(0), steps=rows)
+        info = dict(tracks=tracks, tile=_TILE, start_us=lo, stop_us=hi, anchor=ticks.index(0), steps=rows)
         code = json.dumps(info, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
         template = (Path(__file__).resolve().parents[1] / "assets/pair.html").read_text(encoding="utf-8")
         if template.count("/*PAIR*/") != 1:
@@ -519,21 +545,241 @@ def first_look(sources, dest):
     return records
 
 
+# Captions contain only digits and a decimal point. A tiny bitmap keeps dense
+# sheets usable on a headless machine without an installed font or extra package.
+_DIGITS = (
+    (14, 17, 17, 17, 17, 17, 14), (4, 12, 4, 4, 4, 4, 14),
+    (14, 17, 1, 2, 4, 8, 31), (30, 1, 1, 14, 1, 1, 30),
+    (2, 6, 10, 18, 31, 2, 2), (31, 16, 16, 30, 1, 1, 30),
+    (6, 8, 16, 30, 17, 17, 14), (31, 1, 2, 4, 8, 8, 8),
+    (14, 17, 17, 14, 17, 17, 14), (14, 17, 17, 15, 1, 2, 12),
+    (0, 0, 0, 0, 0, 6, 6),
+)
+_PIXELS = (np.array(_DIGITS)[:, :, None] & np.array([16, 8, 4, 2, 1])) != 0
+
+
+def _stamp(dst, text, bgr, right=False):
+    x = dst.shape[1] - 7 * len(text) if right else 1
+    for ch in text:
+        dst[5:12, x:x + 5][_PIXELS[10 if ch == "." else int(ch)]] = bgr
+        x += 7
+
+
+def _ink_box(pic, band, polarity):
+    """Measure simple isolated foreground, with no attempt to identify letters."""
+    h, w = pic.shape[:2]
+    l, t, r, b = [round(v * extent) for v, extent in zip(band, (w, h, w, h))]
+    if l >= r or t >= b:
+        raise ValueError("The region vanishes at preview resolution.")
+    crop = pic[t:b, l:r].astype(np.uint16)
+    # Approximate Rec.709 luma from the decoded 8-bit BGR preview.
+    y = (crop[:, :, 0] * 19 + crop[:, :, 1] * 183 + crop[:, :, 2] * 54) >> 8
+    ys, xs = np.nonzero(y < 128 if polarity == "dark" else y >= 128)
+    if not len(xs):
+        return {"box": None}
+    x0, x1 = l + int(xs.min()), l + int(xs.max()) + 1
+    y0, y1 = t + int(ys.min()), t + int(ys.max()) + 1
+    touches = x0 == l or x1 == r or y0 == t or y1 == b
+    return {
+        "box": [x0, y0, x1, y1],
+        "touches_region": touches,
+        "center_pct": [round((x0 + x1) * 50 / w, 3), round((y0 + y1) * 50 / h, 3)],
+        "size_pct": [round((x1 - x0) * 100 / w, 3), round((y1 - y0) * 100 / h, 3)],
+    }
+
+
+class _Contact:
+    """One bounded page for the regular samples and one for exceptions."""
+
+    def __init__(self, path, name, size):
+        self.path, self.name = path, name
+        self.w, self.h = size
+        self.dx, self.dy = max(136, self.w) + 4, self.h + 20
+        self.columns = max(1, 1840 // self.dx)
+        self.capacity = self.columns * max(1, 1310 // self.dy)
+        self.items, self.files = [], []
+        self.board = None
+
+    def add(self, pic, number, t):
+        k = len(self.items) % self.capacity
+        if not k:
+            self.files.append(f"{self.name}-{len(self.files) + 1:03}.png")
+            self.board = np.full(
+                (self.dy * (self.capacity // self.columns), self.dx * self.columns, 3),
+                (30, 28, 27), np.uint8
+            )
+        col, row = k % self.columns, k // self.columns
+        x, y = col * self.dx, row * self.dy
+        left = x + (self.dx - self.w) // 2
+        self.board[y:y + self.h, left:left + self.w] = pic
+        caption = self.board[y + self.h:y + self.dy, x + 2:x + self.dx - 2]
+        _stamp(caption, str(number), (241, 238, 233))
+        _stamp(caption, f"{t:.3f}", (188, 180, 175), True)
+        self.items.append(number)
+        if k + 1 == self.capacity:
+            self.flush()
+
+    def flush(self):
+        if self.board is None:
+            return
+        used = (len(self.items) - 1) % self.capacity + 1
+        height = math.ceil(used / self.columns) * self.dy
+        target = self.path / self.files[-1]
+        sp.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "rawvideo",
+            "-pix_fmt", "bgr24", "-s", f"{self.board.shape[1]}x{height}", "-i", "-",
+            "-filter_threads", "1", "-frames:v", "1", "-c:v", "png", "-threads:v", "1",
+            "-update", "1", str(target),
+        ], input=self.board[:height].tobytes(), check=True)
+        self.board = None
+
+
+def _frame_change(a, b):
+    return float(np.abs(a.astype(np.int16) - b).mean())
+
+
+def _sequence(path, out, number, every, span, panel, region, ink):
+    (w, h), times, seconds = metadata(path)
+    a, b = span or (0, len(times))
+    if not 0 <= a < b <= len(times):
+        raise ValueError(f"Choose a nonempty interval in frames 0 through {len(times) - 1}.")
+    split = 2 if panel else 1
+    names = list(_PANELS) if panel == "all" else [panel or "full"]
+    # A short run or an ink measurement warrants the larger preview size.
+    bound = 448 if ink or (span and b - a <= 160) else 192
+    factor = min(bound / max(w, h), 1 / split)
+    width, height = size = tuple(max(2, round(v * factor)) for v in (w, h))
+    sheets = {}
+    details = {}
+    for key in names:
+        stem = f"{number:02}-{key}"
+        sheets[key] = (_Contact(out, stem, size), _Contact(out, stem + "-check", size))
+        details[key] = {"motion": [], "ink": [], "isolated": []}
+    old, last, steps = {}, {}, {}
+    n = 0
+    with contextlib.closing(read(path, (split * width, split * height))) as frames:
+        for i, image in enumerate(frames):
+            if i >= len(times):
+                raise ValueError("More decoded pictures than presentation timestamps.")
+            if i < a:
+                continue
+            n += 1
+            for key, (main, checks) in sheets.items():
+                col, row = _PANELS.get(key, (0, 0))
+                x, y = col * width, row * height
+                pic = image[y:y + height, x:x + width]
+                info = details[key]
+                if (i - a) % every == 0:
+                    main.add(pic, i, times[i])
+                delta = _frame_change(last[key], pic) if i > a else 0
+                info["motion"].append(round(delta, 3))
+                if i > a + 1 and (i - 1 - a) % every:
+                    # An isolated change can fall entirely between two samples.
+                    swing = min(steps[key], delta)
+                    if swing > 4 and swing > 1.3 * (_frame_change(old[key], pic) + .5):
+                        checks.add(last[key], i - 1, times[i - 1])
+                        info["isolated"].append(i - 1)
+                if ink:
+                    info["ink"].append(_ink_box(pic, region, ink))
+                old[key], last[key], steps[key] = last.get(key), pic, delta
+            if span and i == b - 1:
+                break
+    if n != b - a:
+        raise ValueError("Fewer decoded pictures than presentation timestamps.")
+    for key, (main, checks) in sheets.items():
+        if main.items[-1] != b - 1:
+            checks.add(last[key], b - 1, times[b - 1])
+        main.flush()
+        checks.flush()
+        details[key].update(sheets=main.files, checks=checks.files, frames=main.items,
+                            extra=checks.items, columns=main.columns, per_sheet=main.capacity)
+    return {
+        "file": path.name, "source": [w, h], "frames": len(times), "seconds": seconds,
+        "first": a, "stop": b, "every": every, "preview": size,
+        "times": np.round(times[a:b], 6).tolist(), "region": region, "polarity": ink,
+        "views": details,
+    }
+
+
+def sequence(sources, dest, every=2, *, span=None, panel=None, region=None, ink=None):
+    """Contact sheets of whole sequences. Endpoints are zero-based, stop is exclusive."""
+    if not sources or type(every) is not int or every < 1:
+        raise ValueError("Give at least one local film and a positive integer stride.")
+    if span is not None and (len(span) != 2 or not all(type(v) is int for v in span)):
+        raise ValueError("Give two integer frame numbers for --span.")
+    if panel is not None and panel not in (*_PANELS, "all"):
+        raise ValueError("Choose tl, tr, bl, br or all for equal quarters.")
+    if region is not None or ink is not None:
+        if (ink not in ("light", "dark") or region is None or len(region) != 4
+                or not all(0 <= v <= 1 for v in region)
+                or region[0] >= region[2] or region[1] >= region[3]):
+            raise ValueError("Give --ink dark or light and --region left top right bottom in 0..1.")
+    paths = [Path(p).resolve(strict=True) for p in sources]
+    if not all(p.is_file() for p in paths):
+        raise ValueError("Each input must be a local file.")
+    dest = Path(dest).resolve()
+    if dest.exists():
+        raise FileExistsError("Choose a fresh output directory.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+        out = Path(temp) / "sheets"
+        out.mkdir()
+        records = [_sequence(p, out, j, every, span, panel, region, ink)
+                   for j, p in enumerate(paths, start=1)]
+        with (out / "sequence.json").open("x", encoding="utf-8") as f:
+            json.dump(records, f, allow_nan=False, indent=2)
+            f.write("\n")
+        if dest.exists():
+            raise FileExistsError(dest)
+        out.rename(dest)
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("movies", type=Path, nargs="+")
     parser.add_argument("--tracking", choices=("auto", "on", "off"), default="auto")
-    parser.add_argument("--out", type=Path, help="New JSON file or fresh directory for --pair or --first-look.")
+    parser.add_argument("--out", type=Path, help="Fresh output. Use a directory for --pair, --every or --first-look and JSON otherwise.")
     parser.add_argument("--pair", type=int, nargs=2, metavar=("A", "B"),
                         help="Align zero-based frames in two local films.")
+    parser.add_argument("--views", nargs=2, choices=("full", *_PANELS), metavar=("A", "B"),
+                        help="Use one panel on either side of --pair. Choose full, tl, tr, bl or br per film.")
     parser.add_argument("--before", type=float, help="Seconds before the pair, default 0.45.")
     parser.add_argument("--after", type=float, help="Seconds after the pair, default 0.75.")
     parser.add_argument("--sound", action="store_true", help="Include local audio excerpts in a pair.")
     parser.add_argument("--first-look", action="store_true",
                         help="Sample opening and remainder separately with no source labels.")
+    parser.add_argument("--every", type=int, metavar="N",
+                        help="Private numbered sheets in source order, every Nth picture.")
+    parser.add_argument("--span", type=int, nargs=2, metavar=("FIRST", "STOP"),
+                        help="Frame interval for --every. Stop is exclusive.")
+    parser.add_argument("--panel", choices=("tl", "tr", "bl", "br", "all"),
+                        help="Study one or all quarters of a four-up reel independently.")
+    parser.add_argument("--region", type=float, nargs=4, metavar=("L", "T", "R", "B"),
+                        help="Fractions of the displayed view to measure with --ink.")
+    parser.add_argument("--ink", choices=("dark", "light"),
+                        help="Estimate isolated foreground at every position in --region.")
     args = parser.parse_args()
     if args.out and args.out.exists():
         parser.error("Choose an unused path for --out.")
+    if args.views and not args.pair:
+        parser.error("Use --views only with --pair.")
+    if args.every is not None:
+        if (not args.out or args.tracking != "auto" or args.pair or args.before is not None
+                or args.after is not None or args.sound or args.first_look):
+            parser.error("Use --every with --out and optional --span, --panel or --region and --ink.")
+        try:
+            records = sequence(args.movies, args.out, args.every, span=args.span, panel=args.panel,
+                               region=args.region, ink=args.ink)
+        except (ValueError, RuntimeError, OSError, sp.CalledProcessError) as error:
+            parser.error(str(error))
+        for i, record in enumerate(records, 1):
+            for view, layer in record["views"].items():
+                print(i, view, len(layer["frames"]), "samples,", len(layer["extra"]), "checks")
+        print("Read the sheets and sequence.json together. Keep the excerpts private.")
+        return
+    if any(v is not None for v in (args.span, args.panel, args.region, args.ink)):
+        parser.error("Use --every with --span, --panel, --region or --ink.")
     if args.first_look:
         if (not args.out or args.tracking != "auto" or args.pair or args.before is not None
                 or args.after is not None or args.sound):
@@ -551,8 +797,8 @@ def main():
             result = pair(args.movies, args.pair, args.out,
                           .45 if args.before is None else args.before,
                           .75 if args.after is None else args.after,
-                          args.sound)
-        except (ValueError, OSError, sp.CalledProcessError) as error:
+                          args.sound, views=args.views or ("full", "full"))
+        except (ValueError, TypeError, RuntimeError, OSError, sp.CalledProcessError) as error:
             parser.error(str(error))
         print(len(result["steps"]), "steps. Keep these local excerpts private.", args.out / "index.html")
         return

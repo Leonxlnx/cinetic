@@ -2,6 +2,8 @@
 
 A launch film makes a case for the product. Someone watching with the sound off should be able to repeat the case. Someone turning it back on should feel why the movement works. Spend the production effort on the handful of seconds where language, visual invention and product behavior become the same thing.
 
+[Writing](launch.md#write-the-film-before-the-shot-list) · [Motion](launch.md#put-the-words-in-motion) · [Reading a reference](launch.md#read-a-transition) · [Without a reference](launch.md#invent-from-a-product-alone) · [Sound](launch.md#let-a-recording-change-the-picture) · [Review](launch.md#decide-whether-the-cut-deserves-to-ship)
+
 ## Write the film before the shot list
 
 **Start with a human sentence.** Who needs what, what does the product change and why does the difference matter? Explain it to someone who has never heard the name. Use specific verbs and nouns from their work. Highlight the part that would be surprising to them. Check the claim against the real product. A release video may introduce something genuinely new. For a concept ad about an established feature, demonstrate its usefulness without inventing news.
@@ -34,27 +36,29 @@ For a scored edit, place the exact visible language in the optional [script fiel
 
 ## Put the words in motion
 
-Start by choosing two or three moments whose meaning can be **drawn**. A launch about splitting tracks could have a sentence that separates into instruments, each phrase keeping its exact place in the music. A launch about version history could keep a name intact through progressively earlier drafts and return to one selected edit. A launch about responsive design could narrow the space allocated to an actual component inside a sentence. Use a structure specific to this product.
+**Write for the actual number of seconds of attention.** Subtract the time spent looking at the product, the result and the final mark. Read each remaining line once, allow time to see the action it qualifies, then cut redundant adjectives and repeated claims. A line of three words can stay for a bar while three different pictures act on it. A fast edit can have remarkably little copy. Never add filler to make a text percentage.
 
-- **Build a phrase around a fixed point.** Shape it at the final size. Make space a few frames before an arrival. Move previously seen words as a group. Let a new group be briefly warmer, softer or masked by the last edge. Bring it to crisp ink quickly. Delay the word that changes the meaning. Keep punctuation attached.
-- **Hand a word to the interface.** Set an editorial verb and a live value in one composition. Once the value is understood, the real control can own it. Preserve its position while the surrounding surface assembles. Animate the input, neighboring state, actual change and dependent result in their proper order. The most beautiful frame should show what the product can do.
-- **Interrupt and return.** Keep a phrase open across a very short visual proof. Return to the same words at the same coordinates with one precise difference. Or hold the phrase still and replace the material going through it. The eye should know what changed immediately.
-- **Change the scale of the idea.** Establish one relationship, show it operating on several items, then resolve the hardest case in a more intimate view. Build the density with individual shapes or words, not copies of a window. An exception gives the sequence a reason to exist.
-- **Give a phrase an exit.** Reuse the mask in a new direction, let its highlight become a selection, release its parts along the path they describe, or cut to a shape already present inside a letter. A change of appearance only earns the cut when it delivers the next idea.
+Place the finished line on the shot first. In a wide frame begin around x 50%, y 46–53% by visible bounds. When the subject fills the middle, try a centered line above it with a real margin. Give it contrast and breathing space throughout the read. If part of the wording would spill onto a second row, shorten the thought or place the next clause after a visual answer.
 
-See [Type and visual effects](type-and-vfx.md#active-typography) for practical tools. Choose a small consistent vocabulary. Surprising uses of one familiar mechanism are usually more convincing than a collection of unrelated tricks.
+**Choose how the next idea arrives.** For a new phrase, compare a direct cut against one small change in position, color or focus. For an addition, choose final slots or a balanced shift of the existing group. For a substitution, hold the shared prefix and baseline. For a transition, free a place for a real result or move the phrase with its surface. One of these decisions can be enough. Keep punctuation with its word. Leave wordplay out unless language itself is the feature. [Measure the actual type](type-and-vfx.md#one-place-to-read).
+
+- **Stage a reveal around the phrase.** An object is still clearing the old shot when the line appears. Keep a clean region for the words while near and far elements depart at different speeds. A receding subject can become an enormous soft foreground edge in the next shot. Test a straight cut through its fastest moment.
+- **Hand a value to the interface.** Once understood, a highlighted value stays as its neighbors clear. The genuine control takes over that value. Animate the input, neighboring state, actual change and dependent result in their proper order. Read the change with the pointer hidden.
+- **Interrupt and return.** Keep a phrase open across a very short visual proof. Return to the same words at the same coordinates with one precise difference. Or hold the phrase still and replace the material going through it.
+- **Change the scale of the idea.** Establish one relationship, show it operating on several items, then resolve the hardest case in a more intimate view. Build density with real details of the result. A repeated wall of windows rarely says anything.
+- **Separate the clocks.** Finish an object's travel while its scale is just accelerating. Show some of the next scene inside the active silhouette before it covers the frame. Let the next line read while a peripheral edge finishes. Give light, velocity and focus different peaks.
 
 ### Test the motion on the board
 
-A row of attractive stills can hide a static edit. Put three small drawings under the most challenging image. Show the start of the move, the instant its meaning changes and the first clean result. Mark the frame, the moving contour, the real text and the part that stays fixed. Include the occluded middle even when it would make a poor poster. Test whether a viewer could follow the same subject through all three.
+A row of attractive stills can hide a static edit. Put five small drawings under the most challenging image. Show the start of the move, the instant of peak speed, the hidden join, the first useful read and the last moving edge. Mark the frames, the moving contour, the real text and the part that stays fixed. Include the occluded middle even when it would make a poor poster. Test whether a viewer could follow the same subject through all five.
 
-For example, take a correction from a proofing tool. Show the highlighted date in the invitation. The underline detaches from the selection, splits to create the strokes of the corrected day, and settles back into the real document. The invitation stays in the same place. [Try the coverage transfer](type-and-vfx.md#let-one-stroke-open-into-letters) for the short change in the middle. If the correction is harder to read than a precise cut, give that frame to the result.
+For example, consider the command that applies an edit to a photograph. A specific rectangular selection is already visible. The photograph changes in that region. A full-size example takes its place. Keep the same point on the edge in all three views. Try two approaches, a cut when the sharp edge matches or a few frames of local exposure moving outward. Which gets the eye to the result sooner? Keep actual product animation distinct from the editorial enlargement.
 
-Check the latest version against the entire series. A second film with a different story can still share every movement, from the first accent to the timing of the handoff. Compare the entrances side by side, then compare the strongest midpoints with their labels hidden. Change the underlying motion if the films look interchangeable.
+For a series compare the openings, strongest midpoints and returns with the labels hidden. Check more than palette. If the films all follow a small sentence, a diagram, a screen, another sentence and the same musical stop, change how the subjects move, when they appear and how the sound develops.
 
 ### Choose the mix for this brief
 
-For a high-energy, type-led launch, one useful rough board gives about a third of the running time to kinetic copy, another third to product-specific visual effects, about a quarter to animated interface evidence, and very little to literal footage or modeled examples. Several roles can coexist in one picture. Use a different mix when the assignment calls for it. If an app demonstration takes over, shorten navigation and show what the interesting action does. If an elaborate rendered example takes over, make its most telling change the transition back to the product. A cast of characters or a cinematic subplot is rarely necessary.
+In a launch, let graphic movement do most of the explaining. Words can lead a sequence even when they travel only a few pixels. Several brief, fully animated glimpses of operation give credibility. A few literal frames can supply scale or texture. Use only as much footage or modeled example as the promise needs. A character, scene or elaborate model is easy to remember at the expense of the actual product.
 
 Compose each interface glimpse from primary evidence. Preserve the recognizable surface around the action. Match type, icon proportions, color, spacing, focus states, selection logic, cursor and timing. Deliberately animate a few interdependent parts. For instance, an edit can change the selection, make the neighboring content reflow and adjust the summary as it commits. A hero control floating on an unrelated gradient can look invented. Rehearse the proof with both camera and pointer disabled. Can the viewer still point to what happened?
 
@@ -88,7 +92,26 @@ Step through native frames in the important windows. Use the actual presentation
 | What hits the ear? | Note the first audible movement, attack, strongest motion and tail. A percussive sound can prepare the cut, coincide with it or land on the final contact. |
 | What will you keep? | Transfer one idea about timing, focus or construction to fresh imagery. Identify deliberate departures from the reference. |
 
-Some measurements from frame studies show how different fast motion can feel. They are examples to reason from.
+### Distinguish the decisions
+
+In a detailed study, [make numbered sheets](tools.md#read-every-other-frame) every other source frame and revisit short windows at **every** frame, including odd frames at the ends. Check for presentation offsets, variable cadence and duplicate frames before timing a cut. A 2 × 2 reel often presents four independent jobs. Crop the panels. Watch for different loop lengths. For a montage study repeated subjects without assuming that two excerpts are independent evidence. Separate what the eye sees from hypotheses about how it was made.
+
+The following observations come from individual frames, using fractions of a wide image. They form a starting point for a brief **without** supplied references. Choose the decision that solves the current cut. Preserve the logic in new artwork, copy and timing.
+
+| Observed at source rate | Why it works | Trial in a 60 fps edit |
+| --- | --- | --- |
+| At about 24 fps a ready-to-read word joins a clearing image ring. Its horizontal center over five frames is about 52.7, 51.3, 50.7, 50.5 and 50.2%. Its vertical center stays at 50%. | The eye can read while the movement resolves. The nearest objects travel much farther. | Start within 3% of the reading position. Halve the remaining horizontal distance about every 2–3 frames. Let near edges keep moving past the center. |
+| At 60 fps whole words enter at offsets 0, 8, 16, 23. Their final slots are reserved. Each moves less than 1.2% W. A rectangular accent clears briefly between words. | The accent shows when to look. A value survives and becomes part of a diagram. | Check the last word as a single value. Grow the real UI around that position. Choose the stagger by speech or contact. |
+| At 30 fps successive endings start at the same horizontal position, even as the last word gets shorter. The first is absent for one frame before a new one resolves in roughly three. | A short replacement feels quick because the reader keeps the beginning. | Use one baseline, remove the old value and try 4–8 frames to the new ink. Keep a familiar prefix stationary. |
+| A line above the product adds four words seven frames apart at 30 fps. The first rises about 2% H over five frames. The whole line later travels with the picture. | The words and the surface share a space. | Test an entrance of 10 frames and 14-frame spacing. Move the entire group on exit. Give the product the center. |
+| A small picture uses around 9% W inside a line at 30 fps. Its width reaches 17%, then nearly fills the screen on the next cut. | No long drive through all the intervening scales. | Reserve a real gap for the image. Carry one exact detail into a new full-frame view on the fast part of the move. |
+| At 60 fps two sets of photographs speed up along different paths on either side of one sharp word. A hard cut places new text over a darker patch of another image. | A change of scene keeps the same place to read. | Compare stationary and slowly moving type. Keep focus local. Match the destination's contrast before timing the cut. |
+| A dark tooltip near (81%, 29%) travels to (50%, 48%) over 16 frames at 30 fps. Width goes from 8 to 22%, then rapidly to 90% over another nine frames. | Travel and growth peak separately. The next surface is already visible inside the shape. | Use independent progress curves. Look for an incoming detail inside the old space before it reaches full coverage. |
+| One small object in the corner is visible almost three seconds before the camera needs it. The next caption appears on its face. | The turn looks believable because the destination was established. | Compose the following shot into the edge of the current one. Keep its lighting and the direction of the shared plane consistent. |
+
+**Be selective.** A voice-led explanation can leave a claim off screen. A silent cut cannot. A montage can change topic every half second. A launch needs a single case the viewer can follow. A demo may include a large cursor, a dense grid, a decorative face or a fragmented title. Study the timing even when that composition conflicts with the brief. If an effect risks flashing, test fewer reversals and smaller regions.
+
+A few more timing studies for different kinds of change.
 
 - At 60 fps, three words enter around frames 0, 27 and 54. One word briefly picks up the brand color at a time. Between frames 64 and 74 the words open a gap. Exactly on frame 75, a picture and two new text groups replace them. The picture spends another eight frames seating itself. Anticipation makes a hard cut feel continuous.
 - At 30 fps, a phrase grows on frames 3, 13, 23 and 35. Four tiny corners mark out the huge area the next thought will need. In the next beat, a central symbol and two streams of images complete the thought. Later an outline opens into light over only four frames. The light recedes for more than half a second while the new input is already active. Animate area, intensity and response separately.
@@ -98,6 +121,7 @@ Some measurements from frame studies show how different fast motion can feel. Th
 - A projected panel breaks into pieces derived from its visible faces. As the pieces separate, paths appear on a dark field. About 0.37 seconds later the paths reach a new image. Draw the frame with both worlds present.
 - Four small actions share a single background. One is landing as the next reaches peak speed. The animated title is already complete when the first two actions reach their marks. This works when each small view communicates without reading a paragraph.
 - A paper cutout and the lit ridge in a different medium occupy the same part of the frame. A brief drop in resolution bridges their remaining differences. Later, a single changing verb turns a collection of pictures into a full image.
+- In one 60 fps study a small high attack anticipates the change to black by about two frames. Nine images then succeed one another about eight frames apart under one increasingly readable word. No nine extra impacts. The largest change in orchestration comes as most of the picture empties. At the end an earlier transition repeats on an entirely different body in motion. The music stops on the return, leaving room to hear the smallest moving part wind down.
 - Two filled circles establish a spacing rule, become containers, then meet twice on progressively smaller arcs. One circle becomes negative space in the mark on the final sound. The name joins in the decay. Direct this backwards from the final vector artwork.
 
 Use [study.py](../scripts/study.py) to locate windows and inspect possible scale changes. Compare the shortlist by eye. A high pixel count can come from camera travel, texture, changing exposure or noise. A nearly static frame can carry the most important change in the film. [Compare two moments](tools.md#compare-two-moments) handles different source rates and offsets.
@@ -109,6 +133,31 @@ Use [study.py](../scripts/study.py) to locate windows and inspect possible scale
 3. **Prove the premise.** Author original, persuasive example content. Keep what demonstrates real leverage. In the board cover the name, then cover the example. If each version could be selling something different, correct the central sentence.
 4. **Create contrast.** Plan one sustained transformation, a compressed series and a very easy read. Break up equal-length scenes. Balance negative space against rich detail. Change the medium or the relationship while a stable part ties it together. Save one consequence for the end.
 5. **Score the idea.** Place a melodic or textural return at the visual return. Give a large movement a smaller companion sound. Use room tone or a breath of silence where the eye is already busy. Cut the cue and story together, retaining a deliberate finish.
+
+### Develop one visual rule
+
+Take an actual relationship in the product. Demonstrate the relationship once very clearly. Let the audience recognize it again as it changes medium. The visual family can include a single word on plain stock and an intricate world.
+
+| Premise | First read | A harder variation | What proves the idea |
+| --- | --- | --- | --- |
+| The selection determines the count | One mark per item | Reorganize the same marks by a new condition. Keep their identities and sample a few by eye. | The marks form the new value and return to the correct rows. |
+| A tool controls reflection | Two real edges register | Move the plane, let light split across the edge of a letter and let the reflected shape become part of the control. | The viewer can see which stroke they would draw and which appears because of their setting. |
+| A question follows a thought | A short word replaces a long question | A tiny part of the answer grows into the next question. The material of the source survives the scale change. | A later answer depends on exactly the context that word carried. |
+| A surface changes a sound | The same touch produces two different tails | Resolve the texture of the struck surface inside its vibrating silhouette. Carry the pattern into the timing control. | Remove the picture. The audience can still hear what the changed word did. |
+
+Keep examples from turning into templates. Choose the simplest geometry that can do the job. Refine the finish at three distances. The silhouette and the first word should survive a phone. At arm’s length, protect thickness, occlusion, focal plane, negative space and the actual direction of force. In a close-up, check the last fibers, variable reflection, motion blur at crossings, shadows lifting away from the contact and the way a material comes to rest. Let fine detail fade below pixel scale without sparkling. Inspect the compressed moving image.
+
+As a practical test, name the subject on both sides of each ambitious transition. Name what stayed put or moved continuously. A light traveling down a groove can be the source of the next reflection. A full-screen texture that has nothing to do with either subject needs another reason to be there. Try one cut with the cleverest effect removed and check which version makes the product easier to remember.
+
+### Let a recording change the picture
+
+Choose a passage that can determine a real movement. Listen past the first drop or the loudest bar. Two interlocking voices may suggest two edges, a borrowed breath an interruption, a quick run the exact number of changes in a series. A room, breath or resonant tail can make the smallest frame feel physical.
+
+1. Find an opening you would play twice. Audition at least two distinct musical directions. For a distinctive score compare performed instruments, composed electronic detail and a less obvious choice that changes the idea. Check both the composition and the exact performance. A public-domain composition alone says little about a modern recording.
+2. Place the end first. Find a complete cadence with its release. Mark a change in instrumentation and at least one place the music can give way to the product. Play the entire arrangement without picture or foley. Check harmony, phrase lengths, note attacks and the decay across each edit. Preserve natural fluctuation in a performance.
+3. Put the opening, change of scale, hardest cut, most delicate action and ending against the recording. Compare a position just before the beat with one just after. Let the ear anticipate at least one visible event. Keep sustained motion over some accents. A musical change can animate an almost still picture.
+4. Build a few recognizable sounds from specific sources. Choose a material, its excitation and the response of the space. Design a sound for a change that actually happens. Give the entrance and the return different weight. Move high frequencies or the room further back for a distant view. Let some motions stay completely silent.
+5. [Hear the full alternatives](tools.md#listen-against-one-picture), then just the weakest four seconds. Listen to music alone, effects alone, together and in a bandwidth-limited mono check. If a delicate sound vanishes, first make space in the competing voice. If the combined version feels slower, remove explicit hits and compare again. Recheck the encoded master.
 
 ### Direct the hardest second
 

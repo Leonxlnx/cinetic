@@ -26,7 +26,7 @@ def _ease(x):
     return 1.0 - (1.0 - x) ** 4 * (1.0 + 4.0 * x)
 
 
-def title(file, text, *, size=116, frame=(1920, 1080), center=(0.5, 0.5), margin=0.09,
+def title(file, text, *, size=88, frame=(1920, 1080), center=(0.5, 0.5), margin=0.09,
           tracking=0.0, axes=None):
     """Shape and optically center one editorial line. Never shrink it silently.
 
@@ -43,6 +43,92 @@ def title(file, text, *, size=116, frame=(1920, 1080), center=(0.5, 0.5), margin
     if not run.fits((w * margin, h * margin, w * (1 - margin), h * (1 - margin))):
         raise ValueError("Display ink leaves the safe area. Rephrase or stage two successive reads.")
     return run
+
+
+def alternates(file, lines, *, prefix="", size=88, frame=(1920, 1080), center=(.5, .5),
+               margin=.09, tracking=0.0, axes=None):
+    """Align several readings on one baseline. Shape each complete version.
+
+    For a shared left-to-right prefix reserve the width of the longest version.
+    Align all prefixes, including a reading of the prefix alone, to one origin.
+    Without a prefix, center each by its own ink.
+    Return Placed runs for individual drawing, selection or Phrase construction.
+    """
+    if isinstance(lines, str) or not isinstance(prefix, str):
+        raise ValueError("Provide separate lines and an optional common prefix.")
+    choices = tuple(lines)
+    if len(choices) < 2 or not all(isinstance(s, str) and s.strip() and
+                                   s == s.strip() and len(s.splitlines()) == 1 for s in choices):
+        raise ValueError("Provide at least two single lines, without surrounding whitespace.")
+    if prefix and (prefix.strip() != prefix or
+                   any(s != prefix and not s.startswith(prefix + " ") for s in choices)):
+        raise ValueError("Use a shared prefix ending at a word boundary before a replacement.")
+    w, h = frame
+    cx, cy = center
+    _check(w, h, cx, cy, margin, size, tracking)
+    if not (min(w, h, size) > 0 and 0 <= margin < .5 and 0 <= cx <= 1 and 0 <= cy <= 1):
+        raise ValueError("Check size, center, frame and safe margins.")
+    px = size * min(w, h) / 1080
+    axes = lt.check_face(file, axes)
+    layouts = [lt.shape(file, text, tracking=tracking, axes=axes) for text in choices]
+    probes = [line.place(px, 0, 0) for line in layouts]
+    if prefix:
+        marks = [p.select(prefix) for p in probes]
+        # Context-dependent shaping and mixed directions can change the origin.
+        a = marks[0]
+        if any(abs(m.left) > .01 or abs(a.advance - m.advance) > .01 or
+               a.path != m.path for m in marks):
+            raise ValueError("Use a stable left-to-right prefix and shaping context.")
+    left, top, right, bottom = zip(*(p.ink for p in probes))
+    baseline = cy * h - .5 * (min(top) + max(bottom))
+    common_x = cx * w - .5 * (min(left) + max(right))
+    runs = tuple(line.place(px, common_x if prefix else cx * w - .5 * (l + r), baseline)
+                 for line, l, r in zip(layouts, left, right))
+    safe = w * margin, h * margin, w * (1 - margin), h * (1 - margin)
+    if not all(p.fits(safe) for p in runs):
+        raise ValueError("A reading leaves the safe area. Rephrase or change the shot.")
+    return runs
+
+
+@dataclass(frozen=True)
+class Reading:
+    """A full-size group already in view. Remaining motion falls from one to zero."""
+
+    ink: lt.Ink
+    dx: float
+    dy: float
+    remaining: float
+
+    @property
+    def box(self):
+        l, t, r, b = self.ink.ink
+        return l + self.dx, t + self.dy, r + self.dx, b + self.dy
+
+    def draw(self, canvas, color, *, start_color=None, blur=0):
+        """Pass ARGB inks and a local blur sigma in pixels. No scaling or masking."""
+        _check(blur)
+        if blur < 0:
+            raise ValueError("Blur sigma must be nonnegative.")
+        u = self.remaining
+        if start_color is not None and u:
+            channels = (24, 16, 8, 0)
+            color = sum(round((1 - u) * ((int(color) >> b) & 255) +
+                              u * ((int(start_color) >> b) & 255)) << b for b in channels)
+        paint = sk.Paint(AntiAlias=True, Color=color)
+        if blur * u > .15:
+            paint.setMaskFilter(sk.MaskFilter.MakeBlur(sk.kNormal_BlurStyle, blur * u))
+        canvas.save()
+        try:
+            canvas.translate(self.dx, self.dy)
+            canvas.drawPath(self.ink.path, paint)
+        finally:
+            canvas.restore()
+
+
+def _remaining(age, half):
+    # Clip the last fraction of a pixel after seven half-lives, including at the boundary.
+    u = max(0., min(7., age / half))
+    return (2. ** (7. - u) - 1.) / 127.
 
 
 @dataclass(frozen=True)
@@ -131,6 +217,33 @@ class Phrase:
             widths.append(center - (a + b) / 2)
         self.parts, self.shifts = tuple(parts), tuple(widths[:-1] + [0.0])
         self.run = run
+
+    def read(self, t, starts, *, half, offset=(0., 0.), balance=False, lead=0.):
+        """Cut groups on at full size. Return only groups already present.
+
+        By default each appears in its final slot. With balance=True, move the
+        existing phrase as one unit to center the new line, starting lead time
+        units early. Motion halves approximately every half units. Use one clock.
+        Offset is the initial displacement of each new group in local pixels.
+        """
+        times = tuple(starts)
+        x, y = offset
+        _check(t, half, x, y, lead, *times)
+        if (len(times) != len(self.parts) or half <= 0 or lead < 0 or
+                any(b < a for a, b in zip(times, times[1:])) or lead and not balance):
+            raise ValueError("Use one ordered onset per group, positive half-life and lead only with balance.")
+        shift = 0.
+        if balance:
+            # Summed residuals give an exact zero when every move is complete.
+            for j in range(1, len(times)):
+                shift += (self.shifts[j-1] - self.shifts[j]) * _remaining(t + lead - times[j], half)
+        visible = []
+        for part, onset in zip(self.parts, times):
+            if t < onset:
+                break
+            u = _remaining(t - onset, half)
+            visible.append(Reading(part, shift + x * u, y * u, u))
+        return tuple(visible)
 
     def at(self, t, starts, *, duration, lead=0.0, move=None):
         """Return Word objects. starts are the beginnings of visible entrances.
@@ -404,6 +517,43 @@ def ink_contacts(fixed, moving, *, gap=0, threshold=1 / 16):
         zone[dy:] |= near[:-dy] <= dx
         zone[:-dy] |= near[dy:] <= dx
     return zone & b
+
+
+def ink_change(mask, rendered, without, *, scale=1.0):
+    """Compare two registered RGB crops, with and without a single group of ink.
+
+    Returns coverage in [0,1] and the signed difference in 8-bit Rec.709 luma
+    code values after the same area reduction. Use the intended ink footprint,
+    before occlusion. Inspect fading stems, foreground hits and changes of sign.
+    This is a local check for lost contrast, not a measure of legibility.
+    """
+    inside = _coverage(mask)
+    on, off = np.asarray(rendered), np.asarray(without)
+    if (on.shape != inside.shape + (3,) or off.shape != on.shape or
+            on.dtype != np.uint8 or off.dtype != np.uint8):
+        raise ValueError("Supply two matching RGB uint8 crops registered to the mask.")
+    _check(scale)
+    if not 0 < scale <= 1:
+        raise ValueError("Choose a positive output scale no larger than one.")
+    # Luma is a linear combination of code values. Integrate the *signed*
+    # difference so light and dark parts of the same output pixel can cancel.
+    rgb = on.astype(np.float32) - off
+    change = rgb @ np.array([.2126, .7152, .0722], dtype=np.float32)
+    crop = np.stack((inside, change), axis=-1).astype(np.float32, copy=False)
+    for axis in (1, 0):
+        src = np.moveaxis(crop, axis, 0)
+        n = len(src)
+        m = max(1, round(n * scale))
+        if m == n:
+            continue
+        x = np.arange(m + 1, dtype=np.float64) * n / m
+        i = np.minimum(x.astype(int), n - 1)
+        total = np.zeros((n + 1, *src.shape[1:]), dtype=np.float64)
+        np.cumsum(src, axis=0, dtype=np.float64, out=total[1:])
+        boundary = total[i] + src[i] * (x - i)[:, None, None]
+        reduced = np.diff(boundary, axis=0) * (m / n)
+        crop = np.moveaxis(reduced, 0, axis)
+    return np.clip(crop[..., 0], 0, 1), crop[..., 1]
 
 
 class InkFlow:

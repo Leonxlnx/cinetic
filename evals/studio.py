@@ -18,8 +18,9 @@ FILES = (
     "LICENSE.txt",
     "SKILL.md",
     "agents/openai.yaml",
-    "assets/review.html",
+    "assets/listen.html",
     "assets/pair.html",
+    "assets/review.html",
     "assets/script.html",
     "references/catalog.json",
     "references/directing.md",
@@ -28,6 +29,7 @@ FILES = (
     "references/type-and-vfx.md",
     "scripts/kinetic.py",
     "scripts/lettering.py",
+    "scripts/listen.py",
     "scripts/motion.py",
     "scripts/review.py",
     "scripts/rhythm.py",
@@ -40,7 +42,7 @@ FILES = (
 def bundle(archive):
     """Package the skill with one root and an explicit allowlist."""
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as out:
-        for name in FILES:
+        for name in sorted(FILES):
             p = SKILL / name
             assert not p.is_symlink() and p.resolve().is_relative_to(SKILL.resolve())
             data = p.read_bytes()
@@ -54,7 +56,11 @@ def bundle(archive):
                         continue
                     target = (p.parent / link.split("#")[0]).resolve()
                     assert target.relative_to(SKILL.resolve()).as_posix() in FILES, link
-            spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 12, 0, 0, 0))
+                    if "#" in link:
+                        heads = re.findall(r"^#+ (.+?) *$", target.read_text("utf8"), re.M)
+                        ids = [re.sub(r"[^\w\- ]", "", s.casefold()).replace(" ", "-") for s in heads]
+                        assert ids.count(link.split("#", 1)[1]) == 1, link
+            spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 14, 0, 0, 0))
             spec.create_system = 3
             spec.external_attr = 0o100644 << 16
             out.writestr(spec, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
@@ -84,6 +90,8 @@ def exercise(root, font):
     sys.path.insert(0, str(scripts))
     import kinetic as kt
     import lettering as lt
+    import listen
+    import rhythm
     import skia as sk
     import motion
     import review
@@ -120,6 +128,54 @@ def exercise(root, font):
     kt.divide(canvas, line, paint, 123, normal=(1, 0.3), slide=-23)
     assert np.any(frame.makeImageSnapshot().toarray() != reference)
     kt.roll(canvas, line, kt.title(font, "A shorter line"), 0.5, paint)
+    print("Checking the placement and changing emphasis of a single reading line")
+    variants = kt.alternates(font, ["Read the", "Read the label", "Read the page", "Read the proof"],
+                             prefix="Read the", tracking=-.01)
+    common = [l.select("Read the") for l in variants]
+    assert len({l.baseline for l in variants}) == 1
+    assert all(np.allclose(l.ink, common[0].ink) for l in common)
+    center = (min(l.ink[0] for l in variants) + max(l.ink[2] for l in variants)) / 2
+    assert abs(center - 960) < .02
+    for v in kt.alternates(font, ["Label", "Page"], frame=(1280, 720)):
+        assert abs(v.anchor()[0] - 640) < .02
+    assert groups.read(-.01, (0, 20, 40), half=2) == ()
+    placed = groups.read(20, (0, 20, 40), half=2, offset=(8, 15))
+    assert len(placed) == 2 and placed[0].box == groups.parts[0].ink
+    assert placed[1].dy == 15 and placed[1].remaining == 1
+    assert np.isclose(placed[1].box[0], placed[1].ink.ink[0] + 8)
+    halfway = groups.read(22, (0, 20, 40), half=2, offset=(8, 15))[-1]
+    assert .49 < halfway.remaining < .50
+    for part in placed:
+        part.draw(canvas, 0xFF202223, start_color=0xFF72415D, blur=2)
+    timing = dict(starts=(0, 20, 40), half=2.1, balance=True, lead=3)
+    assert abs(sum(groups.read(16, **timing)[0].box[::2]) / 2 - 960) < .02
+    for f in (20, 20.25, 40, 41, 46, 60):
+        read = groups.read(f, **timing)
+        assert len({p.dx for p in read}) == 1 and not any(p.dy for p in read)
+    canvas.clear(0)
+    for part in read:
+        assert part.dx == part.dy == part.remaining == 0
+        part.draw(canvas, 0xFF202223, start_color=0xFF72415D, blur=2)
+    assert np.abs(frame.makeImageSnapshot().toarray().astype(float) - reference).mean() < .1
+    for rejected in (lambda: kt.alternates(font, ["a", "b"], prefix="a"),
+                     lambda: kt.alternates(font, ["First", "Second\nline"]),
+                     lambda: kt.alternates(font, ["x", "y"], center=(.99, .5)),
+                     lambda: groups.read(10, (10, 0, 35), half=2),
+                     lambda: groups.read(10, (0, 20, 40), half=0),
+                     lambda: groups.read(10, (0, 20, 40), half=3, lead=2)):
+        try:
+            rejected()
+        except ValueError:
+            continue
+        raise AssertionError("Invalid reading input did not raise")
+    # A one-pixel luma reversal cancels itself when two neighboring strokes mix.
+    stripe = np.zeros((6, 12, 3), np.uint8)
+    stripe[:, ::2] = 255
+    footprint = np.ones(stripe.shape[:2])
+    coverage, change = kt.ink_change(footprint, stripe, 255 - stripe, scale=.5)
+    assert coverage.shape == (3, 6) and coverage.min() == 1 and np.abs(change).max() < .001
+    _, change = kt.ink_change(footprint, stripe, 255 - stripe)
+    assert change[0, 0] > 254.9 and change[0, 1] < -254.9
     # A sweeping accent can hit a letter between clean frame centers.
     fixed = np.zeros((31, 31), np.float32)
     fixed[10, 7:24] = fixed[20, 7:24] = 1
@@ -203,7 +259,7 @@ def exercise(root, font):
     assert "/*SCRIPT_DATA*/" not in content
 
     print("Checking the offline catalog and the lettering tools")
-    for name in ("sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
+    for name in ("listen.py", "sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
         assert "usage" in cli(name, "--help").lower()
     options = cli("sound.py", "suggest", "music", "--avoid", "Cold Funk", "--shortlist", "3")
     assert "Cold Funk" not in options
@@ -212,9 +268,12 @@ def exercise(root, font):
     assert "kv-pool" not in cli("sound.py", "suggest", "music", "Arena")
     music = json.loads((root / SKILL.name / "references" / "catalog.json").read_text(encoding="utf-8"))
     pages = [row["source"] for row in music["music"].values()]
-    assert len(set(pages)) == len(pages) >= 59
+    assert len(set(pages)) == len(pages) >= 70
     assert "Ketsa.uk" in cli("sound.py", "suggest", "music", "Funk Trunk")
-    assert len(music["fx"]) >= 40
+    assert len(music["fx"]) >= 57
+    assert "Kimiko Ishizaka" in cli("sound.py", "suggest", "music", "--match", "piano canon")
+    assert "DenisChardonnet" in cli("sound.py", "suggest", "fx", "Great Page that Turns 1")
+    assert "Musopen String Quartet" in cli("sound.py", "suggest", "music", "--match", "pizzicato Borodin")
     used = root / "earlier credits.md"
     used.write_text("[Previous](" + music["music"]["Clockwork"]["source"] + ")\n", encoding="utf-8")
     picks = ["sound.py", "suggest", "music", "--prefer", "chilled mechanical plucked", "--shortlist", "1"]
@@ -370,6 +429,68 @@ def exercise(root, font):
     levels = st.audition([(movie, 0.05), (movie, 0.40)], root / "listen.wav", seconds=1.4)
     assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
     assert abs(levels[1]["at_s"] - 1.9) < 1e-6
+
+    print("Checking a delayed mechanical response to the selected frequency band")
+    pure = np.sin(2 * np.pi * 1000 * times) * .1
+    opposed = np.stack((pure, -pure), axis=1)
+    p = rhythm.pressure(opposed, (750, 1250), window_ms=30, start=1)
+    assert p.at(.999) == p.at(1) == 0
+    assert abs(p.at(1.5) - (20 * np.log10(.1 / 2**.5) + 50) / 30) < .001
+    assert rhythm.pressure(opposed, (0, 230)).at(1.5) < 1e-10  # Very small onset leak, then release.
+    for z in (.6, 1., 1.65):
+        spring = p.flex(8, z)
+        v = spring.at([2.4, .87, 1.5, 5.2])
+        assert v[1] == 0 and abs(v[3]) < 1e-5 and abs(v[0] - p.at(2.4)) < .001
+        assert np.allclose(v, [spring.at(i) for i in [2.4, .87, 1.5, 5.2]])
+
+    print("Checking matched-level playback against a shared picture")
+    cues = root / "listen.json"
+    cues.write_text(json.dumps([
+        dict(frame=90, action="Second", note="Keep </script> as text."),
+        dict(frame=12, action="First", before=.3, after=.7),
+    ]), encoding="utf-8")
+    guide = root / "comparison"
+    clip = root / "listen.wav"
+    cli("listen.py", movie, "--picture", picture, "--compare", "--speaker",
+        "--cues", cues, "--out", guide)
+    rows = json.loads((guide / "guide.json").read_bytes())
+    assert len(rows) == 2 and rows[1]["small"] and not rows[0]["small"]
+    assert abs(rows[0]["lufs"] - rows[1]["lufs"]) < .4
+    for row in rows:
+        assert row["picture"] and row["seconds"] == 2 and row["fps"] == 60
+        assert row["cues"][0]["start"] == 0 and row["cues"][1]["end"] == 2
+        assert row["peak"] <= -1 and len(row["wave"]) == 120
+        assert (guide / row["src"]).is_file()
+    text = (guide / "index.html").read_text(encoding="utf-8")
+    assert text.count("</script>") == 1 and "/*AUDIO*/" not in text and "Keep </script>" not in text
+    assert str(root).replace("\\", "/") not in text.replace("\\", "/")
+    foley = root / "effects.wav"
+    with wave.open(str(foley), "wb") as stream:
+        stream.setnchannels(2)
+        stream.setsampwidth(2)
+        stream.setframerate(st.RATE)
+        stream.writeframes((stereo * 6000).astype("<i2").tobytes())
+    assert rhythm.decode(foley, rate=48000, stereo=True).shape == stereo.shape
+    cli("listen.py", movie, "--effects", foley, "--cues", cues, "--out", root / "layers")
+    entry, = json.loads((root / "layers" / "guide.json").read_bytes())
+    layer = entry["effects"]
+    assert abs(layer["lufs"] - listen.meter(foley)["lufs"]) < .35
+    assert len(layer["wave"]) == len(entry["wave"]) == 120
+    cmd = ["ffmpeg", "-v", "error", "-i"]
+    opts = ["-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"]
+    assert subprocess.check_output(cmd + [movie] + opts) == subprocess.check_output(
+        cmd + [root / "layers" / layer["src"]] + opts
+    )
+    original = listen.track(clip, root, "Audio only", "one")
+    assert original["src"] == clip.name and not original["picture"]
+    for bad in (dict(original, src="//host/path"), dict(original, link="javascript:void(0)"),
+                dict(entry, effects=dict(layer, src="//outside"))):
+        try:
+            listen.page([bad])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Only local links belong in the listening room")
     plan = [
         {"frame": 0, "kind": "product", "label": "Source", "sample": 7},
         {"frame": 55, "kind": "action", "label": "Cut", "feature": "Align", "sample": 60},
@@ -448,6 +569,39 @@ def exercise(root, font):
     assert sample["frames"] == 120 and sample["scale_runs"] is None
     assert len(sample["samples"]) == 19
 
+    # Examine an isolated dark value and an empty field at a fixed exposure.
+    sample_box = np.full((100, 160, 3), 255, np.uint8)
+    band = [.35, .35, .66, .72]
+    assert study._ink_box(sample_box, band, "dark") == {"box": None}
+    sample_box[44:56, 68:92] = 15
+    dark = study._ink_box(sample_box, band, "dark")
+    assert dark == dict(box=[68, 44, 92, 56], center_pct=[50, 50],
+                        size_pct=[15, 12], touches_region=False)
+    assert study._ink_box(255 - sample_box, band, "light") == dark
+    assert study._ink_box(sample_box, [.45, .35, .66, .7], "dark")["touches_region"]
+    sheets = root / "step inside"
+    cli("study.py", movie, "--every", "2", "--span", "7", "37", "--panel", "all",
+        "--region", ".1", ".1", ".9", ".9", "--ink", "dark", "--out", sheets)
+    study_bytes = (sheets / "sequence.json").read_bytes()
+    record = json.loads(study_bytes)[0]
+    assert list(record["views"]) == ["tl", "tr", "bl", "br"]
+    assert record["first"] == 7 and record["stop"] == 37
+    assert abs(record["times"][0] - 7 / 60) < .00001
+    assert abs(record["times"][-1] - .6) < .00001
+    for part in record["views"].values():
+        assert part["frames"] == list(range(7, 37, 2)) and part["extra"][-1] == 36
+        assert not set(part["frames"]) & set(part["extra"])
+        assert len(part["ink"]) == len(part["motion"]) == 30
+        for sheet in part["sheets"] + part["checks"]:
+            assert (sheets / sheet).read_bytes().startswith(b"\x89PNG")
+    try:
+        study.sequence([movie], sheets, 1)
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("Previous contact sheets could be overwritten.")
+    assert (sheets / "sequence.json").read_bytes() == study_bytes
+
     # An event moves later in the second cut. Its time zero must still line
     # up with the first cut, including on all steps that hold the slower clip.
     slower = root / "second cut.mp4"
@@ -476,7 +630,7 @@ def exercise(root, font):
 
     windows = root / "two times"
     cli("study.py", movie, slower, "--pair", "54", "36", "--before", ".1",
-        "--after", ".2", "--sound", "--out", windows)
+        "--after", ".2", "--views", "full", "br", "--sound", "--out", windows)
     study_file = windows / "pair.json"
     before = study_file.read_bytes()
     pair = json.loads(before)
@@ -490,6 +644,17 @@ def exercise(root, font):
         assert (windows / s["sheet"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
         assert "peak_dbfs" in s["a"] and "peak_dbfs" not in s["b"]
     assert pair["tracks"]["b"]["audio"] is None
+    import base64
+    assert pair["tile"] == 6 and pair["tracks"]["b"]["view"] == "br"
+    for side in "ab":
+        track = pair["tracks"][side]
+        assert track["view"] == ("full" if side == "a" else "br")
+        w, h = track["preview"]
+        for s in pair["steps"]:
+            state = s[side]
+            cells = base64.b64decode(track["tiles"].get(str(state["frame"]), ""))
+            assert not cells or len(cells) == ((w + 5) // 6) * ((h + 5) // 6)
+            assert abs(sum(cells) / (w*h) - state["area"]) <= .0000051
     with wave.open(str(windows / "a.wav"), "rb") as f:
         assert (f.getframerate(), f.getnchannels(), f.getnframes()) == (48000, 2, 14400)
     page = (windows / "index.html").read_text(encoding="utf-8")

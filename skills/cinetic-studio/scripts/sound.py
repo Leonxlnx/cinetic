@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 
 def page_id(addr):
@@ -20,6 +20,10 @@ def page_id(addr):
         return None
     host = parsed.hostname.lower().removeprefix("www.")
     path = parsed.path.rstrip("/")
+    if host == "commons.wikimedia.org" and path.startswith("/wiki/"):
+        # The same item is commonly linked with or without encoded colons,
+        # parentheses, accented letters and underscores.
+        path = unquote(path).replace(" ", "_")
     if host == "freemusicarchive.org" and path.startswith("/index.php/"):
         path = path[10:]
     params = tuple(sorted(

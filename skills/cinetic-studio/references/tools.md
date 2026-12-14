@@ -2,9 +2,11 @@
 
 Run these in the film project. Substitute the absolute path to this skill’s `scripts` directory for `<S>`. Quote paths that contain spaces. Python 3.10+, FFmpeg with libx264 and ffprobe are sufficient for the local audio index, grids and review. NumPy is needed for measured timing and the optional renderer and mixer. Use a project environment. Nothing needs to be installed in the skill.
 
+Go directly to [source frames](tools.md#read-every-other-frame), [listening](tools.md#listen-against-one-picture), [the camera](tools.md#keep-the-camera-and-event-in-agreement), [lettering](tools.md#keep-type-sharp-through-a-camera-move), [rendering](tools.md#render-and-mix), [the script](tools.md#read-the-script-on-its-own), [transition examples](tools.md#choreograph-a-line-and-a-change-of-shape) or [a comparison](tools.md#compare-two-moments).
+
 ## Find a score and the right take
 
-Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [59 compositions by 15 artists and 40 sound sources](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
+Start with cleared files in the project or an original recording. For a new brief, `suggest` searches [70 music selections by 18 artists or ensembles and 57 sound sources](catalog.json) offline. Each result includes an editing idea and public source page. Listen to at least two musically different contenders over the same moving shot. Compare their rests, the character of the attacks and the strength of the ending. Confirm the individual recording’s current terms and keep the original file and permission record in the working project.
 
 To compare two to eight local recordings, call `st.audition([("audio/a.wav", 9.5), ("audio/b.wav", 24.0)], "work/compare.wav", seconds=8)` after importing `stage as st` below. Each pair is a source and start time in seconds. Choose starts so that the main accent falls on the same frame of the proof. The private 48 kHz stereo WAV contains equal-length excerpts separated by half a second. Each excerpt gets a constant gain, short edge fades and the same loudness target. The target drops for all excerpts when one needs extra peak headroom. The returned list includes `at_s` for the start of each excerpt, measured levels and gains. Check playback yourself. Remove the comparison from any shared package.
 
@@ -17,6 +19,9 @@ Some [Loyalty Freak Music](https://loyaltyfreakmusic.com/) entries link to album
 The examples use local filenames. Replace them, the credits and the measured times with your recordings. For a CC BY track include the track title, artist, original link and license link and describe the edit.
 
 ```text
+python <S>/sound.py suggest music --prefer "live chamber expressive counterpoint" --shortlist 4
+python <S>/sound.py suggest music --prefer "harp winds cinematic" --shortlist 4
+python <S>/sound.py suggest fx --prefer "bristle grain wet" --shortlist 3
 python <S>/sound.py suggest music --match "synth pulse"
 python <S>/sound.py suggest music --avoid "Origami" --avoid "Cold Funk" --shortlist 4
 python <S>/sound.py suggest music --match "breakbeat" --shortlist 2
@@ -42,6 +47,37 @@ The local index at `audio/library.json` keeps existing entries intact. Omit the 
 Use `rhythm.py` on any decodable local excerpt. The optional `--start` is the in-point in **source seconds**. Use `--seconds` to limit the analyzed duration. `--zero` marks a confirmed beat in source seconds even when analyzing a later excerpt. Omit `--bpm` for several tempo candidates. `map.svg` and `timing.csv` separate the timing of the source from edit time, frames, nearby attack offsets, level and relative bass. Compare actual musical phrases against the grid. A strong competing phase often means an offbeat. Count half-time and double-time possibilities. Do not force a free performance onto an inaccurate pulse.
 
 For effects, the first audible attack of the chosen sound may differ from both silence at the head and the largest peak. A single gear recording can contain an initial tick around 11 ms and a stronger latch around 96 ms. Select the one that matches the picture. Keep the lead-in that makes the impact convincing. A negative placement means trim the corresponding head if the action is at the opening. Use `--start` and `--seconds` to isolate one of several actions. The reported times are candidates. A moving air effect often reads best at its body peak.
+
+## Drive a small motion with a recording
+
+Use [a single load and a damped response](type-and-vfx.md#let-a-sound-move-one-part) for secondary motion. Start with a stem. `rhythm.decode(path, rate=48000, stereo=True)` keeps both channels on stereo or one on mono. `rhythm.pressure(samples, (low_hz, high_hz))` takes 48 kHz float PCM, averages channel powers after the transform, then maps the band's RMS from `floor_db` to `top_db` (default −50 to −20 dBFS) onto 0–1. Choose thresholds by ear and by inspecting the loudest and quietest intended events. This measures a band of the recording, not calibrated sound pressure in a room.
+
+Set `start` to the edit time of the first sample. Times passed to `.at(seconds)` may be single shutter times or arrays in any order. A trailing Hann window (`window_ms=30`) adds about half its width in delay. A longer window separates nearby tones better. Leave several frequency bins in the band, each spaced 1000 / window_ms Hz. The attack and release time constants are `attack_ms=4` and `release_ms=55`. Use the actual onset for the primary contact. This later response models the material moving after the strike.
+
+`.flex(hz=6.5, damping=.62)` returns a sampler in the same time units. It solves a driven linear oscillator for the piecewise linear load at 400 samples per second. Damping below 1 lets it ring. At 1 it returns critically damped. The output is signed and can overshoot. Keep natural frequencies comfortably below half the film rate and test the actual shutter. A time-stretched recording needs a new measurement.
+
+## Listen against one picture
+
+For a quick shortlist, try `st.audition` above. For complete mixes use `listen.py` with NumPy and FFmpeg including the `ebur128` filter. These are local files only. In each new output directory open `index.html` in a browser with support for the media. `guide.json` has the measurements and the recorded names.
+
+```text
+python <S>/listen.py master.mp4 --cues points.json --out work/guide
+python <S>/listen.py master.mp4 --effects effects.wav --cues points.json --out work/foley
+python <S>/listen.py mixes/piano.wav mixes/strings.wav --compare --picture cut.mp4 --cues points.json --out work/choices
+python <S>/listen.py mixes/final.wav --compare --speaker --fps 60 --out work/translation
+```
+
+A guide links to the originals in place. Keep them on the same drive as the guide. It accepts one or more local films or recordings. To compare aligned takes use `--compare` and up to eight inputs with the same duration, edit and start. Add `--picture` for one local H.264 constant-rate cut beginning at zero. Its image replaces any pictures on the takes. Original media stays untouched. Private comparison copies hold the actual recordings and, if supplied, a copy of the picture. Keep those files out of a public release.
+
+- To hear a sound in context, export a full-length stereo PCM effects stem from time zero with the same automation, processing and master gain as the complete mix. Preserve any sidechain response from the music. Check the stem sum against the original before encoding. With `--effects` supply one such file per H.264 film in the same order. The guide makes one private MP4 per stem, copying the picture and encoding the stem to AAC without a gain change. It checks duration to a frame. The waveform and meters follow the selected version. Loop the most important action and press **S** to switch between **Full mix** and **Effects only** at the same time. Keep these copies private.
+- Prepare aligned 48 kHz WAV mixes for the strongest results. The tool supports mono and stereo from 0.4 to 300 seconds. It reads a movie’s frame rate, and uses `--fps` (default 60) for an audio timeline. A guide depends on native browser playback. In comparison mode the tool writes 48 kHz stereo WAV or, with picture, MP4 with AAC. Camera movement starts at the same frame on each take.
+- Each comparison take gets one constant gain. The common loudness is adjusted down from `--target` (default −18 LUFS) if any take needs headroom. It measures the copies after encoding. Normalization is for audition only. Switch by ear, then use **Reveal recording** to see the name, original measured level and gain. The letters follow input order. Changing takes reopens media at the same timestamp and can pause briefly for decoding.
+- `--speaker` adds a separately level-matched version for each take. The channels are averaged and filtered at 280 Hz and 6.4 kHz. Listen for lost pitches, phase cancellation, thin impacts, shrill attacks and competing midrange. This rough test cannot simulate the loudspeaker, room, codec or playback level of a particular phone. Check a device as well when available.
+- Use `--cues` with the action list from an edit. A minimal list is `[{"frame": 149, "action": "First strike", "note": "Hear the room after the last tick.", "before": 1.2, "after": 2.4}]`. Zero-based frames, times in seconds. The note and lead-in and tail are optional. The lead-in defaults to 1.4 seconds, the tail to 2.4. Choose marks for the most important phrases. The list applies to every item, so keep frames within the shortest one.
+- Pick a cue to hear its lead-in. **Loop cue** repeats the window. Space plays or pauses, brackets change takes, L loops, M mutes. Arrows move by seconds and comma or period step the paused picture. Use a frame or sample inspection tool for precision. Browser loops and seeks have scheduling error.
+- The waveform shows compressed sample peaks, with relative spectral energy below 180 Hz in blue and above 2.5 kHz in warm tones. Open **Mix & controls** to read integrated loudness, true peak and the worst 100 ms drop on mono fold-down relative to average channel power, ignoring quiet regions. A wide recording can show a large drop. Listen at that time and check whether any important element disappears. Check the original before turning any part up.
+
+With live music, locate the recording by performer, movement and source. For [Musopen’s compilation](https://archive.org/details/musopen-lossless-dvd) verify the particular file, including the movement and ensemble. The [Open Goldberg Variations](https://archive.org/details/OpenGoldbergVariations) are one specific recording. On [Freesound](https://freesound.org/) inspect the item’s own license and use permitted audio from that item. Some downloads require an account. Write down any edits even when credit is voluntary.
 
 ## Keep the camera and event in agreement
 
@@ -479,6 +515,28 @@ Start with `01-open.png`. Its sixteen pictures divide the first six seconds into
 
 The numbers follow input order. `times.json` lists the zero-based frames and actual presentation times in each grid. Long holds can repeat. The grids add no filenames or annotations to the pictures. They still show the original footage. Keep them private. Sparse stills can miss a critical word or a smooth transfer. Check any concern in continuous playback at full speed before changing the edit.
 
+## Read every other frame
+
+Use this for a detailed motion study of a supplied film or an export of your own. The input is an existing local movie. The utility streams pictures in presentation order. It needs NumPy, FFmpeg and ffprobe. Use a fresh folder each time. **Keep the sheets private.** They include source artwork.
+
+```sh
+python <S>/study.py sample.mp4 --every 2 --out work/survey
+python <S>/study.py montage.mp4 --every 2 --panel all --out work/four
+python <S>/study.py montage.mp4 --every 1 --panel br --span 70 103 --out work/corner
+python <S>/study.py sample.mp4 --every 1 --span 135 145 --ink dark --region .42 .44 .64 .55 --out work/word
+```
+
+Start from an overview or a normal-speed viewing. Choose the most useful second and ask what a viewer has already seen in the preceding one. Read a sheet left to right, then top to bottom. The number under each frame is its zero-based position in the original. The reading on the right is elapsed time in seconds. Make a note of each line's first readable frame, last quiet frame and first interruption. Follow the subject through the same interval. If the words hardly move, pay attention to the space around them.
+
+- `--every 2` shows frame zero and every second picture. `--span 70 103` starts at frame 70 and stops just before 103. `--every 1` gives every native presentation. Use it through the transfer itself. With a span of at most 160 pictures the long side can reach 448 pixels. The wider survey uses up to 192. Consecutive frames can be identical. Always compare elapsed time when the two films run at different rates.
+- `--panel all` treats equal quarters independently. You can also choose `tl`, `tr`, `bl` or `br` for top left, top right, bottom left or bottom right. Each panel keeps the original frame numbers and clock. Check where each clip actually loops.
+- `-check-` sheets add the last frame if needed and possible one-frame changes that fell between samples. These are candidates where two adjacent image differences are large and the pictures on either side are more alike. A tiny change in one corner or a fast moving edge can escape the test. Always inspect the actual joins.
+- `sequence.json` lists the sheets and positions for each input in order. Within each view, `frames` and `extra` give the source numbers in the regular and check sheets. `motion` gives the mean absolute change across the three preview channels since the previous native picture. Times and motion both start at the requested first frame. The first difference is zero. A sequence of cuts, a camera move and an exposure change can produce similar readings.
+
+To measure a **single isolated word**, choose a short interval. Give `--region` as fractional left, top, right and bottom edges relative to the chosen view. Give the letters a little room on every side. Use `--ink dark` for dark type on a light field or `--ink light` for the reverse. This uses up to 448 pixels on the long side and measures every position in the interval, even when only some are printed. Inspect `ink` in `sequence.json`. Its first row corresponds to `first`. The bounding edges are preview pixels, with right and bottom exclusive. The center and size are percentages of the **whole view**. `box` is null for an empty selection. Check any `touches_region` result for clipping.
+
+The estimate uses a luma threshold at 128 out of 255. It includes anything else of similar brightness in the selected area. A colored edge, soft focus, an added descender or another word can shift the measured center. Verify the silhouettes on the sheet. Use an actual glyph edge to judge baseline drift. For example, if the x center goes from about 52.6 to 51.3 to 50.7 percent over three pictures and height barely changes, try one full-size group with a short horizontal settle. Check the surrounding motion before committing to that interpretation.
+
 ## Compare two moments
 
 Pick one visible event in each cut. When does a letter first clear the incoming picture? When does the tip meet the paper? Put that event at zero on both clocks. You can compare two experiments on the same brief, two passages in one film, or your proof against an admired transition.
@@ -489,12 +547,17 @@ python <S>/study.py wide.mp4 narrow.mp4 --pair 75 118 --before .45 --after .75 -
 
 Here frame 75 in `wide.mp4` and frame 118 in `narrow.mp4` are aligned. Both are zero-based. Use a new folder for each run. You can pass the same file twice. Supply `--sound` to include private stereo excerpts from the first audio track, when present. Source files stay in place. The command creates local copies of selected pictures and optionally sound, so keep its output out of source control and published work.
 
+For a four-up reel, add `--views br full` to take the bottom right example from the first film and the full image from the second. Use `tl`, `tr`, `bl`, `br` or `full` on either side. Each side keeps its source frame numbers. Audio still belongs to the whole reel.
+
 Open `work/entrance/index.html` and use the arrows. Press **0** to return to the shared instant. Try muted, then with one soundtrack at a time. Look for an anticipation that begins late, a change of direction during the cut, a premature wobble or a reaction that stops too early. If both shots work on their own, try changing their order. A good transition can depend on what the audience has already learned.
+
+**Compare the words to their surroundings.** Press **D** and drag over each image to mark two independent reading areas. Include the space the words need throughout the gesture. The graphs now show the share of pixels that changed inside each box. Press **D** again to compare what changed *around* them. A third press restores the unmarked images. Watch the scale at the right of the legend. Soon after an entrance, the line can stay almost still while the frame around it changes rapidly. Step through the source frames to identify what you could actually read.
 
 For example, one edit lets the noun move before the illustration arrives. A later cut keeps the word still and moves the image through it. Align on the first frame where you can identify the subject. Step back to see what prepared your eye. Count the milliseconds for each letter to clear the picture. Choose a version based on legibility and the intended surprise. Copy none of the reference artwork.
 
 - The timeline covers the overlap of both excerpts. It steps whenever either file presents a new picture. A slower or variable-rate source can hold while the other advances. Events within two microseconds can share a step when both pictures are retained. The PNG sheets show the pairs in reading order. An amber border marks the origin. `pair.json` records relative times, frame numbers, sheet positions and measurements.
 - The graph and optional dot use adjacent native presentations, reduced to at most 544 pixels on the long side. Longer passages use smaller images to bound memory. The two rows of the graph share one scale. A pixel counts when any 8-bit channel changes by at least 22 levels. The dot shows the center of the changed pixels. A dissolve or two opposing motions can put it far from the subject. Check the actual moving edge in the original file.
+- The boxes snap to a six-pixel grid at preview size. Each percentage uses the actual pixel count in its region, including partial cells on an edge. A box in a fixed position will also count a change of background. These values do not identify letters or measure their speed. In `pair.json` each source track has a `tiles` map by frame number. Decode a value from base64 as one unsigned byte per cell in row-major order. Missing entries mean no measured change. A held step adds none.
 - The audio reading is the peak for each interval, including times when the image holds. Looping is a listening aid. A browser can skip pictures, and the track can lag behind the screen. Use [the review workflow](tools.md#review-a-delivered-file) for sound measurements and full-size details.
 - Limit the comparison to one movement. The utility accepts up to six seconds and can ask for a smaller window to limit memory. It needs FFmpeg, ffprobe and NumPy. Optical tracking is optional for general study and unused here.
 

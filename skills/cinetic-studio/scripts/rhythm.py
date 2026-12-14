@@ -14,7 +14,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
 
-def decode(src, start=0, seconds=None, rate=16000):
+def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
     cmd = [
         "ffmpeg",
         "-nostdin",
@@ -50,13 +50,139 @@ def decode(src, start=0, seconds=None, rate=16000):
     raw = sp.check_output(
         cmd + ["-vn", "-map", "0:a:0", "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "-"]
     )
-    stereo = np.frombuffer(raw, "<f4").reshape(-1, channels)
-    if not len(stereo):
+    pcm = np.frombuffer(raw, "<f4").reshape(-1, channels)
+    if not len(pcm):
         raise ValueError("No samples in excerpt.")
-    x = stereo[:, int(np.argmax(np.sum(stereo * stereo, axis=0)))].copy()
+    x = pcm if stereo else pcm[:, int(np.argmax(np.sum(pcm * pcm, axis=0)))].copy()
     if not len(x) or np.max(np.abs(x)) < 1e-6 or not np.isfinite(x).all():
         raise ValueError("Empty, silent or invalid excerpt.")
     return x
+
+
+_STEP = 120 / 48000
+
+
+def pressure(samples, band, *, floor_db=-50, top_db=-20, window_ms=30,
+             attack_ms=4, release_ms=55, start=0):
+    """Analyze one audible band of a mono or stereo 48 kHz float stem.
+
+    Returns a 400 Hz cause for a small physical response. Query .at(seconds)
+    or .flex(hz, damping).at(seconds) in any order, including shutter offsets.
+    The band is [low, high) in Hz, with 24000 including the Nyquist bin.
+    """
+    x = np.asarray(samples)
+    if x.ndim == 1:
+        x = x[:, None]
+    if (x.ndim != 2 or x.shape[1] not in (1, 2) or not len(x)
+            or x.dtype.kind != "f" or not np.isfinite(x).all()):
+        raise ValueError("Supply finite normalized float samples with one or two channels.")
+    low, high = band
+    if not (0 <= low < high <= 24000 and -160 <= floor_db < top_db <= 24
+            and 5 <= window_ms <= 250 and 0 <= attack_ms <= 5000
+            and 0 <= release_ms <= 5000 and math.isfinite(start)):
+        raise ValueError("Check band edges, dB thresholds, window, response and time origin.")
+    n = round(48 * window_ms)
+    freq = np.fft.rfftfreq(n, 1 / 48000)
+    mask = (freq >= low) & ((freq < high) | (high == 24000))
+    if not mask.any():
+        raise ValueError("No FFT bin in this band. Increase the window or widen the band.")
+    # Parseval power per channel. Match the RMS of a steady full-band signal.
+    # A tapered window leaks across narrow band edges. Include adjacent bins.
+    win = np.hanning(n)
+    weight = np.full(len(freq), 2.)
+    weight[0] = 1
+    if n % 2 == 0:
+        weight[-1] = 1
+    weight = weight[mask] / (n * np.sum(win * win))
+    padded = np.pad(x, ((n, n + 120), (0, 0)))
+    windows = np.lib.stride_tricks.sliding_window_view(padded, n, axis=0)[::120]
+    power = np.empty(len(windows))
+    for j in range(0, len(windows), 64):
+        z = np.fft.rfft(windows[j:j + 64] * win)
+        p = (abs(z[..., mask]) ** 2 * weight).sum(-1)
+        power[j:j + len(z)] = p.mean(1)
+    if not np.isfinite(power).all():
+        raise ValueError("Check the range of the input samples.")
+    db = 10 * np.log10(np.maximum(power, 1e-18))
+    raw = np.clip((db - floor_db) / (top_db - floor_db), 0, 1)
+
+    def approach(ms):
+        return -math.expm1(-1000 * _STEP / ms) if ms else 1.
+
+    up, down = map(approach, (attack_ms, release_ms))
+    # Each window ends before the start of its interval. Ramp toward the
+    # measured value over that interval. Nothing moves before first contact.
+    y = np.zeros(len(raw) + 2 + math.ceil(18 * release_ms / (1000 * _STEP)))
+    for i, v in enumerate(raw):
+        y[i + 1] = y[i] + (v - y[i]) * (up if v > y[i] else down)
+    for i in range(len(raw), len(y) - 2):
+        y[i + 1] = y[i] * (1 - down)
+    return _Pressure(y, start)
+
+
+class _Pressure:
+    def __init__(self, values, start):
+        self.x, self.start = values, start
+
+    def _time(self, seconds):
+        t = np.asarray(seconds, dtype=float) - self.start
+        if not np.isfinite(t).all():
+            raise ValueError("Pass finite edit times.")
+        t = np.maximum(0., t)
+        i = np.minimum(t / _STEP, len(self.x) - 1).astype(int)
+        return i, np.maximum(0., t - i * _STEP)
+
+    def at(self, seconds):
+        i, dt = self._time(seconds)
+        u = np.minimum(1., dt / _STEP)
+        y = (1 - u) * self.x[i] + u * self.x[np.minimum(i + 1, len(self.x) - 1)]
+        return float(y) if y.ndim == 0 else y
+
+    def flex(self, hz=6.5, damping=.62):
+        """Unit static deflection. The signed result can overshoot and ring."""
+        return _Flex(self.x, self.start, hz, damping)
+
+
+class _Flex(_Pressure):
+    """Exact damped response to linearly interpolated loads, at any subframe."""
+    def _transfer(self, u):
+        z = self.damping
+        if z < 1:
+            k = math.sqrt(1 - z * z)
+            a = np.exp(-z * u)
+            c, s = a * np.cos(k * u), a * np.sin(k * u) / k
+        elif z == 1:
+            c, s = np.exp(-u), u * np.exp(-u)
+        else:
+            k = math.sqrt(z * z - 1)
+            slow, fast = np.exp(-(z - k) * u), np.exp(-(z + k) * u)
+            c, s = (slow + fast) / 2, (slow - fast) / (2 * k)
+        return c + z * s, s, c - z * s
+
+    def __init__(self, x, start, hz, damping):
+        if not (.1 <= hz <= 100 and .01 <= damping <= 8):
+            raise ValueError("Use a positive natural frequency and damping ratio.")
+        super().__init__(x, start)
+        self.w, self.damping = 2 * math.pi * hz, damping
+        u = self.w * _STEP
+        a, b, d = self._transfer(u)
+        # With u = omega * t and input x[i] + m*u, the particular solution
+        # of y'' + 2*z*y' + y = x is x[i] - 2*z*m + m*u.
+        self.m = np.diff(x, append=0.) / u
+        self.base = x - 2 * damping * self.m
+        self.dy, self.dv = np.empty_like(x), np.empty_like(x)
+        y = v = 0.
+        for i, (q, m) in enumerate(zip(self.base, self.m)):
+            self.dy[i], self.dv[i] = y - q, v - m
+            y, v = (q + m * u + a * (y - q) + b * (v - m),
+                    m - b * (y - q) + d * (v - m))
+
+    def at(self, seconds):
+        i, dt = self._time(seconds)
+        u = self.w * dt
+        a, b, _ = self._transfer(u)
+        value = self.base[i] + self.m[i] * u + a * self.dy[i] + b * self.dv[i]
+        return float(value) if value.ndim == 0 else value
 
 
 def take(x):
