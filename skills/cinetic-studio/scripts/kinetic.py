@@ -360,6 +360,52 @@ def ink_mask(run, rect):
     return canvas.makeImageSnapshot().toarray()[:, :, 3].astype(np.float32) / 255
 
 
+def _coverage(values):
+    p = np.asarray(values)
+    if (p.ndim != 2 or not p.size or p.dtype.kind not in "buif"
+            or not np.isfinite(p).all() or p.min() < 0 or p.max() > 1):
+        raise ValueError("Use finite, nonempty 2D coverage in [0,1].")
+    return p
+
+
+def ink_contacts(fixed, moving, *, gap=0, threshold=1 / 16):
+    """Mark moving pixels within gap of protected ink, inclusive.
+
+    Supply two coverage masks at the same scale in a common tight crop.
+    Pixels at or above threshold count. Distance is Euclidean between pixel
+    centers, in whole output pixels. At zero only shared pixels count.
+    The returned boolean overlay has the shape of the two inputs.
+    """
+    _check(threshold)
+    try:
+        gap = operator.index(gap)
+    except TypeError as e:
+        raise ValueError("Use a whole number of pixels for the clearance.") from e
+    if gap < 0 or not 0 < threshold <= 1:
+        raise ValueError("Use a nonnegative gap and a threshold in (0,1].")
+    a = _coverage(fixed) >= threshold
+    b = _coverage(moving) >= threshold
+    if a.shape != b.shape:
+        raise ValueError("Register the two masks to the same crop first.")
+    if not gap or not a.any() or not b.any():
+        return a & b
+    h, w = a.shape
+    if gap * gap >= (h - 1) ** 2 + (w - 1) ** 2:
+        return b
+    # Distance to the nearest protected pixel on the same scanline.
+    # An empty row stays farther away than the diagonal of the crop.
+    x = np.arange(w, dtype=np.int32)
+    left = np.maximum.accumulate(np.where(a, x, -w - h), axis=1)
+    right = np.minimum.accumulate(np.where(a, x, 2 * w + h)[:, ::-1], axis=1)[:, ::-1]
+    near = np.minimum(x - left, right - x)
+    zone = near <= gap
+    for dy in range(1, min(gap + 1, h)):
+        dx = math.isqrt(gap * gap - dy * dy)
+        zone[dy:] |= near[:-dy] <= dx
+        zone[:-dy] |= near[dy:] <= dx
+    return zone & b
+
+
 class InkFlow:
     """Transport coverage between two aligned silhouettes, column by column.
 
@@ -371,14 +417,8 @@ class InkFlow:
     """
 
     def __init__(self, source, target, *, guide=None):
-        def mask(a):
-            p = np.asarray(a)
-            if (p.ndim != 2 or not p.size or p.dtype.kind not in "buif"
-                    or not np.isfinite(p).all() or p.min() < 0 or p.max() > 1):
-                raise ValueError("Use finite, nonempty 2D coverage in [0,1].")
-            return p.astype(np.float32, copy=True)
-
-        self.source, self.target = mask(source), mask(target)
+        self.source = _coverage(source).astype(np.float32, copy=True)
+        self.target = _coverage(target).astype(np.float32, copy=True)
         if self.source.shape != self.target.shape:
             raise ValueError("Register the two masks to the same crop first.")
         h, w = self.source.shape

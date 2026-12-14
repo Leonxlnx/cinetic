@@ -120,6 +120,21 @@ def exercise(root, font):
     kt.divide(canvas, line, paint, 123, normal=(1, 0.3), slide=-23)
     assert np.any(frame.makeImageSnapshot().toarray() != reference)
     kt.roll(canvas, line, kt.title(font, "A shorter line"), 0.5, paint)
+    # A sweeping accent can hit a letter between clean frame centers.
+    fixed = np.zeros((31, 31), np.float32)
+    fixed[10, 7:24] = fixed[20, 7:24] = 1
+    fixed[10:21, 7] = fixed[10:21, 23] = 1
+    mark = np.zeros_like(fixed)
+    mark[15, [1, 7, 15, 23, 29]] = 1
+    mark[6, 4] = 0.06
+    hit = kt.ink_contacts(fixed, mark)
+    assert hit.dtype == np.bool_ and np.flatnonzero(hit[15]).tolist() == [7, 23]
+    assert kt.ink_contacts(fixed, mark, gap=4).sum() == 2
+    assert kt.ink_contacts(fixed, mark, gap=5).sum() == 3
+    assert kt.ink_contacts(fixed, mark, gap=5, threshold=.05)[6, 4]
+    assert not kt.ink_contacts(fixed, mark, gap=4, threshold=.05)[6, 4]
+    assert np.array_equal(kt.ink_contacts(fixed, mark, gap=99), mark >= 1 / 16)
+
     # Keep one set of four letters in two different shaped lines.
     start = kt.title(font, "unread", size=158)
     end = kt.title(font, "read aloud", size=145, tracking=-.01)

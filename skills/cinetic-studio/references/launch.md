@@ -130,6 +130,7 @@ Review the complete first pass, the weakest passage and the closing seconds agai
 | --- | --- | --- |
 | First impression | The opening could sell any other app | Start with a specific promise in the product’s own language. |
 | Silent story | The viewer remembers the demo mascot or example but cannot name the product’s purpose | Shorten the detour. Put a plain, memorable phrase over a transformation only this tool can explain. |
+| Small change | The viewer can name the app but misses what the action changed | Pull the changing values out of the interface. Show their relationship in motion. Return each value to its actual control and prove the result. |
 | Movement | The camera is the only actor for a whole passage | Lock it. Move words, masks, relationships, light and the state that proves the claim. |
 | Type | All words fade or rise with identical timing | Give a key word a new job. Protect the rest of the line where it can be read. |
 | Effects | A technique appears once and leaves the story unchanged | Turn the transformed thing into a useful object in the next shot, or cut it. |

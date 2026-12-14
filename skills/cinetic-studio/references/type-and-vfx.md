@@ -162,6 +162,23 @@ def proof_mask(frame):
 
 Use the returned coverage to composite one ink color over the crop. Draw the finished word from the original outlines at the same coordinates for a change in camera scale. With vertical travel each column can split, close or emerge from its own guide. Supply a measured highlight or curve as an array of guide heights. Set `order` to a per-column array from zero to one when both ends need to move at once or when a particular location should lead. Transpose the two masks and the output for horizontal movement. Inspect the middle frame. If the letter shapes collapse into spikes, try a different direction, a shorter transfer or a shaped cut. A registered visual relationship is essential.
 
+### Protect a line while something crosses it
+
+An underline can skim a word for half a second and catch a descender for just one frame. Check separate alpha layers in the same output crop. For the “Wednesday” example, try lifting the line in small steps before its deliberate change into letters.
+
+```python
+def underline_test(lift):
+    moved = np.zeros_like(stroke)
+    moved[base_y - lift:base_y - lift + 5] = stroke[base_y:base_y + 5]
+    return kt.ink_contacts(letters, moved, gap=4)
+
+first_tight = next((dy for dy in range(16) if underline_test(dy).any()), None)
+```
+
+Paint the returned pixels in a contrasting proof color. Lower or shorten the line, adjust the path or start its transformation earlier. Keep the final artwork clean. Repeat the check at **each exposure sample** through the difficult movement. Two clear frame centers can conceal an overlap between them. Also check the composited blur, the decoded movie and the resized phone picture.
+
+The masks hold coverage from 0 to 1. The default threshold of 1/16 includes antialiased edges. A gap of zero flags shared pixels. A positive integer includes pixel centers within that radius of protected ink, even diagonally. Use a small crop and the visible parts of both shapes. For finer checks increase both resolution and gap together. Run this while the objects should stay separate. Deliberate overlaps need their own visual review.
+
 ### A different job for each effect
 
 | Intent | Construction | Failure to watch for |
