@@ -467,6 +467,18 @@ Bake once. Sample `at` with the actual fractional exposure time. Coverage rises 
 
 Positions and radius interpolate linearly. Sample curves more densely at bends. Split the list on every lift and make a separate imprint for a new coat. Every pass over an existing mark within one imprint keeps the earliest contact. Use a tight crop. At two samples per axis the cached times alone take about 63 MiB for a full 1080p surface.
 
+## Test the opening without a title or a soundtrack
+
+Ask what a viewer can tell from the pictures alone. For a first impression, withhold the brief and even the filename. The [study utility](../scripts/study.py) needs Python 3.10+, NumPy and FFmpeg including ffprobe. Use local films with one timestamped packet per picture.
+
+```sh
+python <S>/study.py launch.mp4 alternate.mp4 --first-look --out work/look
+```
+
+Start with `01-open.png`. Its sixteen pictures divide the first six seconds into equal slots and show the middle of each. For films under 18 seconds the opening takes the first third. At the size of a phone, can you name the product, its promise and who might care? Write that answer down before looking at `01-rest.png`. The second grid samples the remainder in 25 slots. Does the example reinforce the promise? How does it end? Compare another film in the same order. Look for an advertising line that only makes sense if you have already seen the brief.
+
+The numbers follow input order. `times.json` lists the zero-based frames and actual presentation times in each grid. Long holds can repeat. The grids add no filenames or annotations to the pictures. They still show the original footage. Keep them private. Sparse stills can miss a critical word or a smooth transfer. Check any concern in continuous playback at full speed before changing the edit.
+
 ## Compare two moments
 
 Pick one visible event in each cut. When does a letter first clear the incoming picture? When does the tip meet the paper? Put that event at zero on both clocks. You can compare two experiments on the same brief, two passages in one film, or your proof against an admired transition.

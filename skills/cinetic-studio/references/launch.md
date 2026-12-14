@@ -22,6 +22,8 @@ A launch film makes a case for the product. Someone watching with the sound off 
 | A question about the example, followed by its answer | Give the product the consequential verb. An image search ad could open on “Find the original from a crop”. | The original picture grows out of a fragment. A recognizable search result confirms its source. |
 | Three feature names followed by a slogan | Make a short promise, show the conditions, prove the hard part. For a translation tool the condition might be an approved name that must survive every version. | The name stays perfectly sharp while two languages exchange places around it. |
 
+Read each pair of neighboring fragments as a single sentence. This catches accidental double meanings and verbs that lose their object across a cut. Then inspect each half in isolation. If a phrase could be read the wrong way for a whole beat, keep the qualifying word with it or use a clearer verb.
+
 These illustrate decisions. Write fresh language. Avoid an opening question in every film, recycled “from X to Y” formulas, empty imperatives, cryptic fragments, strained puns, filler adverbs, a dramatic final period or a claim that could just as well sell a different app. If the example’s title is easier to recall than the product’s purpose, shorten the example and sharpen the claim.
 
 ### Rehearse without pictures
@@ -119,6 +121,8 @@ Use [motion.py](../scripts/motion.py) and [the geometry guide](tools.md#choreogr
 **Finish the proof.** Check the next ten seconds. Give the consequence room to develop. Repeating the same trick with different nouns can turn a campaign into interchangeable demos. Change how the next idea becomes clear. Design the last change from the final mark backwards. Keep the signature intact, center its complete visible extent, inspect at phone size and let it rest on an uncluttered ground.
 
 ## Decide whether the cut deserves to ship
+
+Try a [first impression without context](tools.md#test-the-opening-without-a-title-or-a-soundtrack) before showing the complete cut. A viewer who guesses the category but misses the benefit may need the consequence sooner. If the audience can already explain the benefit, save the technical detail for the proof.
 
 Review the complete first pass, the weakest passage and the closing seconds against the intended ambition. Use the same playback width, time scale and perceived loudness for each comparison. Save a brief record of what changed after review.
 

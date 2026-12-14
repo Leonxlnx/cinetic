@@ -457,19 +457,93 @@ def pair(sources, frames, dest, before=.45, after=.75, sound=False):
     return info
 
 
+def _silent_sheet(dest, images, rows, side):
+    # A neutral gutter is the only addition. Leave the picture untouched.
+    h, w = images[rows[0]].shape[:2]
+    canvas = np.full((side * (h + 3), side * (w + 3), 3), 32, "uint8")
+    for slot, i in enumerate(rows):
+        y, x = divmod(slot, side)
+        x *= w + 3
+        y *= h + 3
+        canvas[y:y + h, x:x + w] = images[i]
+    pic = np.ascontiguousarray(canvas[:-3, :-3])
+    sp.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "bgr24",
+        "-s", f"{pic.shape[1]}x{pic.shape[0]}", "-i", "-", "-filter_threads", "1",
+        "-frames:v", "1", "-c:v", "png", "-threads:v", "1", "-update", "1", str(dest),
+    ], input=pic.tobytes(), check=True)
+
+
+def first_look(sources, dest):
+    """Two private, uncaptioned sheets per movie. Sample by elapsed time, without an edit map."""
+    if not sources:
+        raise ValueError("Choose at least one local film.")
+    dest = Path(dest).resolve()
+    if dest.exists():
+        raise ValueError("Choose a fresh folder for the first look.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    records = []
+    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+        folder = Path(temp) / "sheets"
+        folder.mkdir()
+        for number, source in enumerate(sources, start=1):
+            source = Path(source).resolve(strict=True)
+            (w, h), times, duration = metadata(source)
+            if not math.isfinite(duration) or duration <= times[-1]:
+                raise ValueError("Check the movie length and timestamps.")
+            size = tuple(max(2, round(v * 352 / max(w, h))) for v in (w, h))
+            split = min(6.0, duration / 3)
+            groups = []
+            for part, side, a, b in (("open", 4, 0, split), ("rest", 5, split, duration)):
+                # Sample the frame on screen at the midpoint of each equal time slot.
+                # In a short or variable-rate edit a picture can span multiple slots.
+                t = a + (np.arange(side * side) + .5) * ((b - a) / (side * side))
+                picks = np.searchsorted(times, np.round(t, 6), side="right") - 1
+                ids = np.clip(picks, 0, len(times) - 1).tolist()
+                groups.append(dict(file=f"{number:02}-{part}.png", cols=side, frames=ids,
+                                   seconds=[round(float(times[i]), 6) for i in ids]))
+            keep = {i for group in groups for i in group["frames"]}
+            images = {}
+            n = 0
+            for n, pic in enumerate(read(source, size), 1):
+                if n - 1 in keep:
+                    images[n - 1] = pic
+            if n != len(times) or set(images) != keep:
+                raise ValueError("Packet and picture counts differ. Inspect the source stream.")
+            for group in groups:
+                _silent_sheet(folder / group["file"], images, group["frames"], group["cols"])
+            records.append(dict(number=number, frames=n, split=round(split, 6),
+                                seconds=round(duration, 6), size=size, sheets=groups))
+        (folder / "times.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+        folder.rename(dest)
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("movies", type=Path, nargs="+")
     parser.add_argument("--tracking", choices=("auto", "on", "off"), default="auto")
-    parser.add_argument("--out", type=Path, help="New JSON file or a fresh directory for --pair.")
+    parser.add_argument("--out", type=Path, help="New JSON file or fresh directory for --pair or --first-look.")
     parser.add_argument("--pair", type=int, nargs=2, metavar=("A", "B"),
                         help="Align zero-based frames in two local films.")
     parser.add_argument("--before", type=float, help="Seconds before the pair, default 0.45.")
     parser.add_argument("--after", type=float, help="Seconds after the pair, default 0.75.")
     parser.add_argument("--sound", action="store_true", help="Include local audio excerpts in a pair.")
+    parser.add_argument("--first-look", action="store_true",
+                        help="Sample opening and remainder separately with no source labels.")
     args = parser.parse_args()
     if args.out and args.out.exists():
         parser.error("Choose an unused path for --out.")
+    if args.first_look:
+        if (not args.out or args.tracking != "auto" or args.pair or args.before is not None
+                or args.after is not None or args.sound):
+            parser.error("Use --first-look with local films and --out only.")
+        try:
+            records = first_look(args.movies, args.out)
+        except (ValueError, RuntimeError, OSError, sp.CalledProcessError) as error:
+            parser.error(str(error))
+        print(len(records), "films. Review the numbered open sheets first. Keep both sets local.")
+        return
     if args.pair:
         if len(args.movies) != 2 or not args.out or args.tracking != "auto":
             parser.error("Use --pair with two files, an output directory and no tracking option.")

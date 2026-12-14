@@ -442,6 +442,23 @@ def exercise(root, font):
         "-vf", "fps=30,scale=160:90", "-c:v", "libx264", "-threads:v", "1",
         "-video_track_timescale", "60000", str(slower)
     ], check=True)
+    initial = root / "first impression"
+    cli("study.py", movie, slower, "--first-look", "--out", initial)
+    summary = (initial / "times.json").read_text(encoding="utf-8")
+    assert str(root) not in summary and ".mp4" not in summary
+    looks = json.loads(summary)
+    assert [a["frames"] for a in looks] == [120, 60]
+    for i, record in enumerate(looks, start=1):
+        assert record["number"] == i and abs(record["split"] - 2 / 3) < 1e-6
+        intro, body = record["sheets"]
+        assert intro["file"] == f"{i:02}-open.png" and body["file"] == f"{i:02}-rest.png"
+        assert len(intro["frames"]) == 16 and len(body["frames"]) == 25
+        assert max(intro["frames"]) < min(body["frames"])
+        for sheet in (intro, body):
+            assert (initial / sheet["file"]).read_bytes().startswith(b"\x89PNG")
+            assert sheet["seconds"] == sorted(sheet["seconds"])
+    assert looks[0]["sheets"][0]["frames"][:4] == [1, 3, 6, 8]
+
     windows = root / "two times"
     cli("study.py", movie, slower, "--pair", "54", "36", "--before", ".1",
         "--after", ".2", "--sound", "--out", windows)
