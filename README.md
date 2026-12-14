@@ -78,15 +78,27 @@ python skills/cinetic-studio/scripts/review.py --help
 
 The folder contains source suggestions, never recordings or brand assets. Check licenses, confirm the product behavior, document any reconstructions and include the actual credits with the film.
 
-## Try a timing comparison
+## Study a launch without the brief
 
-Use two of your own edits, or use the [eight sample films](https://github.com/Leonxlnx/cinetic-films/releases/tag/volume-five). Two of the fictional products show opposite changes. In *Sunday Fetch*, the words make space for the dog. In *A Print That Moves*, the photos collapse into letters. With the two original MP4s in your working directory, run the following command from this checkout.
+[Watch ten 45-second films](https://github.com/Leonxlnx/cinetic-films/releases/tag/volume-six) or download a pair of masters from **Assets**. Each uses a different score. Eight films demonstrate real tools with reconstructed screens, including the June 2026 version of Cursor. Sylloom and Huekin are original concepts.
+
+Try the following exercises from this checkout, with the two MP4s in the working directory. Both commands also work on your own films.
 
 ```sh
-python skills/cinetic-studio/scripts/study.py Wefto-Sunday-Fetch.mp4 Kiprill.mp4 --pair 118 505 --before .6 --after .95 --out work/two-entrances
+python skills/cinetic-studio/scripts/study.py Descript-Word-by-Word.mp4 Slack-Huddles-Before-Noon.mp4 --first-look --out work/openings
 ```
 
-Open `work/two-entrances/index.html` and use the arrow keys. Press **0** for the selected moment. Look for the first gap, the instant when both images and words are present, and what continues to move after the line is readable. To compare sound, use `--sound` and a new output directory. Keep excerpts private.
+Show someone just `01-open.png` and `02-open.png`. What does the product do? When would they use it? Ask before revealing the remaining pictures. Note anything the viewer had to guess, then check those moments in the full film. These samples help you test meaning. Watch at normal speed to judge the timing.
+
+## Try a timing comparison
+
+```sh
+python skills/cinetic-studio/scripts/study.py Descript-Word-by-Word.mp4 Slack-Huddles-Before-Noon.mp4 --pair 1256 1223 --before .6 --after .95 --sound --out work/inside-the-word
+```
+
+Open `work/inside-the-word/index.html`. Press **0** for the selected moment, then use the arrows. In *Word by Word*, moving “three” moves its entire shot. Follow the stage light through the h. In *Before Noon*, two editors agree on a cover. Its blue pattern fills the word they choose. Both shots move an image through type. One explains how editing works, the other reveals a decision. Switch the audio to compare the accents. Keep the excerpts private.
+
+With the [earlier films](https://github.com/Leonxlnx/cinetic-films/releases/tag/volume-five), compare `Wefto-Sunday-Fetch.mp4` at frame 118 with `Kiprill.mp4` at frame 505. In one, words make space for the dog. In the other, photos collapse into letters. Choose a new output directory for each comparison.
 
 For a new product, make two versions of the hardest moment before committing to one. Align on a visible event such as the first letter that changes in a translation. Use this [timing comparison](skills/cinetic-studio/references/tools.md#compare-two-moments) even when the clips run at different frame rates.
 
