@@ -4,6 +4,17 @@ A launch film makes a case for the product. Someone watching with the sound off 
 
 [Writing](launch.md#write-the-film-before-the-shot-list) · [Motion](launch.md#put-the-words-in-motion) · [Reading a reference](launch.md#read-a-transition) · [Without a reference](launch.md#invent-from-a-product-alone) · [Sound](launch.md#let-a-recording-change-the-picture) · [Review](launch.md#decide-whether-the-cut-deserves-to-ship)
 
+## Choose the subject of the movement
+
+For software, spend the big visual moments on **what changes on screen**. A word becomes the query. A query fans into real matches. The correct phrase remains sharp while surrounding lines accelerate past it. On a cut the phrase is already in its destination. The camera can stay still through the entire passage.
+
+Make one strip of five beats sampled **at equal times** from an admired passage and one from the new film. Then take the fastest three consecutive frames from each. Ask two different questions.
+
+- What would someone remember looking at? A prop that appears for an instant in the first strip should not become the main character of the second. Treat background photography, illustrated content and examples inside apps as supporting material. Keep them within their role.
+- What actually produces the impression of speed? Look for the first completely readable group, the movement past its edges and the cut hiding between the two extremes. Try those decisions using the product’s own content. Copy no artwork.
+
+Keep the editorial line short and singular even as the imagery gets rich. A film about writing can spend a few frames inside a precise text selection. It need not become a film about pens, paper or desks. For hardware the physical product can itself be the reason to look. Follow the subject the viewer came to see.
+
 ## Write the film before the shot list
 
 **Start with a human sentence.** Who needs what, what does the product change and why does the difference matter? Explain it to someone who has never heard the name. Use specific verbs and nouns from their work. Highlight the part that would be surprising to them. Check the claim against the real product. A release video may introduce something genuinely new. For a concept ad about an established feature, demonstrate its usefulness without inventing news.
@@ -42,11 +53,11 @@ Place the finished line on the shot first. In a wide frame begin around x 50%, y
 
 **Choose how the next idea arrives.** For a new phrase, compare a direct cut against one small change in position, color or focus. For an addition, choose final slots or a balanced shift of the existing group. For a substitution, hold the shared prefix and baseline. For a transition, free a place for a real result or move the phrase with its surface. One of these decisions can be enough. Keep punctuation with its word. Leave wordplay out unless language itself is the feature. [Measure the actual type](type-and-vfx.md#one-place-to-read).
 
-- **Stage a reveal around the phrase.** An object is still clearing the old shot when the line appears. Keep a clean region for the words while near and far elements depart at different speeds. A receding subject can become an enormous soft foreground edge in the next shot. Test a straight cut through its fastest moment.
+- **Stage a reveal around the phrase.** The old replies are still clearing when the new line appears. Let two adjacent columns move in opposite directions and at different speeds. One fast row can occlude the old view for just a frame. Test a straight cut through its fastest moment.
 - **Hand a value to the interface.** Once understood, a highlighted value stays as its neighbors clear. The genuine control takes over that value. Animate the input, neighboring state, actual change and dependent result in their proper order. Read the change with the pointer hidden.
 - **Interrupt and return.** Keep a phrase open across a very short visual proof. Return to the same words at the same coordinates with one precise difference. Or hold the phrase still and replace the material going through it.
 - **Change the scale of the idea.** Establish one relationship, show it operating on several items, then resolve the hardest case in a more intimate view. Build density with real details of the result. A repeated wall of windows rarely says anything.
-- **Separate the clocks.** Finish an object's travel while its scale is just accelerating. Show some of the next scene inside the active silhouette before it covers the frame. Let the next line read while a peripheral edge finishes. Give light, velocity and focus different peaks.
+- **Separate the clocks.** Finish moving a selection into place just as the result begins to expand. Show some of the next scene inside the active silhouette before it covers the frame. Let the next line read while a peripheral edge finishes. Give light, velocity and focus different peaks.
 
 ### Test the motion on the board
 
@@ -58,7 +69,7 @@ For a series compare the openings, strongest midpoints and returns with the labe
 
 ### Choose the mix for this brief
 
-In a launch, let graphic movement do most of the explaining. Words can lead a sequence even when they travel only a few pixels. Several brief, fully animated glimpses of operation give credibility. A few literal frames can supply scale or texture. Use only as much footage or modeled example as the promise needs. A character, scene or elaborate model is easy to remember at the expense of the actual product.
+In a launch, let graphic movement do most of the explaining. Words can lead a sequence even when they travel only a few pixels. Several brief, fully animated glimpses of operation give credibility. A few literal frames can supply scale or texture. For a typography-led reference, start with zero literal inserts. Earn each one by showing which question it answers instantly. Cut away as soon as the answer reads.
 
 Compose each interface glimpse from primary evidence. Preserve the recognizable surface around the action. Match type, icon proportions, color, spacing, focus states, selection logic, cursor and timing. Deliberately animate a few interdependent parts. For instance, an edit can change the selection, make the neighboring content reflow and adjust the summary as it commits. A hero control floating on an unrelated gradient can look invented. Rehearse the proof with both camera and pointer disabled. Can the viewer still point to what happened?
 
@@ -136,16 +147,16 @@ Use [study.py](../scripts/study.py) to locate windows and inspect possible scale
 
 ### Develop one visual rule
 
-Take an actual relationship in the product. Demonstrate the relationship once very clearly. Let the audience recognize it again as it changes medium. The visual family can include a single word on plain stock and an intricate world.
+Take an actual relationship in the product. Demonstrate the relationship once very clearly. Show it again under a new condition. Use the same visual language to set one word on white and to choreograph a whole screen of results.
 
 | Premise | First read | A harder variation | What proves the idea |
 | --- | --- | --- | --- |
 | The selection determines the count | One mark per item | Reorganize the same marks by a new condition. Keep their identities and sample a few by eye. | The marks form the new value and return to the correct rows. |
-| A tool controls reflection | Two real edges register | Move the plane, let light split across the edge of a letter and let the reflected shape become part of the control. | The viewer can see which stroke they would draw and which appears because of their setting. |
+| A search can reach inside several apps | A short query | Open a narrow band of matching lines around the last word. Leave room for it while everything else passes. | A match registers exactly with the phrase in its cited source. |
 | A question follows a thought | A short word replaces a long question | A tiny part of the answer grows into the next question. The material of the source survives the scale change. | A later answer depends on exactly the context that word carried. |
-| A surface changes a sound | The same touch produces two different tails | Resolve the texture of the struck surface inside its vibrating silhouette. Carry the pattern into the timing control. | Remove the picture. The audience can still hear what the changed word did. |
+| A timing edit changes the music | A selected interval on the real track | Cut from a small selection to the same waveform across the screen. Put the beat, cursor and word on the same frame. | Hold the picture steady during the replay so the change can be heard. |
 
-Keep examples from turning into templates. Choose the simplest geometry that can do the job. Refine the finish at three distances. The silhouette and the first word should survive a phone. At arm’s length, protect thickness, occlusion, focal plane, negative space and the actual direction of force. In a close-up, check the last fibers, variable reflection, motion blur at crossings, shadows lifting away from the contact and the way a material comes to rest. Let fine detail fade below pixel scale without sparkling. Inspect the compressed moving image.
+Keep examples from turning into templates. At phone size, check that the first word and the decisive change survive. At arm’s length, inspect spacing, overlap, relative speed, focus and negative space. At full size check the clearance of text, local blur, smooth subpixel motion, interim colors and what happens to fine strokes under compression. Use dedicated lighting, surface and contact tests only when the brief involves physical subject matter. Inspect the compressed moving image.
 
 As a practical test, name the subject on both sides of each ambitious transition. Name what stayed put or moved continuously. A light traveling down a groove can be the source of the next reflection. A full-screen texture that has nothing to do with either subject needs another reason to be there. Try one cut with the cleverest effect removed and check which version makes the product easier to remember.
 

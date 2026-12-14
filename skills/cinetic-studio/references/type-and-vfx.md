@@ -202,7 +202,9 @@ Check whether the small view is still a recognizable sound at phone width. Test 
 
 #### Introduce depth around the line
 
-Design in three passes. First, set the small clean line and the one result someone must understand. Next, place an object early enough to become recognizable at the edge. Let it cross in front of a previously read region or rotate out of the way, faster than the far layer. Finally, add the surface response where the change happens. For example, a moving light can skim a foreground edge, soften on the back plane and leave the type untouched. When plausible, distinguish a tight contact shadow from the broad shadow of a distant occluder. In an otherwise flat graphic use overlap, genuine counter-motion and local directional blur. Blurring everything, tilting every screen or adding a decorative solid makes depth harder to judge.
+Design in three passes. Set the short line and the one result someone must understand. Next move one group of real information past it. For example, two groups of search results leave in 10 and 18 frames. The selected answer remains fully sharp in the lane between them. Finally, time the mask and local blur so the nearer group covers a previously read part of the old view while the new answer is already visible. See if the transition still feels deep on plain white with every shadow switched off.
+
+At the halfway frame, check the actual content of each plane. A real line of code entering the diff, a colored area inside that diff and the earliest change in the preview can supply three speeds. Bringing in a modeled object to provide the third layer changes the subject. Reserve material, surface and lighting studies for briefs that require physical imagery.
 
 Compare the last moment of legibility and the first frame of the new information. A shape can cut in one frame at speed while its preparation and recovery last half a second. Continue in the same direction. Inspect all the way through the middle. [Check clearance](type-and-vfx.md#protect-a-line-while-something-crosses-it) around the actual ink, including exposure. Return to a dry cut if the transition becomes more noticeable than the outcome.
 
