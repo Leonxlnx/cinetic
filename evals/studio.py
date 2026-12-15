@@ -57,7 +57,7 @@ def bundle(archive):
                     target = (p.parent / link.split("#")[0]).resolve()
                     assert target.relative_to(SKILL.resolve()).as_posix() in FILES, link
                     if "#" in link:
-                        heads = re.findall(r"^#+ (.+?) *$", target.read_text("utf8"), re.M)
+                        heads = re.findall(r"^#+ (.+?) *$", target.read_text("utf8"), re.MULTILINE)
                         ids = [re.sub(r"[^\w\- ]", "", s.casefold()).replace(" ", "-") for s in heads]
                         assert ids.count(link.split("#", 1)[1]) == 1, link
             spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 14, 0, 0, 0))
@@ -68,6 +68,99 @@ def bundle(archive):
         assert check.testzip() is None
         for name in FILES:
             assert check.read(f"{SKILL.name}/{name}") == (SKILL / name).read_bytes()
+
+
+def moving_subject(st, click, root):
+    """Check mixed-width rows and the same contact before and after a moving balance."""
+    from dataclasses import replace
+    from fractions import Fraction
+
+    import numpy as np
+
+    row = [(5, 19), (10, 22), (36, 40)]
+    assert st.row_offsets(row, 3) == (-6, 6, 0)
+    assert st.row_offsets(row, 3, limits=(0, 40)) == (-5, 7, 0)
+    assert st.row_offsets(row, 3, center=20) == (-3, 9, -2)
+    assert st.row_offsets([(0, 4), (7, 12)], 3) == (0, 0)
+    assert st.row_offsets([], 3) == ()
+    assert st.row_offsets([(-9, 4)], 10, limits=(0, 13)) == (9,)
+    np.testing.assert_allclose(
+        st.row_offsets([(0, .1), (0, .2)], 0, limits=(0, .3), center=.15), (0, .1)
+    )
+    # The same sequence can be scrubbed backwards. Each solve starts from design
+    # positions. The previous frame never enters the next one.
+    for t in np.arange(0, 31, .25):
+        widths = np.array([36, 60, 53, 65, 57, 48, 39], dtype=float)
+        left = 217 + np.arange(-3, 4) * 78 * np.sin(.085 * t) - widths / 2
+        boxes = np.stack([left, left + widths], axis=1)
+        for center in (None, 240):
+            dx = st.row_offsets(boxes, 9, limits=(12, 468), center=center)
+            settled = boxes + np.array(dx)[:, None]
+            gaps = settled[1:, 0] - settled[:-1, 1]
+            assert min(gaps) >= 9 - 1e-8 and settled.min() >= 12 - 1e-8
+            assert settled.max() <= 468 + 1e-8
+            np.testing.assert_allclose(np.diff(settled, axis=1)[:, 0], widths)
+            if center is not None:
+                np.testing.assert_allclose(gaps, 9)
+                assert abs((settled.max() + settled.min()) / 2 - center) < 1e-8
+
+    cue = st.Cue(click, 60, 3, 0, .1, -8, "Switch", pan=.25)
+    moving = cue.follow([(59.5, 0), (60, 100), (61, 110)], 100, reach=.6)
+    assert cue.pan == .25 and not cue.pan_keys
+    assert moving.pan == 0 and moving.pan_keys[-1] == (61, .6)
+    assert moving.at_peak(fps=48).contact(fps=48)["peak_ms"] == 0
+    assert replace(cue, pan_keys=[]).pan_keys == ()
+    # Compare against a separately sampled continuous signal, including
+    # fractional deliveries, reversed audio, resampling, a clipped head and
+    # both constant end positions.
+    tone = root / "moving.wav"
+    samples = np.arange(12000) / st.RATE
+    y = np.tile((.41 * np.sin(2 * np.pi * 306 * samples))[:, None], (1, 2))
+    with wave.open(str(tone), "wb") as stream:
+        stream.setnchannels(2)
+        stream.setsampwidth(2)
+        stream.setframerate(st.RATE)
+        stream.writeframes((y * 32767).astype("<i2").tobytes())
+    for fps, reverse, speed in ((24, True, 1.5), (Fraction(30000, 1001), False, .75), (60, False, 1)):
+        f = float(fps)
+        src = st.Cue(tone, 1, 81, .02, .2, -11, reverse=reverse, speed=speed)
+        base, contact = src.sound(fps=fps)
+        tracked = src.follow([(.5, -12), (1.5, 235)], 200, reach=.7)
+        take, at = tracked.sound(fps=fps)
+        assert at == contact
+        j = round(contact * st.RATE)
+        q = np.clip((np.arange(len(base)) - j) * f / st.RATE, -.5, .5) * 1.4
+        expected = base * np.sqrt(np.column_stack((1 - q, 1 + q)))
+        np.testing.assert_allclose(take, expected, atol=1e-7)
+        np.testing.assert_allclose(np.sum(take**2, axis=1), np.sum(base**2, axis=1), atol=1e-7)
+        assert np.array_equal(base[j], take[j])
+        bed = np.full((st.RATE, 2), .01, dtype="f4")
+        change = st.mix_audio(1, fps, bed, [tracked]) - st.mix_audio(1, fps, bed)
+        origin = round(st.RATE * (1 / f - contact))
+        assert origin < 0
+        np.testing.assert_allclose(change[:len(take)+origin], take[-origin:], atol=1e-7)
+
+    for invalid in (
+        lambda: st.row_offsets(row, -1),
+        lambda: st.row_offsets(row, 3, limits=(2, 37)),
+        lambda: st.row_offsets(row, 3, limits=(0, 40), center=25),
+        lambda: st.row_offsets([(2, 2)], 0),
+        lambda: st.row_offsets([(0, np.inf)], 0),
+        lambda: st.row_offsets(row, 0, center=np.nan),
+        lambda: cue.follow([], 100),
+        lambda: cue.follow([(0, 2)], 0),
+        lambda: cue.follow([(0, np.nan)], 100),
+        lambda: cue.follow([(1.5, 3), (1.5, 9)], 100),
+        lambda: cue.follow([(60, 3), (59, 9)], 100),
+        lambda: cue.follow([(60, 3)], 100, reach=1.1),
+        lambda: replace(cue, pan_keys=[(10, .1)]),
+        lambda: moving.sound(fps=0),
+    ):
+        try:
+            invalid()
+        except ValueError:
+            continue
+        raise AssertionError("Invalid projected row or pan path was accepted")
 
 
 def example_font(user_font):
@@ -91,12 +184,12 @@ def exercise(root, font):
     import kinetic as kt
     import lettering as lt
     import listen
-    import rhythm
-    import skia as sk
     import motion
     import review
-    import study
+    import rhythm
+    import skia as sk
     import stage as st
+    import study
 
     def cli(script, *args):
         return subprocess.check_output(
@@ -147,7 +240,7 @@ def exercise(root, font):
     assert .49 < halfway.remaining < .50
     for part in placed:
         part.draw(canvas, 0xFF202223, start_color=0xFF72415D, blur=2)
-    timing = dict(starts=(0, 20, 40), half=2.1, balance=True, lead=3)
+    timing = {"starts": (0, 20, 40), "half": 2.1, "balance": True, "lead": 3}
     assert abs(sum(groups.read(16, **timing)[0].box[::2]) / 2 - 960) < .02
     for f in (20, 20.25, 40, 41, 46, 60):
         read = groups.read(f, **timing)
@@ -239,10 +332,10 @@ def exercise(root, font):
     assert np.array_equal(delayed[:, 5], ink[:, 5])
     edit_file = root / "words.json"
     edit_file.write_text(json.dumps([
-        dict(frame=0, kind="copy", label="Opening", line="Listen to this", readable=5, read_until=61),
-        dict(frame=40, kind="effect", label="Wipe", line="Listen to this again", readable=53,
-             read_until=120, role="proof"),
-        dict(frame=120, kind="brand", label="End", readable=121)
+        {"frame": 0, "kind": "copy", "label": "Opening", "line": "Listen to this", "readable": 5, "read_until": 61},
+        {"frame": 40, "kind": "effect", "label": "Wipe", "line": "Listen to this again", "readable": 53,
+             "read_until": 120, "role": "proof"},
+        {"frame": 120, "kind": "brand", "label": "End", "readable": 121}
     ]), encoding="utf-8")
     plan = json.loads(cli("review.py", "--plan", edit_file, "--fps", "60", "--seconds", "4"))
     assert plan["script"]["clear_frames"] == 115
@@ -422,6 +515,7 @@ def exercise(root, font):
     take = st.Cue(click, 60, 3, 0, 0.1, -8, "Switch")
     assert take.contact()["peak_ms"] == 22
     tuned = take.at_peak()
+    moving_subject(st, click, root)
     assert tuned.contact()["peak_ms"] == 0 and take.hit_ms == 3
     dry[1920, :] = dry[1200, :]
     assert st.contact(dry, 0.025)["status"] == "multiple"
@@ -446,8 +540,8 @@ def exercise(root, font):
     print("Checking matched-level playback against a shared picture")
     cues = root / "listen.json"
     cues.write_text(json.dumps([
-        dict(frame=90, action="Second", note="Keep </script> as text."),
-        dict(frame=12, action="First", before=.3, after=.7),
+        {"frame": 90, "action": "Second", "note": "Keep </script> as text."},
+        {"frame": 12, "action": "First", "before": .3, "after": .7},
     ]), encoding="utf-8")
     guide = root / "comparison"
     clip = root / "listen.wav"
@@ -575,8 +669,8 @@ def exercise(root, font):
     assert study._ink_box(sample_box, band, "dark") == {"box": None}
     sample_box[44:56, 68:92] = 15
     dark = study._ink_box(sample_box, band, "dark")
-    assert dark == dict(box=[68, 44, 92, 56], center_pct=[50, 50],
-                        size_pct=[15, 12], touches_region=False)
+    assert dark == {"box": [68, 44, 92, 56], "center_pct": [50, 50],
+                        "size_pct": [15, 12], "touches_region": False}
     assert study._ink_box(255 - sample_box, band, "light") == dark
     assert study._ink_box(sample_box, [.45, .35, .66, .7], "dark")["touches_region"]
     sheets = root / "step inside"

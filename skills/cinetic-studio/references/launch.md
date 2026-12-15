@@ -15,6 +15,20 @@ Make one strip of five beats sampled **at equal times** from an admired passage 
 
 Keep the editorial line short and singular even as the imagery gets rich. A film about writing can spend a few frames inside a precise text selection. It need not become a film about pens, paper or desks. For hardware the physical product can itself be the reason to look. Follow the subject the viewer came to see.
 
+### Let the product lead
+
+Make the most ambitious shot understandable with the headline hidden. Put the task in the actual app first. Identify the element a person will act on, its starting state, what happens during the action and what visibly changes. Keep the input or the user’s choice visible long enough to make the result feel earned. A pause on that result can be more convincing than a confirmation line.
+
+For instance, a user removes duplicate contacts. Two identical names in a real list move together. The name that stays in place inherits the missing row’s details. Pull back as the other pairs resolve. The viewer sees why the number at the top falls. Show that same total when the user selects the audience. A cut from the falling count to the new total can do more than another sweep through the list.
+
+- **Distinguish the product from its parent and its integrations.** Identify the correct mark from a primary source. Compare it to the app launcher, navigation, product site and current docs. Reproduce the interaction in the surface where it actually happens. Preserve what makes the active object clear, including the header, selected item, neighboring content and control states.
+- **Compose for the smallest screen.** First make the interface large enough to read. Crop toward the active area when necessary. Keep a familiar landmark as you change scale. Show the real cursor, gesture, pressed state and consequence only where the product uses them. Check the click target at the moment of contact.
+- **Choreograph depth inside the action.** Move one edge toward the camera. Reveal the thing it occluded. Let its material, focus and shadow change with its angle. A rearranging grid needs orderly rows and a clear destination. Follow a complex pass with an unambiguous cut or a nearly still read. A constant wave, tunnel, halo or trail makes every event feel the same.
+- **Respect the contour.** Compare native marks against the projected shapes when they first read, while passing each other and at rest. Preserve holes and proportions. Space visible edges after projection. Apply the same transform to the fill, mask and contact shadow. Keep final brand lettering intact through its reveal.
+- **Make room for both language and picture.** Hide the large copy, freeze the camera and remove the pointer. Can someone still tell what changed? Restore the line, hide the example and read aloud. Does the line give the change a purpose? If most of the film becomes empty in either test, move an action from the copy into the image or let the words clarify what is at stake. These tests are for direction. They do not impose a quota.
+
+When a viewer flags an intermediate frame, locate that phase in the source timeline. Check the approach and exit one frame at a time. Fix the trajectory, visibility, content or draw order causing the defect. Compare both versions at the original cadence with the same audio. Keep the parts the viewer liked.
+
 ## Write the film before the shot list
 
 **Start with a human sentence.** Who needs what, what does the product change and why does the difference matter? Explain it to someone who has never heard the name. Use specific verbs and nouns from their work. Highlight the part that would be surprising to them. Check the claim against the real product. A release video may introduce something genuinely new. For a concept ad about an established feature, demonstrate its usefulness without inventing news.
@@ -140,7 +154,7 @@ Use [study.py](../scripts/study.py) to locate windows and inspect possible scale
 ## Invent from a product alone
 
 1. **Find a particular fact.** Inspect the output, mark, smallest meaningful control, an important behavior and an exception. For an invented tool make the input and result concrete enough to design a credible interaction.
-2. **Propose three routes.** For each, sketch the opening words in motion, the hardest change and the last picture. Compare specificity, clarity on mute, originality of the mechanism, ability to sustain the entire film and payoff in the logo. Try more than one scale for the typography.
+2. **Propose three routes.** For each, sketch what moves first, the actual words, the hardest change and the last picture. Compare specificity, clarity on mute, originality of the mechanism, ability to sustain the entire film and payoff in the logo. Try more than one scale for the typography.
 3. **Prove the premise.** Author original, persuasive example content. Keep what demonstrates real leverage. In the board cover the name, then cover the example. If each version could be selling something different, correct the central sentence.
 4. **Create contrast.** Plan one sustained transformation, a compressed series and a very easy read. Break up equal-length scenes. Balance negative space against rich detail. Change the medium or the relationship while a stable part ties it together. Save one consequence for the end.
 5. **Score the idea.** Place a melodic or textural return at the visual return. Give a large movement a smaller companion sound. Use room tone or a breath of silence where the eye is already busy. Cut the cue and story together, retaining a deliberate finish.

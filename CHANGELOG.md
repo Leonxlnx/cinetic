@@ -8,6 +8,17 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Cinetic 3 · Studio preview 6
+
+- Launch direction tests what the product can communicate with the headline hidden. It covers app identity, interface detail, controlled depth and feedback on intermediate frames.
+- `stage.row_offsets` keeps the visible edges of moving shapes apart. It can center a row with uniform gaps or make the smallest corrections to independent paths.
+- `Cue.follow` balances an effect against a projected path on the film clock. Mix, contact and sync checks use the same positions after a change of speed or direction.
+
+### Cinetic 3 · Studio preview 5
+
+- A reading line can keep its position as a word changes. The guide shows how to compare movement in two parts of the frame and organize the cut around the actual product.
+- The local listening room supports soundtrack comparisons over one picture and a separate effects pass. The audio tools can use attacks in a recording to drive motion.
+
 ### Cinetic 3 · Studio preview 4
 
 - The launch guide starts with the visible script. It covers distinct approaches for a series, matching brand typography, changing pace within a shot and designing a transition around what the words mean.

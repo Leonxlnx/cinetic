@@ -150,6 +150,58 @@ def pin(local_xy, screen_xy, scale, angle=0):
     return screen_xy[0] - x * co + y * si, screen_xy[1] - x * si - y * co
 
 
+def row_offsets(intervals, gap, *, limits=None, center=None):
+    """Translations for projected left/right ink edges in the intended order.
+
+    By default, minimize squared movement while enforcing at least gap between
+    neighbors. Supply center to set a packed row with exactly that gap. The
+    optional (left, right) limits constrain the whole result in screen units.
+    No shape is scaled. For a column, pass top and bottom instead.
+    """
+    if not math.isfinite(gap) or gap < 0:
+        raise ValueError("Use a finite nonnegative gap.")
+    offsets = []
+    span = 0.0
+    for left, right in intervals:
+        if not (math.isfinite(left) and math.isfinite(right) and left < right):
+            raise ValueError("Pass visible intervals with positive width.")
+        if offsets:
+            span += gap
+        offsets.append(left - span)
+        span += right - left
+    if not math.isfinite(span) or not all(map(math.isfinite, offsets)):
+        raise ValueError("Projected coordinates are too large.")
+    low, high, epsilon = -math.inf, math.inf, 0.0
+    if limits is not None:
+        left, right = limits
+        if not (math.isfinite(left) and math.isfinite(right) and right >= left):
+            raise ValueError("Supply finite ordered limits.")
+        low, high = left, right - span
+        epsilon = math.ulp(max(abs(left), abs(right), span)) * (2 * len(offsets) + 1)
+        if high < low - epsilon:
+            raise ValueError("The row cannot fit within the limits at this gap.")
+        high = max(low, high)
+    if center is not None:
+        origin = center - span / 2
+        if not (math.isfinite(origin) and low - epsilon <= origin <= high + epsilon):
+            raise ValueError("The requested center places the row outside its limits.")
+        origin = min(high, max(low, origin))
+        return tuple(origin - x for x in offsets)
+
+    # Removing widths and gaps turns the problem into a nondecreasing fit.
+    # Pool adjacent violators, then clamp the solution to the common bounds.
+    blocks = []
+    for value in offsets:
+        n = 1
+        while blocks and blocks[-1][0] > value:
+            last, count = blocks.pop()
+            n += count
+            value = last * (count / n) + value * ((n - count) / n)
+        blocks.append((value, n))
+    placed = (min(high, max(low, value)) for value, n in blocks for _ in range(n))
+    return tuple(a - b for a, b in zip(placed, offsets))
+
+
 @dataclass(frozen=True)
 class Pose:
     """A local-to-parent transform. Scale first, then rotate in radians, then translate."""
@@ -870,10 +922,42 @@ class Cue:
     speed: float = 1.0
     reverse: bool = False
     tail: float = 0.028
+    pan_keys: tuple = ()
 
-    def contact(self, before_ms=20, after_ms=35):
+    def __post_init__(self):
+        if not math.isfinite(self.pan) or abs(self.pan) > 1:
+            raise ValueError("Use a pan between -1 and 1.")
+        keys = tuple((float(f), float(p)) for f, p in self.pan_keys)
+        if keys and self.pan:
+            raise ValueError("Use either a constant pan or a screen path.")
+        object.__setattr__(self, "pan_keys", keys)
+        previous = -math.inf
+        for f, p in keys:
+            if not (math.isfinite(f) and previous < f and math.isfinite(p) and abs(p) <= 1):
+                raise ValueError("Use increasing, finite frames with pan values from -1 to 1.")
+            previous = f
+
+    def follow(self, points, width, *, reach=0.65):
+        """Return a new cue balanced along (absolute frame, projected x) pairs.
+
+        Hold the first and last positions outside the path. Frame numbers can
+        be fractional. reach is the maximum balance at either screen edge.
+        """
+        if not (math.isfinite(width) and width > 0 and 0 <= reach <= 1):
+            raise ValueError("Use a positive screen width and a reach between 0 and 1.")
+        keys = []
+        for f, x in points:
+            if not math.isfinite(x):
+                raise ValueError("The projected x position must be finite.")
+            balance = 2 * (min(max(x, 0), width) / width) - 1
+            keys.append((float(f), float(reach * balance)))
+        if not keys:
+            raise ValueError("Supply at least one projected position.")
+        return replace(self, pan=0.0, pan_keys=tuple(keys))
+
+    def contact(self, before_ms=20, after_ms=35, *, fps=60):
         """Inspect the actual pitched, reversed, panned and faded dry take."""
-        y, hit = self.sound()
+        y, hit = self.sound(fps=fps)
         info = contact(y, hit, before_ms, after_ms)
         change = (info["peak_sample"] / RATE - hit) * round(RATE * self.speed)
         origin = round((self.hit_ms / 1000 - self.start) * RATE)
@@ -881,21 +965,23 @@ class Cue:
         info["source_ms"] = round((self.start + sample / RATE) * 1000, 6)
         return info
 
-    def at_peak(self, before_ms=20, after_ms=35):
+    def at_peak(self, before_ms=20, after_ms=35, *, fps=60):
         """Explicitly aim an isolated short click at the frame. Leave this Cue untouched."""
-        info = self.contact(before_ms, after_ms)
+        info = self.contact(before_ms, after_ms, fps=fps)
         if info["status"] != "isolated":
             raise ValueError("Select one complete click or mark the intended contact manually.")
         tuned = replace(self, hit_ms=info["source_ms"])
         # Rebuilding a cue can change its fades. Never silently pick a different pulse.
-        check = tuned.contact(2, 2)
+        check = tuned.contact(2, 2, fps=fps)
         if check["status"] != "isolated" or abs(check["peak_ms"]) > 0.125:
             raise ValueError("The peak moved after trimming. Audition and set hit_ms manually.")
         return tuned
 
-    def sound(self):
-        if not 0.25 <= self.speed <= 4 or abs(self.pan) > 1 or self.tail < 0:
-            raise ValueError(f"Check speed, pan and tail for {self.file}.")
+    def sound(self, *, fps=60):
+        if not 0.25 <= self.speed <= 4 or not 0 <= self.tail < math.inf:
+            raise ValueError(f"Check speed and tail for {self.file}.")
+        if not math.isfinite(fps) or fps <= 0:
+            raise ValueError("Use a positive frame rate.")
         y = _slice(self.file, self.start, self.length).copy()
         hit = round((self.hit_ms / 1000.0 - self.start) * RATE)
         if not 0 <= hit < len(y):
@@ -935,7 +1021,16 @@ class Cue:
         if not math.isfinite(peak) or peak < 1.0e-6:
             raise ValueError(f"Empty effect: {self.file}")
         y *= _db(self.db) / peak
-        y *= np.sqrt([1 - self.pan, 1 + self.pan])
+        if self.pan_keys:
+            # Hit is the contact inside the edited take, after reverse and pitch.
+            # Interpolate on the final film clock, even across a clipped head.
+            frames, positions = zip(*self.pan_keys)
+            clock = float(self.frame) + (np.arange(len(y)) - hit) * (float(fps) / RATE)
+            pan = np.interp(clock, frames, positions)
+            y[:, 0] *= np.sqrt(1 - pan)
+            y[:, 1] *= np.sqrt(1 + pan)
+        else:
+            y *= np.sqrt([1 - self.pan, 1 + self.pan])
         return y, hit / RATE
 
 
@@ -967,7 +1062,7 @@ def mix_audio(seconds, fps, bed, cues=(), ducks=(), fade=0.7):
         c = cue if isinstance(cue, Cue) else Cue(*cue)
         if not 0 <= c.frame < round(fps * seconds):
             raise ValueError(f"Frame outside the film for {c.file}.")
-        y, hit = c.sound()
+        y, hit = c.sound(fps=fps)
         _place(bus, y, c.frame / fps - hit)
     return bus
 
@@ -1039,7 +1134,7 @@ def sync_cues(movie, cues, fps=60, search=0.085):
     program = _slice(str(movie), 0, end)
     matches = []
     for c in cues:
-        take, hit = c.sound()
+        take, hit = c.sound(fps=fps) if isinstance(c, Cue) else c.sound()
         result = find_hit(program, take, c.frame / fps, hit, search)
         matches.append(dict(frame=c.frame, action=c.action, **result))
     return matches

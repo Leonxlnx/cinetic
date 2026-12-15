@@ -128,6 +128,27 @@ print(gap["max_velocity_change"])  # pixels per frame at the fastest mismatch
 
 For 3D supply the projected points from each real camera to `handoff`. Evaluate both sides at the same instant, in seconds. Use `point` and `velocity_point` to locate the offenders, indexed from zero. The estimate uses the two neighboring frames on each side. Compare the result against the local speed, acceleration and feature size. A change of direction is desirable at a bounce.
 
+### Space moving silhouettes
+
+The same center spacing can crowd two wide shapes and leave a hole between two narrow ones. Project every outline through the current camera. Measure the visible left and right edges in pixels. Exclude padding and soft shadows. Keep the intended sequence of subjects even if the rough paths cross.
+
+```python
+import stage as st
+
+edges = [(180, 312), (306, 482), (616, 725)]
+limits = (80, 880)
+during = st.row_offsets(edges, 24, limits=limits)
+rest = st.row_offsets(edges, 24, center=480, limits=limits)
+blend = st.travel(31, 25, 40)
+dx = [st.mix(a, b, blend) for a, b in zip(during, rest)]
+placed = [(left+x, right+x) for (left, right), x in zip(edges, dx)]
+assert all(b[0]-a[1] >= 24-1e-6 for a, b in zip(placed, placed[1:]))
+```
+
+Each result is a **translation in screen pixels** for the corresponding subject. Without `center`, neighbors already far enough apart can continue their own movement. The solver minimizes the sum of squared shifts under the minimum gap and optional limits. With `center` it packs the row with exact, equal gaps. Both solutions preserve the widths. Their blend in the range from zero to one keeps the minimum gap when computed for the same edges.
+
+Compute both targets from fresh projections at each sample. Using the previous frame’s corrected positions as input creates drift. For vertical travel use top and bottom instead. A 3D renderer can unproject each corrected position at its original depth before drawing the subject and its shadow. Remeasure after any perspective change. An impossible fit raises `ValueError`. Recompose the frame or stage fewer objects. Plan intentional crossings separately with their own depth order, entry and exit.
+
 ## Keep type sharp through a camera move
 
 For a Python vector scene, the optional `lettering.py` needs `skia-python` and `uharfbuzz`. Use a local sans TTF or OTF with the actual weight and character coverage. Shape each horizontal run as a unit. Place the resulting outline inside the same transform as its surface. For multiple scripts, bidirectional paragraphs, fallback or color fonts, use a full layout engine.
@@ -268,6 +289,24 @@ Path("matches.json").write_text(json.dumps(found, indent=2), encoding="utf8")
 ```
 
 Pass `matches.json` to `review.py --cues` for the extra timing evidence. The test looks within 85 ms of contact. The delay of a strong match is positive when the take arrives late. Verify both streams start together. For a custom mix, `st.find_hit(program, take, target_s, hit_s)` accepts floating-point stereo samples at 48 kHz and times in seconds. Use the edited take after speed, reversal and filtering. A repeated loop, quiet tail, heavy processing or competing sound can produce weak, ambiguous or incorrect matches. Listen before shifting anything.
+
+### Follow the picture in stereo
+
+For a distinct source moving across the frame, track one physical point or the visible center of a group. Use the final screen projection after the layout and camera moves. Keep separate paths and sounds for two groups moving apart. Leave the score and any unrelated ambience in their own stereo field.
+
+```python
+import stage as st
+
+# Absolute picture frame and x in a 1920-pixel composition.
+positions = [(350, 958), (355.5, 800), (360, 568), (365, 522)]
+dry = st.Cue("audio/latch.wav", 360, 96, 0, .24, -12, "Selection lands")
+moving = dry.follow(positions, width=1920, reach=.6)
+sound, contact_seconds = moving.sound(fps=60)
+```
+
+`follow` returns a copy. The path replaces fixed pan. `reach` sets the strongest balance at either edge, from 0 to 1. Offscreen positions stop at the edge. Frames must strictly increase. The balance interpolates between the supplied positions and holds the first and last outside that interval. Sample fast turns at subframes. Keep each trajectory inside its own continuous shot.
+
+`mix_audio`, `finish` and `sync_cues` use the project rate. Pass that same `fps` to `sound`, `contact` and `at_peak` for isolated checks. The curve follows the edited contact, including a reverse, a rate change or a take trimmed at the start of the film. On a centered mono take the sum of channel powers stays constant. A stereo recording retains its existing left and right content. For a wide recording listen before moving it further. Compare the result in mono and at low volume.
 
 ## Check color on a short proof
 

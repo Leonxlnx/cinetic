@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center"><b>Cinetic 3</b> · Studio preview 5</p>
+<p align="center"><b>Cinetic 3</b> · Studio preview 6</p>
 <p align="center">One skill folder for directing, animating, scoring and checking a finished product film.</p>
 <p align="center">
   <a href="skills/cinetic-studio/SKILL.md">Open the skill</a> ·
@@ -19,6 +19,8 @@
 > Make a 45-second launch film for our translator. Show how a message to a new client changes when I realize I’m writing to an old friend. Tell it with the words themselves. Keep it legible on a phone. Deliver 1080p60 with music, sound design and credits.
 
 The English question stays the same. In German, “Haben Sie Zeit?” becomes “Hast du Zeit?” The verb and pronoun change in a single gesture. “Zeit?” holds still. The translation window opens just long enough to show who makes that choice. Put the lines together without the interface first. Does the viewer understand why the change matters?
+
+A row of results moves into place. How do you keep the smallest icon clear of a wide neighbor as the camera turns? [Space the projected edges](skills/cinetic-studio/references/tools.md#space-moving-silhouettes), then [follow the same movement in stereo](skills/cinetic-studio/references/tools.md#follow-the-picture-in-stereo). Check the result with the headline hidden and the camera still.
 
 Studio works from the product alone. It can also study the movements, timing and sound of a supplied film. For an original brand it develops a visual identity and a result worth showing. For an existing product it checks the actual design and functionality. A walkthrough can follow the same piece through more detailed steps.
 
