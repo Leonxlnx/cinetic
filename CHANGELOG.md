@@ -8,6 +8,12 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Cinetic 3 · Studio preview 7
+
+- Studio chooses a running time from the actual story for open briefs. An explicit length stays in force.
+- The effects toolbox includes eight operations with runnable examples, from a resolution cut through a moving field to a transfer of real ink between two masks. The examples generate original plates locally.
+- A pace review locates quiet intervals in an exported movie and compares changes at its center and edges on a common time scale.
+
 ### Cinetic 3 · Studio preview 6
 
 - Launch direction tests what the product can communicate with the headline hidden. It covers app identity, interface detail, controlled depth and feedback on intermediate frames.

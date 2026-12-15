@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center"><b>Cinetic 3</b> · Studio preview 6</p>
+<p align="center"><b>Cinetic 3</b> · Studio preview 7</p>
 <p align="center">One skill folder for directing, animating, scoring and checking a finished product film.</p>
 <p align="center">
   <a href="skills/cinetic-studio/SKILL.md">Open the skill</a> ·
@@ -16,7 +16,7 @@
 
 ## Give the agent a product and a goal
 
-> Make a 45-second launch film for our translator. Show how a message to a new client changes when I realize I’m writing to an old friend. Tell it with the words themselves. Keep it legible on a phone. Deliver 1080p60 with music, sound design and credits.
+> Make a short launch film for our translator. Show how a message to a new client changes when I realize I’m writing to an old friend. Tell it with the words themselves. Keep it legible on a phone. Deliver 1080p60 with music, sound design and credits.
 
 The English question stays the same. In German, “Haben Sie Zeit?” becomes “Hast du Zeit?” The verb and pronoun change in a single gesture. “Zeit?” holds still. The translation window opens just long enough to show who makes that choice. Put the lines together without the interface first. Does the viewer understand why the change matters?
 
@@ -40,11 +40,13 @@ Ask your agent to use `$cinetic-studio` with the product and any constraints. Th
 
 | Work | Where to start |
 | --- | --- |
+| Turn a selection, contour or image into an active transition | [Eight effects](skills/cinetic-studio/references/effects.md) |
+| Find the slowest windows of a cut and compare two versions | [Pace review](skills/cinetic-studio/references/effects.md#review-the-weak-seconds) |
 | Give an original launch its visual idea and direct the most demanding transitions | [Launch direction](skills/cinetic-studio/references/launch.md) |
 | Anchor a group of words, let a phrase grow around a common baseline or change a value in place | [Kinetic lettering](skills/cinetic-studio/scripts/kinetic.py) |
 | Measure moving type, align vector contours and place a complete mark | [Motion](skills/cinetic-studio/scripts/motion.py) |
 | Inspect the source cadence, scale changes and last picture of a local movie | [Film study](skills/cinetic-studio/scripts/study.py) |
-| Choose a story and connect real capabilities in a 45-second overview | [Directing](skills/cinetic-studio/references/directing.md) |
+| Choose a story and connect real capabilities in a product overview | [Directing](skills/cinetic-studio/references/directing.md) |
 | Carry a real selection, image boundary or measured transient into the next shot | [Type and effects](skills/cinetic-studio/references/type-and-vfx.md) |
 | Check actual fonts, fit one quiet line, shape native controls and stabilize changing values | [Lettering](skills/cinetic-studio/scripts/lettering.py) |
 | Audition a score, index recordings, find attacks, cut a phrase and keep credits | [Sound](skills/cinetic-studio/scripts/sound.py) and [Rhythm](skills/cinetic-studio/scripts/rhythm.py) |
@@ -56,6 +58,17 @@ Ask your agent to use `$cinetic-studio` with the product and any constraints. Th
 Use a restrained sans throughout. Give words a physical role in the change. The font helper checks family clues, declared weight, width and visible outlines. Inspect the result at actual size.
 
 ### What changes in this preview
+
+An open brief gets a duration shaped by its material. The [effects toolbox](skills/cinetic-studio/references/effects.md) includes eight operations on original test plates. Use a selection to advance the new image, transfer ink between two shapes or let several examples pass behind one stable line. Play the tests locally with NumPy, OpenCV and FFmpeg installed. These commands create new outputs in the current directory.
+
+```sh
+python skills/cinetic-studio/scripts/fx_preview.py --sheet FX.png --movie FX.mp4
+python skills/cinetic-studio/scripts/tempo.py rough.mp4 --out pace.json --tail 1.2
+```
+
+The second command takes your rough cut. It identifies windows of low visual activity and a contrasting stretch. Watch each passage before deciding whether to tighten the edit. The measurements describe movement and leave artistic judgment to the editor.
+
+### More tools for launch films
 
 - [Study a gesture at its source rate](skills/cinetic-studio/references/tools.md#read-every-other-frame) with numbered contact sheets. Separate a four-up reel into independent shots. In the [side-by-side player](skills/cinetic-studio/references/tools.md#compare-two-moments), draw a box over each line and press **D** to compare movement in the words and their surroundings.
 - [Give the words a place to land](skills/cinetic-studio/references/type-and-vfx.md#one-place-to-read). Compare three ways to add a thought without a large typographic jump. Start with one line, keep the baseline still and let the next detail form in the space it opens.

@@ -24,9 +24,12 @@ FILES = (
     "assets/script.html",
     "references/catalog.json",
     "references/directing.md",
+    "references/effects.md",
     "references/launch.md",
     "references/tools.md",
     "references/type-and-vfx.md",
+    "scripts/fx.py",
+    "scripts/fx_preview.py",
     "scripts/kinetic.py",
     "scripts/lettering.py",
     "scripts/listen.py",
@@ -36,6 +39,7 @@ FILES = (
     "scripts/sound.py",
     "scripts/stage.py",
     "scripts/study.py",
+    "scripts/tempo.py",
 )
 
 
@@ -60,7 +64,7 @@ def bundle(archive):
                         heads = re.findall(r"^#+ (.+?) *$", target.read_text("utf8"), re.MULTILINE)
                         ids = [re.sub(r"[^\w\- ]", "", s.casefold()).replace(" ", "-") for s in heads]
                         assert ids.count(link.split("#", 1)[1]) == 1, link
-            spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 14, 0, 0, 0))
+            spec = zipfile.ZipInfo(f"{SKILL.name}/{name}", date_time=(2026, 12, 15, 0, 0, 0))
             spec.create_system = 3
             spec.external_attr = 0o100644 << 16
             out.writestr(spec, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
@@ -176,6 +180,102 @@ def example_font(user_font):
     raise RuntimeError("Pass --font with a local sans TTF or OTF.")
 
 
+def check_motion_tools(root, cli):
+    import numpy as np
+    import tempo
+
+    print("Checking the motion meter across presentation rates and a protected tail")
+    for rate in (24, 30, 60):
+        pts = np.arange(rate * 4) / rate
+        pics = [np.full((8, 12, 3), 255 if t >= 1.5 else 0, np.uint8) for t in pts]
+        s = tempo.samples(iter(pics), pts, 4)
+        assert [x["t"] for x in s if x["area"]] == [1.5, 1.6]
+        r = tempo.summarize(s, 4, tail=1)
+        assert r["quiet_runs"][0]["start"] == 0
+        assert r["quiet_runs"][0]["end"] == 1.4
+        assert r["strongest"]["peak_area"] == 1 and r["median_area"] == 0
+        assert all(x["end"] < 3 for x in r["inspect"])
+    try:
+        tempo.samples(iter(pics[:-1]), pts, 4)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A missing decoded picture must be reported")
+
+    try:
+        import cv2
+    except ImportError:
+        print("OpenCV is optional. Install opencv-python-headless to exercise the effect operations.")
+        return
+    import fx
+    import fx_preview
+
+    cv2.setNumThreads(1)
+    print("Checking coverage, registration, transparent edges and seeded transfers")
+    rng = np.random.default_rng(42)
+    alpha = np.zeros((57, 91), np.float32)
+    alpha[2:25, 30:65] = 1
+    alpha[5:13, 35:59] = 0
+    target = np.flipud(alpha)
+    front = fx.Front.from_mask(alpha, cell=6, jitter=.19, seed=3)
+    tr = fx.Transfer(alpha, target, bend=(3, -2), spread=1.5, seed=41)
+    assert np.array_equal(tr.at(0), alpha) and np.array_equal(tr.at(1), target)
+    mid = tr.at(.46)
+    assert 0 <= mid.min() < mid.max() <= 1
+    assert np.array_equal(mid, tr.at(.46))
+    assert np.array_equal(tr.points(.2), fx.Transfer(alpha, target, bend=(3, -2),
+                                                   spread=1.5, seed=41).points(.2))
+    cover0 = np.zeros_like(alpha)
+    for t in np.linspace(0, 1, 21):
+        cover, rim = front.at(float(t), width=.07)
+        assert np.all(cover >= cover0) and rim.min() >= 0 and rim.max() <= 1
+        if t in (0, 1):
+            assert not rim.any() and np.all(cover == t)
+        cover0 = cover
+
+    for channels in (3, 4):
+        a, b = rng.integers(0, 256, (2, *alpha.shape, channels), dtype="uint8")
+        if channels == 4:
+            for image in (a, b):
+                image[..., :3] = np.minimum(image[..., :3], image[..., 3:])
+        saved = a.copy()
+        for op in (fx.coarse_cut, fx.split, lambda x, y, t: fx.split(x, y, t, axis="y"),
+                   lambda x, y, t: fx.bands(x, y, t, cuts=[13, 20], direction=[1, -1, 1], blur=9),
+                   lambda x, y, t: fx.bands(x, y, t, cuts=[1, 89], axis="y"),
+                   lambda x, y, t: front.cut(x, y, t, ink=x, width=.06)):
+            for t in (-1, 0, .34, .42, .65, 1, 1.2):
+                out = op(a, b, t)
+                assert out.shape == a.shape and out.dtype == a.dtype
+                assert not np.shares_memory(a, out) and not np.shares_memory(b, out)
+                if t <= 0 or t >= 1:
+                    assert np.array_equal(out, b if t >= 1 else a)
+                if channels == 4:
+                    assert (out[..., :3] <= out[..., 3:]).all()
+        assert np.array_equal(a, fx.split(a, b, 1e-6))
+        assert np.array_equal(a, fx.rack(a, 1))
+        assert np.array_equal(a, saved)
+        assert np.array_equal(fx.matte(a, b, alpha)[alpha == 0], a[alpha == 0])
+    # The coarsest grid cuts on a single frame without crossfading two pictures.
+    a = np.zeros((49, 61, 3), np.uint8)
+    b = 255 - a
+    assert not fx.coarse_cut(a, b, .499, peak=.5).any()
+    assert np.array_equal(fx.coarse_cut(a, b, .5, peak=.5), b)
+    assert np.array_equal(fx.spill(a, a[..., 0], (42, 0, 99)), a)
+    src = np.zeros((9, 7, 4), np.uint8)
+    src[:3, -1] = (120, 0, 60, 128)
+    assert np.array_equal(fx.stamp(a, src, (11.5, 9.5)), fx.over(a, src, (8, 5)))
+    assert np.array_equal(fx.stamp(a, src, (-60, 20)), a)
+    assert fx.over(a, src, (-6, -2))[0, 0].tolist() == [120, 0, 60]
+    make = fx_preview.plates(160)
+    for case in fx_preview.CASES:
+        frame = make(case, 41)
+        assert frame.shape == (90, 160, 3) and frame.dtype == np.uint8
+        assert np.array_equal(frame, make(case, 41))
+    path = root / "moving shape.mp4"
+    cli("fx_preview.py", "--width", "160", "--case", "front", "--movie", path)
+    assert tempo.analyze(path, tail=.1)["frames"] == fx_preview.FRAMES
+
+
 def exercise(root, font):
     import numpy as np
 
@@ -193,9 +293,10 @@ def exercise(root, font):
 
     def cli(script, *args):
         return subprocess.check_output(
-            [sys.executable, "-B", scripts / script, *args], cwd=root, encoding="utf-8"
+            [sys.executable, "-X", "utf8", "-B", scripts / script, *args], cwd=root, encoding="utf-8"
         )
 
+    check_motion_tools(root, cli)
     print("Checking shaped title motion, matched pixels and script intervals")
     line = kt.title(font, "Take it or leave it", size=118)
     groups = kt.Phrase(line, ["Take it", "or", "leave it"])
@@ -658,6 +759,11 @@ def exercise(root, font):
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
     report_path = root / "study.json"
+    pace = root / "pace.json"
+    cli("tempo.py", movie, "--out", pace, "--tail", ".35")
+    measured = json.loads(pace.read_text(encoding="utf-8"))[0]
+    assert measured["frames"] == 120 and len(measured["samples"]) == 18
+    assert measured["body_seconds"] == 1.65
     cli("study.py", movie, "--tracking", "off", "--out", report_path)
     sample = json.loads(report_path.read_text(encoding="utf-8"))[0]
     assert sample["frames"] == 120 and sample["scale_runs"] is None

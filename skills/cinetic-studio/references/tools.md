@@ -2,6 +2,8 @@
 
 Run these in the film project. Substitute the absolute path to this skill’s `scripts` directory for `<S>`. Quote paths that contain spaces. Python 3.10+, FFmpeg with libx264 and ffprobe are sufficient for the local audio index, grids and review. NumPy is needed for measured timing and the optional renderer and mixer. Use a project environment. Nothing needs to be installed in the skill.
 
+For a brisk film start with the [effects and pace tools](effects.md). Use NumPy and OpenCV for the compositor and previews. The pace check uses NumPy, FFmpeg and ffprobe.
+
 Go directly to [source frames](tools.md#read-every-other-frame), [listening](tools.md#listen-against-one-picture), [the camera](tools.md#keep-the-camera-and-event-in-agreement), [lettering](tools.md#keep-type-sharp-through-a-camera-move), [rendering](tools.md#render-and-mix), [the script](tools.md#read-the-script-on-its-own), [transition examples](tools.md#choreograph-a-line-and-a-change-of-shape) or [a comparison](tools.md#compare-two-moments).
 
 ## Find a score and the right take

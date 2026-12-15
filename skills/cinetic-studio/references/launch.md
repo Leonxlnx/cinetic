@@ -2,7 +2,7 @@
 
 A launch film makes a case for the product. Someone watching with the sound off should be able to repeat the case. Someone turning it back on should feel why the movement works. Spend the production effort on the handful of seconds where language, visual invention and product behavior become the same thing.
 
-[Writing](launch.md#write-the-film-before-the-shot-list) · [Motion](launch.md#put-the-words-in-motion) · [Reading a reference](launch.md#read-a-transition) · [Without a reference](launch.md#invent-from-a-product-alone) · [Sound](launch.md#let-a-recording-change-the-picture) · [Review](launch.md#decide-whether-the-cut-deserves-to-ship)
+[Effects and timing](effects.md) · [Writing](launch.md#write-the-film-before-the-shot-list) · [Motion](launch.md#put-the-words-in-motion) · [Reading a reference](launch.md#read-a-transition) · [Without a reference](launch.md#invent-from-a-product-alone) · [Sound](launch.md#let-a-recording-change-the-picture) · [Review](launch.md#decide-whether-the-cut-deserves-to-ship)
 
 ## Choose the subject of the movement
 
@@ -35,7 +35,7 @@ When a viewer flags an intermediate frame, locate that phase in the source timel
 
 **Now write only the words people will see.** Write continuous copy in the audience’s language. Read it aloud in one pass. Draw boundaries around small units of meaning. A word can arrive by itself when the preceding phrase tells the eye exactly where to look. A long product name, an unfamiliar term or a real number needs more time. Mark the words the visuals can say better. A film with narration can let the voice bridge more of the sentence. Without narration, check each missing subject, pronoun, connector and unfinished thought.
 
-**Get to the point early.** In a typical 45-second launch, try to establish the category and distinctive promise in the first few seconds and identify the product in the opening phrase or its immediate answer. A beautiful anonymous introduction can cost the most valuable part of the ad. A surprising visual question works when its answer arrives while the question is fresh. A build to a later name reveal can work when the viewer already knows what is being offered.
+**Get to the point early.** For a launch, establish the category and distinctive promise in the first few seconds and identify the product in the opening phrase or its immediate answer. A beautiful anonymous introduction can cost the most valuable part of the ad. A surprising visual question works when its answer arrives while the question is fresh. A build to a later name reveal can work when the viewer already knows what is being offered.
 
 **Develop the claim.** Give the viewer two or three consequences of the same useful change. Design a compact demonstration for each assertion that needs evidence. Use the actual product vocabulary where it helps recognition. Show the difference in an example someone could plausibly use. Carry the consequence into the next sentence. Find one objection or special case that makes the second half more interesting. End on the benefit the opening made us want. Remove explanations that simply repeat the picture.
 
@@ -89,7 +89,7 @@ Compose each interface glimpse from primary evidence. Preserve the recognizable 
 
 ### Tempo has more than one clock
 
-A new thought, a new emphasis and a new scene are three different things. Compose the next thought while the previous action is resolving. As a starting point for a brisk film, try a visible development every 0.8–1.8 s, with shorter groups inside and occasional longer reads. An important idea can stay in view for several such intervals. Play with a brief run of half-second visual consequences against a sustained readable phrase. Break the pattern before it becomes mechanical.
+A new thought, a new emphasis and a new scene are three different things. Compose the next thought while the previous action is resolving. For a brisk passage, [choreograph several visual changes within a readable phrase](effects.md#cut-for-momentum). Try a brief run of half-second consequences. Let the third consequence change the entire layout while the viewer still knows where to look. A fresh idea can stay in view through all three changes. Break the pattern before it becomes mechanical.
 
 | Moment | A useful trial at 60 fps | What to watch |
 | --- | --- | --- |
