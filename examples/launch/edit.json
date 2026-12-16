@@ -1,403 +1,615 @@
 [
   {
     "frame": 0,
-    "kind": "context",
-    "label": "Car 03 on the open road",
-    "carry": "front axle"
+    "kind": "action",
+    "label": "Press Play",
+    "carry": "The white cursor and the button’s middle seam",
+    "motion": "hover and compress"
   },
   {
-    "frame": 47,
+    "frame": 27,
     "kind": "effect",
-    "label": "Eight spokes turn into engraved grooves",
-    "readable": 64,
-    "carry": "front axle becomes the spindle"
+    "label": "The play shape separates",
+    "carry": "The gap opens onto yellow felt",
+    "motion": "split"
   },
   {
-    "frame": 92,
+    "frame": 51,
     "kind": "result",
-    "label": "A Loop jacket enters",
-    "readable": 113,
-    "carry": "record emerges from the sleeve"
+    "label": "A ball lands on the sideline",
+    "carry": "The white seam turns into the edge of a bubble",
+    "motion": "dive and rebound"
   },
   {
-    "frame": 131,
-    "kind": "copy",
-    "label": "Sleeve and record part",
-    "line": "A coding agent made that cut.",
-    "readable": 169,
-    "read_until": 203,
-    "carry": "the last word opens the mark",
-    "role": "hook"
+    "frame": 110,
+    "kind": "effect",
+    "label": "Soap film picks up the reflection of the ball",
+    "carry": "The sphere holds its center",
+    "motion": "match shape"
   },
   {
-    "frame": 208,
+    "frame": 137,
+    "kind": "effect",
+    "label": "The thin film tears",
+    "carry": "The grid survives underneath the liquid",
+    "motion": "reveal"
+  },
+  {
+    "frame": 182,
+    "kind": "result",
+    "label": "The globe appears",
+    "carry": "Keep Earth in the first tile",
+    "motion": "turn"
+  },
+  {
+    "frame": 200,
+    "kind": "product",
+    "label": "Four moving films",
+    "feature": "Showreel",
+    "carry": "Earth, glass petals, the river and the play shape",
+    "motion": "2 by 2"
+  },
+  {
+    "frame": 243,
+    "kind": "action",
+    "label": "Add the top and left edges",
+    "carry": "The four original tiles stay together",
+    "motion": "3 by 3"
+  },
+  {
+    "frame": 285,
+    "kind": "action",
+    "label": "Add the bottom and right edges",
+    "carry": "The first four shots are now the inner square",
+    "motion": "4 by 4"
+  },
+  {
+    "frame": 323,
+    "kind": "result",
+    "label": "Six rows become eight",
+    "carry": "Tile centers line up with the emerging mark",
+    "motion": "expand"
+  },
+  {
+    "frame": 358,
+    "kind": "effect",
+    "label": "Each tile turns into a piece of the logo",
+    "carry": "The teal, red and blue shapes sit around the C",
+    "motion": "assemble"
+  },
+  {
+    "frame": 379,
     "kind": "brand",
-    "label": "Actual Studio lockup",
+    "label": "The mark settles",
+    "carry": "Anchor the blue bar",
+    "motion": "register"
+  },
+  {
+    "frame": 418,
+    "kind": "brand",
+    "label": "Name the skill",
+    "carry": "The blue bar opens the next shot",
+    "motion": "unfold",
     "line": "Cinetic v3",
-    "readable": 260,
-    "read_until": 297,
-    "carry": "blue caret",
-    "role": "name"
+    "role": "name",
+    "readable": 454,
+    "read_until": 489,
+    "sample": 471
   },
   {
-    "frame": 310,
+    "frame": 488,
     "kind": "copy",
-    "label": "The two contact strips enclose the line",
-    "line": "Motion design for coding agents.",
-    "readable": 381,
-    "read_until": 424,
-    "carry": "caret carries into the prompt",
-    "role": "promise"
+    "label": "What the skill makes",
+    "carry": "The opening phrase slides over to make room",
+    "motion": "reflow",
+    "line": "Motion design",
+    "role": "subject",
+    "readable": 518,
+    "read_until": 551,
+    "sample": 534
   },
   {
-    "frame": 448,
+    "frame": 551,
+    "kind": "copy",
+    "label": "Who uses it",
+    "carry": "The vertical stroke becomes a typing caret",
+    "motion": "extend",
+    "line": "Motion design for coding agents",
+    "role": "audience",
+    "readable": 574,
+    "read_until": 612,
+    "sample": 593
+  },
+  {
+    "frame": 610,
     "kind": "product",
-    "label": "Invoke the packaged Studio skill",
-    "line": "$cinetic-studio",
-    "readable": 458,
-    "read_until": 547,
-    "carry": "same line as the brief",
-    "role": "action",
-    "feature": "Skill mention"
+    "label": "A blank page",
+    "feature": "Prompt",
+    "carry": "The typing caret",
+    "motion": "wipe"
   },
   {
-    "frame": 481,
+    "frame": 633,
     "kind": "action",
-    "label": "The sample direction arrives",
-    "line": "Match the wheel to the record.",
-    "readable": 529,
-    "read_until": 564,
-    "carry": "the nouns",
-    "role": "brief",
-    "feature": "Direct a shot"
+    "label": "Type the prompt",
+    "carry": "The caret folds into an underline",
+    "motion": "type",
+    "line": "Make the word jump",
+    "role": "prompt",
+    "readable": 690,
+    "read_until": 708,
+    "sample": 699
   },
   {
-    "frame": 558,
-    "kind": "effect",
-    "label": "Inline images replace the two nouns",
-    "readable": 598,
-    "carry": "shared registration track"
+    "frame": 708,
+    "kind": "result",
+    "label": "The word springs away",
+    "carry": "The dot trails the letters",
+    "motion": "release"
   },
   {
-    "frame": 650,
-    "kind": "copy",
-    "label": "Set both centers on one measured axis",
-    "line": "Line up the centers.",
-    "readable": 682,
-    "read_until": 749,
-    "carry": "the center hole",
-    "role": "direction"
-  },
-  {
-    "frame": 694,
+    "frame": 747,
     "kind": "action",
-    "label": "Frame origins move independently. Registration meets at f747.",
-    "readable": 747,
-    "carry": "crosshairs to the pivot",
-    "feature": "Optical center"
+    "label": "First landing",
+    "carry": "The squashed line kicks back",
+    "motion": "compress"
   },
   {
-    "frame": 754,
-    "kind": "copy",
-    "label": "Two sides share an angular velocity",
-    "line": "Keep the spin.",
-    "readable": 774,
-    "read_until": 809,
-    "carry": "unbroken rotation",
-    "role": "direction"
-  },
-  {
-    "frame": 805,
+    "frame": 767,
     "kind": "effect",
-    "label": "Close the gap on a single circular frame",
-    "readable": 814,
-    "carry": "a curved split through the hub"
+    "label": "The letters rise at different speeds",
+    "carry": "The dot turns orange",
+    "motion": "arc"
   },
   {
-    "frame": 924,
+    "frame": 826,
     "kind": "action",
-    "label": "Audio becomes the moving edge",
-    "line": "Cut on the beat.",
-    "readable": 961,
-    "read_until": 1004,
-    "carry": "a pressed groove becomes a luminous line",
-    "role": "direction",
-    "feature": "Band pressure"
+    "label": "The letters land together",
+    "carry": "Base of the word",
+    "motion": "align"
   },
   {
-    "frame": 1037,
+    "frame": 850,
+    "kind": "result",
+    "label": "The ink hits the page",
+    "carry": "The word stays white as the ink spreads",
+    "motion": "impact",
+    "line": "jump",
+    "role": "result",
+    "readable": 867,
+    "read_until": 900,
+    "sample": 883
+  },
+  {
+    "frame": 895,
     "kind": "effect",
-    "label": "The signal prints onto Ripple",
-    "readable": 1079,
-    "carry": "same Bezier wave in both shots"
+    "label": "Follow a channel of blue ink",
+    "carry": "The ink follows the course of the Mississippi",
+    "motion": "wick"
   },
   {
-    "frame": 1119,
+    "frame": 935,
     "kind": "copy",
-    "label": "Three album covers emerge from the print",
-    "line": "Launch a product.",
-    "readable": 1141,
-    "read_until": 1185,
-    "carry": "same set of sleeves",
-    "role": "use"
+    "label": "The river separates to leave a strip of paper",
+    "carry": "The riverbanks become the edges of a spread",
+    "motion": "open",
+    "line": "A product launch",
+    "role": "format",
+    "readable": 959,
+    "read_until": 1012,
+    "sample": 985
   },
   {
-    "frame": 1200,
+    "frame": 1039,
+    "kind": "result",
+    "label": "The spread appears in perspective",
+    "feature": "Launch",
+    "carry": "Follow the river between four printed layers",
+    "motion": "separate plates"
+  },
+  {
+    "frame": 1073,
+    "kind": "copy",
+    "label": "Introduce a second format",
+    "carry": "The exposed curve becomes the page contour",
+    "motion": "sheet registration",
+    "line": "A feature demo",
+    "role": "format",
+    "readable": 1086,
+    "read_until": 1136,
+    "sample": 1111
+  },
+  {
+    "frame": 1140,
     "kind": "product",
-    "label": "The three covers enter a live audience poll",
-    "line": "Which cover wins?",
-    "readable": 1224,
-    "read_until": 1327,
-    "carry": "Bloom wins",
+    "label": "Enter the page editor",
+    "feature": "Feature demonstration",
+    "carry": "The text frame sits over the changing edge",
+    "motion": "flatten",
+    "line": "In Layout, wrap your text",
     "role": "example",
-    "feature": "Audience vote"
+    "readable": 1160,
+    "read_until": 1255,
+    "sample": 1191
   },
   {
-    "frame": 1272,
+    "frame": 1192,
     "kind": "action",
-    "label": "Real-time results animate in place",
+    "label": "Push the river against the baseline",
+    "carry": "The lettering traces the same contour",
+    "motion": "deform"
+  },
+  {
+    "frame": 1255,
+    "kind": "result",
+    "label": "The next phrase follows the river",
+    "carry": "The white margin rolls onto the next shot",
+    "motion": "wrap",
+    "line": "around every bend.",
+    "role": "result",
+    "readable": 1274,
+    "read_until": 1308,
+    "sample": 1291
+  },
+  {
+    "frame": 1301,
+    "kind": "copy",
+    "label": "Fold the paper over",
+    "carry": "The white background becomes an envelope",
+    "motion": "curl",
+    "line": "A quick update",
+    "role": "format",
     "readable": 1326,
-    "carry": "same flower in the poll and printed jacket"
+    "read_until": 1363,
+    "sample": 1344
   },
   {
-    "frame": 1371,
-    "kind": "effect",
-    "label": "Flower closes over the set",
-    "readable": 1398,
-    "carry": "artwork leaves a blue stroke"
-  },
-  {
-    "frame": 1404,
-    "kind": "copy",
-    "label": "The next request arrives",
-    "line": "Show a feature.",
-    "readable": 1424,
-    "read_until": 1473,
-    "carry": "last line into sign",
-    "role": "use"
-  },
-  {
-    "frame": 1474,
-    "kind": "action",
-    "label": "A translation brief on the viewfinder",
-    "line": "Translate this sign.",
-    "readable": 1485,
-    "read_until": 1526,
-    "carry": "the Japanese and English signs",
-    "role": "brief",
-    "feature": "Feature film"
-  },
-  {
-    "frame": 1538,
-    "kind": "product",
-    "label": "The shoreline comes into focus",
-    "readable": 1580,
-    "carry": "real lettering in both languages"
-  },
-  {
-    "frame": 1660,
-    "kind": "effect",
-    "label": "Street sign translation resolves in place",
-    "readable": 1734,
-    "carry": "beach arrow"
-  },
-  {
-    "frame": 1843,
-    "kind": "result",
-    "label": "Reveal the coast",
-    "readable": 1851,
-    "carry": "shoreline"
-  },
-  {
-    "frame": 1908,
-    "kind": "copy",
-    "label": "Tide enters the update",
-    "line": "Announce an update.",
-    "readable": 1932,
-    "read_until": 1974,
-    "carry": "waves become the meter",
-    "role": "use"
-  },
-  {
-    "frame": 1979,
-    "kind": "product",
-    "label": "Audio drives the stage",
-    "line": "Live audio sync",
-    "readable": 1998,
-    "read_until": 2045,
-    "carry": "individual audio bands in lights",
-    "role": "example",
-    "feature": "Release note"
-  },
-  {
-    "frame": 2063,
-    "kind": "effect",
-    "label": "Run the stage from the master recording",
-    "readable": 2118,
-    "carry": "stage lights"
-  },
-  {
-    "frame": 2224,
-    "kind": "action",
-    "label": "Music level drops",
-    "line": "Take out the music.",
-    "readable": 2244,
-    "read_until": 2286,
-    "carry": "sound edit",
-    "role": "brief",
-    "feature": "Music mix"
-  },
-  {
-    "frame": 2304,
-    "kind": "copy",
-    "label": "Effects in isolation",
-    "line": "Listen.",
-    "readable": 2325,
-    "read_until": 2359,
-    "carry": "sound only",
-    "role": "invite"
-  },
-  {
-    "frame": 2361,
-    "kind": "action",
-    "label": "A projection gate, a turntable and the road in close-up",
-    "readable": 2390,
-    "carry": "reprise, picture cut to physical sounds",
-    "feature": "Foley"
-  },
-  {
-    "frame": 2432,
-    "kind": "effect",
-    "label": "Match the four slots on the pickup to the car vents",
-    "readable": 2449,
-    "carry": "four slanted slots"
-  },
-  {
-    "frame": 2491,
-    "kind": "effect",
-    "label": "Three printed discs, cut to three mechanical sounds",
-    "readable": 2520,
-    "carry": "circle at the same place in frame"
-  },
-  {
-    "frame": 2534,
-    "kind": "effect",
-    "label": "Wave pattern becomes sea. The label becomes a beach ball.",
-    "readable": 2553,
-    "carry": "printed wave, then gravity"
-  },
-  {
-    "frame": 2592,
-    "kind": "result",
-    "label": "Three real impacts on sand",
-    "readable": 2623,
-    "carry": "foley"
-  },
-  {
-    "frame": 2655,
-    "kind": "copy",
-    "label": "Direct the music return",
-    "line": "Bring it back.",
-    "readable": 2671,
-    "read_until": 2744,
-    "carry": "film gate becomes score",
-    "role": "brief"
-  },
-  {
-    "frame": 2745,
-    "kind": "effect",
-    "label": "Pull down to the actual first frame of the demo",
-    "readable": 2764,
-    "carry": "picture and score advance together"
-  },
-  {
-    "frame": 2765,
-    "kind": "result",
-    "label": "Room opens up on a downbeat",
-    "readable": 2767,
-    "carry": "movie"
-  },
-  {
-    "frame": 2786,
-    "kind": "copy",
-    "label": "Show the rendered film",
-    "line": "You get the film.",
-    "readable": 2807,
-    "read_until": 2853,
-    "carry": "the file",
-    "role": "benefit"
-  },
-  {
-    "frame": 2857,
-    "kind": "copy",
-    "label": "Reveal the source that draws the same shot",
-    "line": "And the code behind it.",
-    "readable": 2884,
-    "read_until": 2996,
-    "carry": "the code",
-    "role": "benefit"
-  },
-  {
-    "frame": 3009,
-    "kind": "action",
-    "label": "Change one source value",
-    "line": "Change one line.",
-    "readable": 3030,
-    "read_until": 3136,
-    "carry": "same cover and editable variable",
-    "role": "proof",
-    "feature": "Source revision"
-  },
-  {
-    "frame": 3066,
-    "kind": "action",
-    "label": "Commit the Ripple cover in the source",
-    "readable": 3087,
-    "carry": "same line and playhead"
-  },
-  {
-    "frame": 3140,
-    "kind": "result",
-    "label": "Replay using the new art",
-    "readable": 3173,
-    "carry": "alternate print"
-  },
-  {
-    "frame": 3226,
-    "kind": "effect",
-    "label": "Wrap the film around the zoetrope",
-    "readable": 3264,
-    "carry": "the film becomes the ring"
-  },
-  {
-    "frame": 3285,
-    "kind": "copy",
-    "label": "The launch film is itself the example",
-    "line": "Made with Cinetic.",
-    "readable": 3321,
-    "read_until": 3400,
-    "carry": "zoetrope",
-    "role": "proof"
-  },
-  {
-    "frame": 3414,
+    "frame": 1369,
     "kind": "brand",
-    "label": "The upright mark locks into place",
-    "line": "Cinetic v3",
-    "readable": 3476,
-    "read_until": 3600,
-    "carry": "optical centering",
-    "role": "brand"
+    "label": "Stamp the flap",
+    "carry": "Fold the paper back along the seam",
+    "motion": "emboss"
   },
   {
-    "frame": 3479,
+    "frame": 1405,
+    "kind": "product",
+    "label": "One invitation",
+    "feature": "Product update",
+    "carry": "The blue horizon stays level",
+    "motion": "open",
+    "line": "You’re invited",
+    "role": "example",
+    "readable": 1426,
+    "read_until": 1506,
+    "sample": 1447
+  },
+  {
+    "frame": 1448,
     "kind": "action",
-    "label": "Repository address",
-    "line": "github.com/Leonxlnx/cinetic",
-    "readable": 3498,
+    "label": "Change the name for each recipient",
+    "carry": "The next name travels with its own address",
+    "motion": "replace"
+  },
+  {
+    "frame": 1513,
+    "kind": "result",
+    "label": "Invitations multiply",
+    "carry": "Each copy becomes a point of light",
+    "motion": "multiply"
+  },
+  {
+    "frame": 1540,
+    "kind": "effect",
+    "label": "One envelope scatters across the frame",
+    "carry": "The points retain their spacing",
+    "motion": "distribute"
+  },
+  {
+    "frame": 1596,
+    "kind": "result",
+    "label": "The invitations form a number",
+    "carry": "Keep the last zero",
+    "motion": "form type",
+    "line": "1,200",
+    "role": "count",
+    "readable": 1624,
+    "read_until": 1654,
+    "sample": 1639
+  },
+  {
+    "frame": 1650,
+    "kind": "copy",
+    "label": "The last zero becomes the first letter",
+    "carry": "The inner contour of the O",
+    "motion": "reshape",
+    "line": "Or an explainer",
+    "role": "format",
+    "readable": 1686,
+    "read_until": 1723,
+    "sample": 1704
+  },
+  {
+    "frame": 1725,
+    "kind": "effect",
+    "label": "Turn the O into an eclipse",
+    "carry": "The solar limb moves behind the Moon",
+    "motion": "occlude"
+  },
+  {
+    "frame": 1749,
+    "kind": "product",
+    "label": "Ask a question",
+    "feature": "Visual explainer",
+    "carry": "The moving shadow leads the explanation",
+    "motion": "reveal",
+    "line": "Why don’t we see an eclipse every month?",
+    "role": "question",
+    "readable": 1779,
+    "read_until": 1841,
+    "sample": 1810
+  },
+  {
+    "frame": 1855,
+    "kind": "action",
+    "label": "Travel through the corona",
+    "carry": "Follow the Moon from above",
+    "motion": "change viewpoint"
+  },
+  {
+    "frame": 1946,
+    "kind": "action",
+    "label": "Turn the orbit edge on",
+    "carry": "The two planes meet at about five degrees",
+    "motion": "incline",
+    "line": "5°",
+    "role": "orbit inclination",
+    "readable": 1977,
+    "read_until": 2028,
+    "sample": 2002
+  },
+  {
+    "frame": 2052,
+    "kind": "result",
+    "label": "The shadow passes over Earth",
+    "carry": "Track the edge of the shadow",
+    "motion": "miss"
+  },
+  {
+    "frame": 2130,
+    "kind": "action",
+    "label": "Move to another alignment",
+    "carry": "The plane rotates under the path",
+    "motion": "revolve"
+  },
+  {
+    "frame": 2230,
+    "kind": "result",
+    "label": "The shadow touches Earth",
+    "carry": "The contact point stays in view",
+    "motion": "align"
+  },
+  {
+    "frame": 2250,
+    "kind": "result",
+    "label": "Follow the shadow into the atmosphere",
+    "carry": "The dark spot turns into a silhouette",
+    "motion": "approach"
+  },
+  {
+    "frame": 2325,
+    "kind": "result",
+    "label": "Totality from the ground",
+    "carry": "The bright ring becomes a sound wave",
+    "motion": "match circle"
+  },
+  {
+    "frame": 2400,
+    "kind": "action",
+    "label": "Sound returns on the beat",
+    "feature": "Sound design",
+    "carry": "Use the center of the listening mark",
+    "motion": "strike"
+  },
+  {
+    "frame": 2425,
+    "kind": "result",
+    "label": "Ice grows across the mark",
+    "carry": "The crystal edges advance toward the burner",
+    "motion": "freeze"
+  },
+  {
+    "frame": 2445,
+    "kind": "action",
+    "label": "A burner ignites",
+    "carry": "The flame sends the second image upward",
+    "motion": "split screen"
+  },
+  {
+    "frame": 2475,
+    "kind": "action",
+    "label": "Light the sign",
+    "carry": "A third strip displaces the first two",
+    "motion": "slide"
+  },
+  {
+    "frame": 2515,
+    "kind": "result",
+    "label": "The tubing changes language",
+    "carry": "A stroke falls into the puddle",
+    "motion": "translate",
+    "line": "RAMEN",
+    "role": "example",
+    "readable": 2578,
+    "read_until": 2595,
+    "sample": 2586
+  },
+  {
+    "frame": 2590,
+    "kind": "product",
+    "label": "The three pictures meet the recorded waveform",
+    "carry": "Follow the red playhead",
+    "motion": "conform"
+  },
+  {
+    "frame": 2625,
+    "kind": "effect",
+    "label": "Pull another frame of film through",
+    "carry": "The orange droplets return",
+    "motion": "match frame"
+  },
+  {
+    "frame": 2676,
+    "kind": "product",
+    "label": "Return to the ink print",
+    "feature": "Editable code",
+    "carry": "The word stays in place above the edit",
+    "motion": "lift",
+    "line": "ink = \"Cobalt\"",
+    "role": "before",
+    "readable": 2714,
+    "read_until": 2766,
+    "sample": 2739
+  },
+  {
+    "frame": 2740,
+    "kind": "action",
+    "label": "Select the ink and type five letters",
+    "carry": "The blue selection gives way to coral type",
+    "motion": "replace"
+  },
+  {
+    "frame": 2790,
+    "kind": "result",
+    "label": "The code and the print change together",
+    "carry": "Follow the last stroke of the caret",
+    "motion": "recolor",
+    "line": "ink = \"Coral\"",
+    "role": "after",
+    "readable": 2793,
+    "read_until": 2838,
+    "sample": 2815
+  },
+  {
+    "frame": 2838,
+    "kind": "effect",
+    "label": "Lift the print from the page",
+    "carry": "Keep the blue caret",
+    "motion": "strip away"
+  },
+  {
+    "frame": 2866,
+    "kind": "product",
+    "label": "Turn the caret into the plugin mark",
+    "feature": "Plugins",
+    "carry": "The mark divides the screen",
+    "motion": "unfold",
+    "line": "Cinetic plugin",
+    "role": "install",
+    "readable": 2895,
+    "read_until": 2920,
+    "sample": 2907
+  },
+  {
+    "frame": 2923,
+    "kind": "product",
+    "label": "First plugin host",
+    "carry": "The glass petals leave room on the right",
+    "motion": "open",
+    "line": "Codex",
+    "role": "host",
+    "readable": 2949,
+    "read_until": 3048,
+    "sample": 2980
+  },
+  {
+    "frame": 2981,
+    "kind": "product",
+    "label": "Both hosts share the line",
+    "carry": "Carry the second panel’s rhythm into the strip above",
+    "motion": "divide",
+    "line": "Claude Code",
+    "role": "host",
+    "readable": 3002,
+    "read_until": 3048,
+    "sample": 3025
+  },
+  {
+    "frame": 3050,
+    "kind": "copy",
+    "label": "Introduce the creator’s recommendations",
+    "carry": "The text rotates into the projector",
+    "motion": "roll",
+    "line": "Works best with",
+    "role": "recommendation",
+    "readable": 3067,
+    "read_until": 3099,
+    "sample": 3083
+  },
+  {
+    "frame": 3101,
+    "kind": "copy",
+    "label": "First model",
+    "carry": "A filmstrip passes above and below",
+    "motion": "rotate",
+    "line": "Astra 6.3",
+    "role": "model",
+    "readable": 3122,
+    "read_until": 3192,
+    "sample": 3157
+  },
+  {
+    "frame": 3193,
+    "kind": "copy",
+    "label": "Second model",
+    "carry": "The next name takes the previous baseline",
+    "motion": "rotate",
+    "line": "Opus 5.5",
+    "role": "model",
+    "readable": 3219,
+    "read_until": 3282,
+    "sample": 3250
+  },
+  {
+    "frame": 3282,
+    "kind": "copy",
+    "label": "Third model",
+    "carry": "The ring of films closes into the mark",
+    "motion": "rotate",
+    "line": "Fable 5.2",
+    "role": "model",
+    "readable": 3309,
+    "read_until": 3373,
+    "sample": 3341
+  },
+  {
+    "frame": 3374,
+    "kind": "effect",
+    "label": "Close the projector",
+    "carry": "The filmstrip becomes a C",
+    "motion": "fold"
+  },
+  {
+    "frame": 3422,
+    "kind": "brand",
+    "label": "Centered logo",
+    "carry": "The blue bar unfolds into the full name",
+    "motion": "expand",
+    "line": "Cinetic v3",
+    "role": "sign-off",
+    "readable": 3457,
     "read_until": 3600,
-    "carry": "repository",
+    "sample": 3458
+  },
+  {
+    "frame": 3459,
+    "kind": "brand",
+    "label": "Repository",
+    "carry": "The address holds under the name",
+    "motion": "settle",
+    "line": "github.com/Leonxlnx/cinetic",
     "role": "destination",
-    "feature": "Try it"
+    "readable": 3479,
+    "read_until": 3600,
+    "sample": 3539
   }
 ]

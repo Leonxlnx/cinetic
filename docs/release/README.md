@@ -1,6 +1,6 @@
 # Build and verify a release
 
-The Studio download contains one folder, `cinetic-studio/`. The [example](../../examples/loop) and Cinetic 2 kit stay in the repository. The launch film, English captions, credits and README preview live on the separate `media` branch. A normal installation only needs the Studio folder.
+The Studio download contains one folder, `cinetic-studio/`. The [Jump example](../../examples/jump), [loop](../../examples/loop), plugin manifests and Cinetic 2 kit stay in the repository. The launch film, English captions, credits and README preview live on the separate `media` branch. A normal installation only needs the Studio folder.
 
 ## Local check
 
@@ -31,11 +31,11 @@ python evals/release.py --tag v3.0.0 --media ../release-media --out dist/complet
 (cd dist/complete/assets && sha256sum --check SHA256SUMS.txt)
 ```
 
-The command verifies every media file before it writes the finished directory. Read `dist/complete/RELEASE_NOTES.md`, test both downloads, play the MP4 through the end and check the captions with the sound off. Copy the music credit from the film credits into the description wherever the video is posted.
+The command verifies every media file before it writes the finished directory. Read `dist/complete/RELEASE_NOTES.md`, test both downloads, play the MP4 through the end and check the captions with the sound off. Include the music and sound recording credits, license links and edit notes from the credits file wherever you post the video.
 
 ## What triggers publication
 
-Local builds make no network requests and create no Git refs. The [release workflow](../../.github/workflows/release.yml) runs on a version tag push or a manual dispatch. For a stable release, put the checked files on `media` first. Check that the release commit has passed CI, the version in the [plugin](../../.claude-plugin/plugin.json) matches the proposed tag and the [changelog](../../CHANGELOG.md) contains one matching heading.
+Local builds make no network requests and create no Git refs. The [release workflow](../../.github/workflows/release.yml) runs on a version tag push or a manual dispatch. For a stable release, put the checked files on `media` first. Check that the release commit has passed CI, the versions in the [Codex](../../plugin.json) and [Claude Code](../../.claude-plugin/plugin.json) manifests match the proposed tag and the [changelog](../../CHANGELOG.md) contains one matching heading.
 
 The workflow checks out the selected commit. It packages Studio, verifies the media against the manifest in that commit, appends the credits to the release notes and publishes the assets with their hashes. A prerelease gets the package only. A maintenance release without a film can omit its media manifest.
 

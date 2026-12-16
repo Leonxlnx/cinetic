@@ -142,7 +142,7 @@ jobs:
         run: |
           shopt -s nullglob
           status=0
-          for f in .claude-plugin/*.json evals/*.json; do
+          for f in plugin.json .agents/plugins/*.json .claude-plugin/*.json evals/*.json; do
             if python3 -m json.tool "$f" > /dev/null; then
               echo "ok   $f"
             else

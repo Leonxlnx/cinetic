@@ -14,13 +14,13 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 [Watch the one-minute launch film](https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-v3-launch.mp4) · [Film credits](https://github.com/Leonxlnx/cinetic/blob/media/cinetic-v3-launch.credits.md) · [Guide](https://github.com/Leonxlnx/cinetic/tree/v3.0.0/skills/cinetic-studio)
 
-At 00:50, one line of code changes the sleeve and the label on a spinning record. [Try the same edit](https://github.com/Leonxlnx/cinetic/tree/v3.0.0/examples/loop) with three original covers. [Explore the timing](https://github.com/Leonxlnx/cinetic/tree/v3.0.0/examples/launch) with the edit map and sound cues from the film.
+At 00:46, one word in the code changes the ink from cobalt to coral. [Try the same edit](https://github.com/Leonxlnx/cinetic/tree/v3.0.0/examples/jump) with three ink palettes. [Explore the timing](https://github.com/Leonxlnx/cinetic/tree/v3.0.0/examples/launch) with the edit map and sound cues from the film.
 
 ```sh
 npx skills add Leonxlnx/cinetic --skill cinetic-studio
 ```
 
-Ask your agent to use `$cinetic-studio`. For a manual install, extract `cinetic-studio.zip` into your skills directory. The `.skill` file has the same contents. Existing React and Remotion projects can keep using `cinetic`.
+Ask your agent to use `$cinetic-studio`. You can also install [the Codex or Claude Code plugin](https://github.com/Leonxlnx/cinetic/tree/v3.0.0#codex-and-claude-code-plugins). For a manual install, extract `cinetic-studio.zip` into your skills directory. The `.skill` file has the same contents. Existing React and Remotion projects can keep using `cinetic`.
 
 ### What changes in v3
 

@@ -16,5 +16,8 @@ _drafts/
 # Local films, timing rehearsals and downloads from the launch examples
 /*.mp4
 /examples/loop/*.mp4
+/examples/jump/*.mp4
+/examples/jump/*-[0-9][0-9][0-9].png
+/*-[0-9][0-9][0-9].png
 /cinetic-studio.zip
 /cinetic-studio.skill

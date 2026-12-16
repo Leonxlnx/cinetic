@@ -1,158 +1,258 @@
 [
   {
-    "frame": 57,
-    "action": "Wheel edges become grooves"
+    "frame": 24,
+    "action": "Play button compresses"
   },
   {
-    "frame": 96,
-    "action": "Jacket advances"
+    "frame": 43,
+    "action": "The button separates"
   },
   {
-    "frame": 205,
-    "action": "Word opens at the cut"
+    "frame": 76,
+    "action": "Cross the net"
   },
   {
-    "frame": 254,
-    "action": "Cinetic v3"
+    "frame": 100,
+    "action": "The ball hits the white line"
   },
   {
-    "frame": 545,
-    "action": "Commit direction"
+    "frame": 137,
+    "action": "The film of soap breaks"
   },
   {
-    "frame": 567,
-    "action": "First image replaces a word"
+    "frame": 158,
+    "action": "The wireframe becomes visible"
   },
   {
-    "frame": 590,
-    "action": "Second image replaces a word"
+    "frame": 201,
+    "action": "Earth occupies the first frame"
   },
   {
-    "frame": 747,
-    "action": "Pin centers"
+    "frame": 214,
+    "action": "Four films settle"
   },
   {
-    "frame": 922,
-    "action": "Signal enters groove"
+    "frame": 256,
+    "action": "The next five panels meet"
   },
   {
-    "frame": 1037,
-    "action": "Kick into printed waveform"
+    "frame": 298,
+    "action": "Sixteen films fill the screen"
   },
   {
-    "frame": 1264,
-    "action": "Cast vote"
+    "frame": 324,
+    "action": "A film projector accelerates"
   },
   {
-    "frame": 1353,
-    "action": "Sticker meets sleeve"
+    "frame": 372,
+    "action": "The C takes shape"
   },
   {
-    "frame": 1498,
-    "action": "Viewfinder catches title"
+    "frame": 430,
+    "action": "Unfold the wordmark"
   },
   {
-    "frame": 1662,
-    "action": "First language scan"
+    "frame": 501,
+    "action": "The colored bars cross"
   },
   {
-    "frame": 1713,
-    "action": "Second language scan"
+    "frame": 565,
+    "action": "Finish the audience line"
   },
   {
-    "frame": 1838,
-    "action": "Beach beyond the sign"
+    "frame": 633,
+    "action": "First key"
   },
   {
-    "frame": 2074,
-    "action": "Stage opens"
+    "frame": 694,
+    "action": "The caret bends"
   },
   {
-    "frame": 2160,
-    "action": "Amber angle"
+    "frame": 711,
+    "action": "The word jumps"
   },
   {
-    "frame": 2304,
-    "action": "Mute contact"
+    "frame": 749,
+    "action": "The first landing"
   },
   {
-    "frame": 2362,
-    "action": "Projection gate"
+    "frame": 850,
+    "action": "Ink strikes the paper"
   },
   {
-    "frame": 2390,
-    "action": "Stylus contact"
+    "frame": 915,
+    "action": "Pigment flows into the river"
   },
   {
-    "frame": 2432,
-    "action": "Car vents match stylus"
+    "frame": 945,
+    "action": "Split the spread"
   },
   {
-    "frame": 2469,
-    "action": "Telephone pole"
+    "frame": 1033,
+    "action": "Open the cover"
   },
   {
-    "frame": 2491,
-    "action": "Orbit"
+    "frame": 1065,
+    "action": "Split the printing plates"
   },
   {
-    "frame": 2506,
-    "action": "Bloom"
+    "frame": 1118,
+    "action": "Stack the four layers"
   },
   {
-    "frame": 2520,
-    "action": "Ripple"
+    "frame": 1192,
+    "action": "Water reaches the baseline"
   },
   {
-    "frame": 2545,
-    "action": "Surf breaks"
+    "frame": 1286,
+    "action": "The last word rounds the bend"
   },
   {
-    "frame": 2592,
-    "action": "Ball 1"
+    "frame": 1313,
+    "action": "Curl the page"
   },
   {
-    "frame": 2623,
-    "action": "Ball 2"
+    "frame": 1380,
+    "action": "Stamp the Cinetic mark"
   },
   {
-    "frame": 2639,
-    "action": "Ball 3"
+    "frame": 1407,
+    "action": "Open the envelope"
   },
   {
-    "frame": 2673,
-    "action": "Leader"
+    "frame": 1448,
+    "action": "Next name"
   },
   {
-    "frame": 2765,
-    "action": "Music back in"
+    "frame": 1525,
+    "action": "Invitations cover the frame"
   },
   {
-    "frame": 2866,
-    "action": "Film over source"
+    "frame": 1566,
+    "action": "Break up the envelope"
   },
   {
-    "frame": 3065,
-    "action": "Commit one line"
+    "frame": 1618,
+    "action": "Bring the number into focus"
   },
   {
-    "frame": 3077,
-    "action": "Name becomes artwork"
+    "frame": 1665,
+    "action": "Zero becomes a letter"
   },
   {
-    "frame": 3240,
-    "action": "Zoetrope pull"
+    "frame": 1740,
+    "action": "Sunlight breaks through"
   },
   {
-    "frame": 3420,
-    "action": "Two pictures on the ring"
+    "frame": 1869,
+    "action": "The last sliver of sunlight"
   },
   {
-    "frame": 3456,
-    "action": "Cinetic signature"
+    "frame": 1946,
+    "action": "Roll the orbit onto its side"
   },
   {
-    "frame": 3471,
-    "action": "Version number"
+    "frame": 1978,
+    "action": "The angle appears"
+  },
+  {
+    "frame": 2059,
+    "action": "The shadow passes above Earth"
+  },
+  {
+    "frame": 2250,
+    "action": "The shadow now touches Earth"
+  },
+  {
+    "frame": 2325,
+    "action": "Cut to totality"
+  },
+  {
+    "frame": 2367,
+    "action": "A single point of sunlight"
+  },
+  {
+    "frame": 2400,
+    "action": "The listening circle arrives with the beat"
+  },
+  {
+    "frame": 2425,
+    "action": "Ice starts to form"
+  },
+  {
+    "frame": 2455,
+    "action": "Gas flares from the burner"
+  },
+  {
+    "frame": 2480,
+    "action": "The neon sign lights up"
+  },
+  {
+    "frame": 2550,
+    "action": "A tube splashes in the puddle"
+  },
+  {
+    "frame": 2579,
+    "action": "The last letter lights up"
+  },
+  {
+    "frame": 2599,
+    "action": "The waveform returns"
+  },
+  {
+    "frame": 2740,
+    "action": "Select Cobalt"
+  },
+  {
+    "frame": 2770,
+    "action": "First letter of Coral"
+  },
+  {
+    "frame": 2789,
+    "action": "Last letter of Coral"
+  },
+  {
+    "frame": 2798,
+    "action": "Orange ink reaches the page"
+  },
+  {
+    "frame": 2841,
+    "action": "Only the caret remains"
+  },
+  {
+    "frame": 2891,
+    "action": "The plugin name appears"
+  },
+  {
+    "frame": 2956,
+    "action": "The glass petals turn"
+  },
+  {
+    "frame": 2987,
+    "action": "Fold the waveform into frame"
+  },
+  {
+    "frame": 3116,
+    "action": "First model locks into place"
+  },
+  {
+    "frame": 3212,
+    "action": "Second model arrives"
+  },
+  {
+    "frame": 3302,
+    "action": "Third model arrives"
+  },
+  {
+    "frame": 3400,
+    "action": "The ring collapses into the C"
+  },
+  {
+    "frame": 3436,
+    "action": "The closing chord begins"
+  },
+  {
+    "frame": 3462,
+    "action": "The address appears"
   }
 ]

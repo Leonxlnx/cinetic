@@ -1,6 +1,6 @@
 <h1 align="center">
   <a href="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-v3-launch.mp4">
-    <img src="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-v3-launch.gif" alt="Cinetic v3 · Motion design for coding agents. A spinning car wheel becomes a vinyl record." width="752">
+    <img src="https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-v3-launch.gif" alt="Cinetic v3 · Motion design for coding agents. A wall of moving pictures folds into the Cinetic mark." width="752">
   </a>
 </h1>
 
@@ -10,16 +10,20 @@
   <a href="https://github.com/Leonxlnx/cinetic/blob/media/cinetic-v3-launch.credits.md">Credits</a>
 </p>
 
-A coding agent made this film with **Cinetic v3**. Give your agent a product, an audience and one thing to remember. Studio helps it write the script, animate the artwork, cut to music and check the export. You get the film **and the code to change it**.
+**Cinetic v3** is a motion design skill for coding agents. Give your agent a brief for a launch, a feature demo, a product update or an explainer. Cinetic Studio helps it write the script, animate the artwork, cut to music and check the export. You get the film **and the code to change it**.
+
+This one-minute showcase was made with Studio. The clips are examples of films you can make.
 
 <p align="center">
   <a href="#install-studio">Install Studio</a> ·
-  <a href="examples/loop">Try the edit</a> ·
+  <a href="examples/jump">Try the edit</a> ·
   <a href="examples/launch">Study the cut</a> ·
   <a href="docs/studio.md">Field guide</a>
 </p>
 
 ## Install Studio
+
+Choose one installation method. For the standalone skill, run this in your terminal.
 
 ```sh
 npx skills add Leonxlnx/cinetic --skill cinetic-studio
@@ -27,7 +31,25 @@ npx skills add Leonxlnx/cinetic --skill cinetic-studio
 
 Or copy [`skills/cinetic-studio`](skills/cinetic-studio) into your agent’s skills directory. The [v3 download](https://github.com/Leonxlnx/cinetic/releases/tag/v3.0.0) contains the same folder as a ZIP and a `.skill` file. Pick one. Keep the folder name and contents intact.
 
-**Claude Code plugin** · Run `/plugin marketplace add Leonxlnx/cinetic` and then `/plugin install cinetic@cinetic`. The plugin includes Studio and the [Cinetic 2 Remotion kit](docs/setup.md). Existing projects can continue using `cinetic`.
+### Codex and Claude Code plugins
+
+Both plugins include Studio and the [Cinetic 2 Remotion kit](docs/setup.md). For new films, ask your agent to use Cinetic Studio. Existing projects can continue using `cinetic`.
+
+**Codex CLI** · Run these commands in your terminal.
+
+```sh
+codex plugin marketplace add Leonxlnx/cinetic
+codex plugin add cinetic@cinetic
+```
+
+**Claude Code** · Run these commands one at a time inside Claude Code.
+
+```text
+/plugin marketplace add Leonxlnx/cinetic
+/plugin install cinetic@cinetic
+```
+
+### Rendering locally
 
 **Tools** · The direction guides work with your renderer. The bundled local tools use Python 3.10+ and FFmpeg with libx264 and ffprobe. For the full set, run this in the film project’s Python environment.
 
@@ -39,9 +61,9 @@ python -m pip install numpy scipy skia-python uharfbuzz opencv-python-headless
 
 ## Inside the launch film
 
-**Try the edit at 00:50.** In [the record sleeve example](examples/loop), change `cover = "Bloom"` to `cover = "Ripple"`. Render the same four-second loop with a new jacket and a matching label. The artwork comes with the example.
+**Change one word at 00:46.** In [the Jump example](examples/jump), change `ink = "Cobalt"` to `ink = "Coral"`. Render a single frame to check the palette, then watch the word jump and scatter ink across the page.
 
-**See how the cut works.** [Open the film’s edit map](examples/launch) to rehearse the copy without video or inspect the 39 sound cues against the frames they accompany.
+**See how the cut works.** [Follow the edit map](examples/launch) to rehearse the copy, inspect a handoff frame by frame or listen for the moment the drawing hits the paper. For a seamless animation, try [the four-second loop](examples/loop).
 
 ## Try a brief
 
@@ -49,9 +71,9 @@ python -m pip install numpy scipy skia-python uharfbuzz opencv-python-headless
 
 A good cut can leave “Zeit?” still while “Haben Sie” becomes “Hast du”. The viewer sees formal German become familiar in one glance. The product only needs to open long enough to show how to change the tone.
 
-> Use $cinetic-studio to explain why wheels look like they turn backwards on film. Make it clear without sound.
+> Use $cinetic-studio to explain why we don’t see a solar eclipse every month. Show me what the Moon’s shadow does. Make the answer clear without sound.
 
-> Use $cinetic-studio to launch our lighting app. Turn the first drum hit into a wave of light across the stage.
+> Use $cinetic-studio to make a launch film for our page editor. Use the river in our brochure to show how the new text wrap works.
 
 Studio can start without a reference. If you have one, tell the agent which moment to study. It can compare the timing and movement in local files while building original artwork. The default landscape format is 1920 × 1080 at 60 fps. Specify another size or running time in the brief.
 

@@ -25,6 +25,9 @@ def digest(path):
 
 def notes_for(tag):
     manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text("utf-8"))
+    codex = json.loads((ROOT / "plugin.json").read_text("utf-8"))
+    if (codex["name"], codex["version"]) != (manifest["name"], manifest["version"]):
+        raise ValueError("Codex and Claude Code must use the same plugin name and version")
     if tag != "v" + manifest["version"] or not re.fullmatch(r"v\d+\.\d+\.\d+(?:[-+][\w.-]+)?", tag):
         raise ValueError(f"{tag!r} must match the plugin version {manifest['version']}")
     headings = re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text("utf-8"), flags=re.M)

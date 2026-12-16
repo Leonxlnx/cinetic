@@ -26,7 +26,7 @@ import artwork  # noqa: E402
 
 
 class LoopTests(unittest.TestCase):
-    def test_edit_shown_in_the_film(self):
+    def test_loop_uses_default_cover(self):
         with patch.object(artwork, "press") as render:
             runpy.run_path(str(EXAMPLE / "cover.py"))
             render.assert_called_once_with("Bloom")
@@ -55,7 +55,7 @@ class LoopTests(unittest.TestCase):
 class LaunchStudyTests(unittest.TestCase):
     def test_published_timing(self):
         study = ROOT / "examples" / "launch"
-        for name, count, field in (("edit", 46, "label"), ("contact", 39, "action")):
+        for name, count, field in (("edit", 67, "label"), ("contact", 64, "action")):
             beats = json.loads((study / (name + ".json")).read_text("utf-8"))
             frames = [row["frame"] for row in beats]
             self.assertEqual(len(frames), count)
@@ -95,7 +95,9 @@ class ReleaseTests(unittest.TestCase):
         self.manifest.parent.mkdir(parents=True)
         plugin = self.root / ".claude-plugin" / "plugin.json"
         plugin.parent.mkdir()
-        plugin.write_text('{"version":"3.0.0"}\n', encoding="utf-8")
+        meta = '{"name":"cinetic","version":"3.0.0"}\n'
+        plugin.write_text(meta, encoding="utf-8")
+        (self.root / "plugin.json").write_text(meta, encoding="utf-8")
         (self.root / "CHANGELOG.md").write_text(
             "# Changelog\n\n## [3.0.0] - 2026-01-02\n\nNew release.\n\n## [2.0.0]\n\nOlder.\n",
             encoding="utf-8",
@@ -141,6 +143,16 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing media"):
             self.build()
         self.assertFalse(self.out.exists())
+
+    def test_mismatched_plugins(self):
+        for name, version in (("other", "3.0.0"), ("cinetic", "2.0.0")):
+            with self.subTest(name=name, version=version):
+                (self.root / "plugin.json").write_text(
+                    json.dumps({"name": name, "version": version}), encoding="utf-8"
+                )
+                with self.assertRaisesRegex(ValueError, "Codex and Claude Code"):
+                    self.build()
+                self.assertFalse(self.out.exists())
 
     def test_bad_manifest_or_version(self):
         with patch.object(release, "ROOT", self.root):
