@@ -12,3 +12,9 @@ out/
 
 # working drafts: merged into references/ and the library before a release, never committed
 _drafts/
+
+# Local films, timing rehearsals and downloads from the launch examples
+/*.mp4
+/examples/loop/*.mp4
+/cinetic-studio.zip
+/cinetic-studio.skill

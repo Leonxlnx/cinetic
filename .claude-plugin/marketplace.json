@@ -5,12 +5,12 @@
     "name": "Leonxlnx",
     "url": "https://github.com/Leonxlnx"
   },
-  "description": "Cinematic launch films and motion design from code, directed by your coding agent.",
+  "description": "Motion design for coding agents.",
   "plugins": [
     {
       "name": "cinetic",
       "source": "./",
-      "description": "Direct, score and finish launch films and product demonstrations with Cinetic Studio. Includes kinetic typography, vector motion, local reference analysis, export review and the Cinetic Remotion kit for React projects."
+      "description": "Make launch films, product updates and visual explainers with a coding agent. Includes Cinetic Studio for original motion design, music, sound effects and review, plus the Cinetic 2 Remotion kit for existing projects."
     }
   ]
 }

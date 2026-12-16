@@ -107,8 +107,10 @@ jobs:
 
 
           paths = sorted(glob.glob("skills/*/SKILL.md"))
-          if f"skills/{skill}/SKILL.md" not in paths:
-              fail(f"skills/{skill}/SKILL.md", "file not found")
+          for required in (skill, "cinetic-studio"):
+              expected = os.path.join("skills", required, "SKILL.md")
+              if expected not in paths:
+                  fail(expected, "file not found")
           for path in paths:
               folder = os.path.basename(os.path.dirname(path))
               try:
@@ -336,7 +338,21 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1
-          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 skia-python==144.1 uharfbuzz==0.57.0
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 skia-python==144.1 uharfbuzz==0.57.0 opencv-python-headless==4.12.0.88
 
       - name: Check the portable skill, lettering, encode and review
-        run: python evals/studio.py
+        run: |
+          python -c "import cv2"
+          python evals/studio.py --pack "$RUNNER_TEMP/verified.zip"
+
+      - name: Check the editable example and release safeguards
+        run: python -m unittest discover -s evals
+
+      - name: Check the release archive against the tested install
+        run: |
+          tag="v$(python -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')"
+          python evals/release.py --tag "$tag" --out "$RUNNER_TEMP/package" --package-only
+          cd "$RUNNER_TEMP/package/assets"
+          sha256sum --check SHA256SUMS.txt
+          cmp "$RUNNER_TEMP/verified.zip" cinetic-studio.zip
+          cmp cinetic-studio.zip cinetic-studio.skill

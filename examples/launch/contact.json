@@ -1,0 +1,158 @@
+[
+  {
+    "frame": 57,
+    "action": "Wheel edges become grooves"
+  },
+  {
+    "frame": 96,
+    "action": "Jacket advances"
+  },
+  {
+    "frame": 205,
+    "action": "Word opens at the cut"
+  },
+  {
+    "frame": 254,
+    "action": "Cinetic v3"
+  },
+  {
+    "frame": 545,
+    "action": "Commit direction"
+  },
+  {
+    "frame": 567,
+    "action": "First image replaces a word"
+  },
+  {
+    "frame": 590,
+    "action": "Second image replaces a word"
+  },
+  {
+    "frame": 747,
+    "action": "Pin centers"
+  },
+  {
+    "frame": 922,
+    "action": "Signal enters groove"
+  },
+  {
+    "frame": 1037,
+    "action": "Kick into printed waveform"
+  },
+  {
+    "frame": 1264,
+    "action": "Cast vote"
+  },
+  {
+    "frame": 1353,
+    "action": "Sticker meets sleeve"
+  },
+  {
+    "frame": 1498,
+    "action": "Viewfinder catches title"
+  },
+  {
+    "frame": 1662,
+    "action": "First language scan"
+  },
+  {
+    "frame": 1713,
+    "action": "Second language scan"
+  },
+  {
+    "frame": 1838,
+    "action": "Beach beyond the sign"
+  },
+  {
+    "frame": 2074,
+    "action": "Stage opens"
+  },
+  {
+    "frame": 2160,
+    "action": "Amber angle"
+  },
+  {
+    "frame": 2304,
+    "action": "Mute contact"
+  },
+  {
+    "frame": 2362,
+    "action": "Projection gate"
+  },
+  {
+    "frame": 2390,
+    "action": "Stylus contact"
+  },
+  {
+    "frame": 2432,
+    "action": "Car vents match stylus"
+  },
+  {
+    "frame": 2469,
+    "action": "Telephone pole"
+  },
+  {
+    "frame": 2491,
+    "action": "Orbit"
+  },
+  {
+    "frame": 2506,
+    "action": "Bloom"
+  },
+  {
+    "frame": 2520,
+    "action": "Ripple"
+  },
+  {
+    "frame": 2545,
+    "action": "Surf breaks"
+  },
+  {
+    "frame": 2592,
+    "action": "Ball 1"
+  },
+  {
+    "frame": 2623,
+    "action": "Ball 2"
+  },
+  {
+    "frame": 2639,
+    "action": "Ball 3"
+  },
+  {
+    "frame": 2673,
+    "action": "Leader"
+  },
+  {
+    "frame": 2765,
+    "action": "Music back in"
+  },
+  {
+    "frame": 2866,
+    "action": "Film over source"
+  },
+  {
+    "frame": 3065,
+    "action": "Commit one line"
+  },
+  {
+    "frame": 3077,
+    "action": "Name becomes artwork"
+  },
+  {
+    "frame": 3240,
+    "action": "Zoetrope pull"
+  },
+  {
+    "frame": 3420,
+    "action": "Two pictures on the ring"
+  },
+  {
+    "frame": 3456,
+    "action": "Cinetic signature"
+  },
+  {
+    "frame": 3471,
+    "action": "Version number"
+  }
+]

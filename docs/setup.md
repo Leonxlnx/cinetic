@@ -1,4 +1,6 @@
-# Setup
+# Cinetic 2 · Remotion setup
+
+For the standalone Cinetic v3 skill, use the [Studio installation guide](../README.md#install-studio). This page covers the older Remotion project kit.
 
 cinetic 2 needs **Node 22+**, **ffmpeg 6+** (with ffprobe) and, on the first render, Remotion's own headless Chromium
 (downloaded automatically). Nothing else.
@@ -6,8 +8,8 @@ cinetic 2 needs **Node 22+**, **ffmpeg 6+** (with ffprobe) and, on the first ren
 ## 1. Install the skill
 
 ```bash
-npx skills add Leonxlnx/cinetic            # for the agents the skills CLI supports
-npx skills add Leonxlnx/cinetic -g -a claude-code -y   # global, Claude Code only
+npx skills add Leonxlnx/cinetic --skill cinetic            # for the agents the skills CLI supports
+npx skills add Leonxlnx/cinetic --skill cinetic -g -a claude-code -y   # global, Claude Code only
 ```
 
 ### Claude Code plugin

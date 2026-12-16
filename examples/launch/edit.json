@@ -1,0 +1,403 @@
+[
+  {
+    "frame": 0,
+    "kind": "context",
+    "label": "Car 03 on the open road",
+    "carry": "front axle"
+  },
+  {
+    "frame": 47,
+    "kind": "effect",
+    "label": "Eight spokes turn into engraved grooves",
+    "readable": 64,
+    "carry": "front axle becomes the spindle"
+  },
+  {
+    "frame": 92,
+    "kind": "result",
+    "label": "A Loop jacket enters",
+    "readable": 113,
+    "carry": "record emerges from the sleeve"
+  },
+  {
+    "frame": 131,
+    "kind": "copy",
+    "label": "Sleeve and record part",
+    "line": "A coding agent made that cut.",
+    "readable": 169,
+    "read_until": 203,
+    "carry": "the last word opens the mark",
+    "role": "hook"
+  },
+  {
+    "frame": 208,
+    "kind": "brand",
+    "label": "Actual Studio lockup",
+    "line": "Cinetic v3",
+    "readable": 260,
+    "read_until": 297,
+    "carry": "blue caret",
+    "role": "name"
+  },
+  {
+    "frame": 310,
+    "kind": "copy",
+    "label": "The two contact strips enclose the line",
+    "line": "Motion design for coding agents.",
+    "readable": 381,
+    "read_until": 424,
+    "carry": "caret carries into the prompt",
+    "role": "promise"
+  },
+  {
+    "frame": 448,
+    "kind": "product",
+    "label": "Invoke the packaged Studio skill",
+    "line": "$cinetic-studio",
+    "readable": 458,
+    "read_until": 547,
+    "carry": "same line as the brief",
+    "role": "action",
+    "feature": "Skill mention"
+  },
+  {
+    "frame": 481,
+    "kind": "action",
+    "label": "The sample direction arrives",
+    "line": "Match the wheel to the record.",
+    "readable": 529,
+    "read_until": 564,
+    "carry": "the nouns",
+    "role": "brief",
+    "feature": "Direct a shot"
+  },
+  {
+    "frame": 558,
+    "kind": "effect",
+    "label": "Inline images replace the two nouns",
+    "readable": 598,
+    "carry": "shared registration track"
+  },
+  {
+    "frame": 650,
+    "kind": "copy",
+    "label": "Set both centers on one measured axis",
+    "line": "Line up the centers.",
+    "readable": 682,
+    "read_until": 749,
+    "carry": "the center hole",
+    "role": "direction"
+  },
+  {
+    "frame": 694,
+    "kind": "action",
+    "label": "Frame origins move independently. Registration meets at f747.",
+    "readable": 747,
+    "carry": "crosshairs to the pivot",
+    "feature": "Optical center"
+  },
+  {
+    "frame": 754,
+    "kind": "copy",
+    "label": "Two sides share an angular velocity",
+    "line": "Keep the spin.",
+    "readable": 774,
+    "read_until": 809,
+    "carry": "unbroken rotation",
+    "role": "direction"
+  },
+  {
+    "frame": 805,
+    "kind": "effect",
+    "label": "Close the gap on a single circular frame",
+    "readable": 814,
+    "carry": "a curved split through the hub"
+  },
+  {
+    "frame": 924,
+    "kind": "action",
+    "label": "Audio becomes the moving edge",
+    "line": "Cut on the beat.",
+    "readable": 961,
+    "read_until": 1004,
+    "carry": "a pressed groove becomes a luminous line",
+    "role": "direction",
+    "feature": "Band pressure"
+  },
+  {
+    "frame": 1037,
+    "kind": "effect",
+    "label": "The signal prints onto Ripple",
+    "readable": 1079,
+    "carry": "same Bezier wave in both shots"
+  },
+  {
+    "frame": 1119,
+    "kind": "copy",
+    "label": "Three album covers emerge from the print",
+    "line": "Launch a product.",
+    "readable": 1141,
+    "read_until": 1185,
+    "carry": "same set of sleeves",
+    "role": "use"
+  },
+  {
+    "frame": 1200,
+    "kind": "product",
+    "label": "The three covers enter a live audience poll",
+    "line": "Which cover wins?",
+    "readable": 1224,
+    "read_until": 1327,
+    "carry": "Bloom wins",
+    "role": "example",
+    "feature": "Audience vote"
+  },
+  {
+    "frame": 1272,
+    "kind": "action",
+    "label": "Real-time results animate in place",
+    "readable": 1326,
+    "carry": "same flower in the poll and printed jacket"
+  },
+  {
+    "frame": 1371,
+    "kind": "effect",
+    "label": "Flower closes over the set",
+    "readable": 1398,
+    "carry": "artwork leaves a blue stroke"
+  },
+  {
+    "frame": 1404,
+    "kind": "copy",
+    "label": "The next request arrives",
+    "line": "Show a feature.",
+    "readable": 1424,
+    "read_until": 1473,
+    "carry": "last line into sign",
+    "role": "use"
+  },
+  {
+    "frame": 1474,
+    "kind": "action",
+    "label": "A translation brief on the viewfinder",
+    "line": "Translate this sign.",
+    "readable": 1485,
+    "read_until": 1526,
+    "carry": "the Japanese and English signs",
+    "role": "brief",
+    "feature": "Feature film"
+  },
+  {
+    "frame": 1538,
+    "kind": "product",
+    "label": "The shoreline comes into focus",
+    "readable": 1580,
+    "carry": "real lettering in both languages"
+  },
+  {
+    "frame": 1660,
+    "kind": "effect",
+    "label": "Street sign translation resolves in place",
+    "readable": 1734,
+    "carry": "beach arrow"
+  },
+  {
+    "frame": 1843,
+    "kind": "result",
+    "label": "Reveal the coast",
+    "readable": 1851,
+    "carry": "shoreline"
+  },
+  {
+    "frame": 1908,
+    "kind": "copy",
+    "label": "Tide enters the update",
+    "line": "Announce an update.",
+    "readable": 1932,
+    "read_until": 1974,
+    "carry": "waves become the meter",
+    "role": "use"
+  },
+  {
+    "frame": 1979,
+    "kind": "product",
+    "label": "Audio drives the stage",
+    "line": "Live audio sync",
+    "readable": 1998,
+    "read_until": 2045,
+    "carry": "individual audio bands in lights",
+    "role": "example",
+    "feature": "Release note"
+  },
+  {
+    "frame": 2063,
+    "kind": "effect",
+    "label": "Run the stage from the master recording",
+    "readable": 2118,
+    "carry": "stage lights"
+  },
+  {
+    "frame": 2224,
+    "kind": "action",
+    "label": "Music level drops",
+    "line": "Take out the music.",
+    "readable": 2244,
+    "read_until": 2286,
+    "carry": "sound edit",
+    "role": "brief",
+    "feature": "Music mix"
+  },
+  {
+    "frame": 2304,
+    "kind": "copy",
+    "label": "Effects in isolation",
+    "line": "Listen.",
+    "readable": 2325,
+    "read_until": 2359,
+    "carry": "sound only",
+    "role": "invite"
+  },
+  {
+    "frame": 2361,
+    "kind": "action",
+    "label": "A projection gate, a turntable and the road in close-up",
+    "readable": 2390,
+    "carry": "reprise, picture cut to physical sounds",
+    "feature": "Foley"
+  },
+  {
+    "frame": 2432,
+    "kind": "effect",
+    "label": "Match the four slots on the pickup to the car vents",
+    "readable": 2449,
+    "carry": "four slanted slots"
+  },
+  {
+    "frame": 2491,
+    "kind": "effect",
+    "label": "Three printed discs, cut to three mechanical sounds",
+    "readable": 2520,
+    "carry": "circle at the same place in frame"
+  },
+  {
+    "frame": 2534,
+    "kind": "effect",
+    "label": "Wave pattern becomes sea. The label becomes a beach ball.",
+    "readable": 2553,
+    "carry": "printed wave, then gravity"
+  },
+  {
+    "frame": 2592,
+    "kind": "result",
+    "label": "Three real impacts on sand",
+    "readable": 2623,
+    "carry": "foley"
+  },
+  {
+    "frame": 2655,
+    "kind": "copy",
+    "label": "Direct the music return",
+    "line": "Bring it back.",
+    "readable": 2671,
+    "read_until": 2744,
+    "carry": "film gate becomes score",
+    "role": "brief"
+  },
+  {
+    "frame": 2745,
+    "kind": "effect",
+    "label": "Pull down to the actual first frame of the demo",
+    "readable": 2764,
+    "carry": "picture and score advance together"
+  },
+  {
+    "frame": 2765,
+    "kind": "result",
+    "label": "Room opens up on a downbeat",
+    "readable": 2767,
+    "carry": "movie"
+  },
+  {
+    "frame": 2786,
+    "kind": "copy",
+    "label": "Show the rendered film",
+    "line": "You get the film.",
+    "readable": 2807,
+    "read_until": 2853,
+    "carry": "the file",
+    "role": "benefit"
+  },
+  {
+    "frame": 2857,
+    "kind": "copy",
+    "label": "Reveal the source that draws the same shot",
+    "line": "And the code behind it.",
+    "readable": 2884,
+    "read_until": 2996,
+    "carry": "the code",
+    "role": "benefit"
+  },
+  {
+    "frame": 3009,
+    "kind": "action",
+    "label": "Change one source value",
+    "line": "Change one line.",
+    "readable": 3030,
+    "read_until": 3136,
+    "carry": "same cover and editable variable",
+    "role": "proof",
+    "feature": "Source revision"
+  },
+  {
+    "frame": 3066,
+    "kind": "action",
+    "label": "Commit the Ripple cover in the source",
+    "readable": 3087,
+    "carry": "same line and playhead"
+  },
+  {
+    "frame": 3140,
+    "kind": "result",
+    "label": "Replay using the new art",
+    "readable": 3173,
+    "carry": "alternate print"
+  },
+  {
+    "frame": 3226,
+    "kind": "effect",
+    "label": "Wrap the film around the zoetrope",
+    "readable": 3264,
+    "carry": "the film becomes the ring"
+  },
+  {
+    "frame": 3285,
+    "kind": "copy",
+    "label": "The launch film is itself the example",
+    "line": "Made with Cinetic.",
+    "readable": 3321,
+    "read_until": 3400,
+    "carry": "zoetrope",
+    "role": "proof"
+  },
+  {
+    "frame": 3414,
+    "kind": "brand",
+    "label": "The upright mark locks into place",
+    "line": "Cinetic v3",
+    "readable": 3476,
+    "read_until": 3600,
+    "carry": "optical centering",
+    "role": "brand"
+  },
+  {
+    "frame": 3479,
+    "kind": "action",
+    "label": "Repository address",
+    "line": "github.com/Leonxlnx/cinetic",
+    "readable": 3498,
+    "read_until": 3600,
+    "carry": "repository",
+    "role": "destination",
+    "feature": "Try it"
+  }
+]

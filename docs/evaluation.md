@@ -1,5 +1,7 @@
 # Evaluation
 
+For Cinetic v3, see the [portable install and export checks](../README.md#contributing). The scores below apply only to earlier releases.
+
 > This page records the judged evaluation rounds of cinetic 0.1 to 1.0 (the scene-bank skill). cinetic 2 is a rework; its films are tested by fresh agents with no context, one fixed brief and one new brief per round.
 
 How cinetic was tested, what the results were, and what they do and do not show.

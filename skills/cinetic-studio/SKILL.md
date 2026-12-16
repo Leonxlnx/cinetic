@@ -4,7 +4,7 @@ description: Create, score and deliver original launch ads, product updates, fea
 license: MIT
 ---
 
-# Cinetic Studio
+# Cinetic v3
 
 Deliver a playable movie and rebuildable source outside this folder. Make its point clear on mute. Put the strongest idea into the motion itself. The score should make the edit feel inevitable.
 

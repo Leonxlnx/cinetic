@@ -1,13 +1,6 @@
-# Publishes a GitHub Release when a version tag is pushed:
-#   git tag -a v1.0.0 -m "v1.0.0" && git push origin v1.0.0
-# It packages skills/cinetic into cinetic.skill (a zip whose top-level folder is
-# cinetic/), takes the notes from the matching CHANGELOG.md section and attaches the
-# package plus the demo films kept on the media branch. Re-running it for a tag that already has a release
-# updates the notes and replaces the asset instead of failing.
-# If the tag push did not start a run, use "Run workflow" (workflow_dispatch) with the tag. A manual run can
-# also publish a tag that does not exist yet: it is created at the `target` commit (default: the commit the
-# run starts on). Push each version tag on its own: GitHub starts no run when more than three tags are pushed
-# at once. 0.x versions are development versions and are published as pre-releases without the demo films.
+# A v3 tag publishes the standalone Studio archive, changelog and verified media.
+# For a manual run use the tag or its full target SHA. For an older release,
+# run the workflow from that version's tag. See docs/release/README.md.
 name: Release
 
 on:
@@ -17,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to publish, for example v1.0.0 (created at target if it does not exist yet)'
+        description: 'Tag to publish, for example v3.0.0 (created at target if it does not exist yet)'
         required: true
         type: string
       target:
@@ -32,14 +25,11 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
-env:
-  SKILL: cinetic
-
 jobs:
   release:
     name: Package and publish
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
@@ -63,9 +53,14 @@ jobs:
           prerelease=false
           if [[ "$version" == *-* || "$version" == 0.* ]]; then prerelease=true; fi
           # an existing tag is published as is; a missing one (manual runs only) is created at the target commit
-          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$tag" > /dev/null; then
+          status=0
+          git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$tag" > /dev/null || status=$?
+          if [ "$status" = 0 ]; then
             exists=true
             ref="refs/tags/$tag"
+          elif [ "$status" != 2 ]; then
+            echo "::error::Failed to query tags"
+            exit "$status"
           elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             exists=false
             ref="${INPUT_TARGET:-$GITHUB_SHA}"
@@ -92,133 +87,26 @@ jobs:
           ref: ${{ steps.tag.outputs.ref }}
           persist-credentials: false
 
-      - name: plugin.json version matches the tag
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          if [ -f .claude-plugin/plugin.json ]; then
-            pv="$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json", encoding="utf-8")).get("version", ""))')"
-            if [ "$pv" != "$VERSION" ]; then
-              echo "::error file=.claude-plugin/plugin.json::version is '$pv' but the tag is v$VERSION. Bump it before tagging; Claude Code users only get updates when it changes."
-              exit 1
-            fi
-          fi
+      - name: Check out launch media
+        if: steps.tag.outputs.prerelease != 'true' && hashFiles(format('docs/release/{0}.sha256', steps.tag.outputs.tag)) != ''
+        uses: actions/checkout@v7
+        with:
+          ref: media
+          path: release-media
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /cinetic-v*-launch.*
 
-      - name: Build the .skill package
-        run: |
-          src="skills/$SKILL"
-          if [ ! -f "$src/SKILL.md" ]; then
-            echo "::error::$src/SKILL.md not found"
-            exit 1
-          fi
-          mkdir -p dist
-          out="$PWD/dist/$SKILL.skill"
-          rm -f "$out"
-          # Zip from inside skills/ so every entry starts with "$SKILL/".
-          # -D: file entries only, -X: no extra file attributes.
-          # The -x list must stay last on the command line.
-          (
-            cd skills || exit 1
-            zip -r -q -D -X "$out" "$SKILL" \
-              -x "$SKILL/evals/*" '*/node_modules/*' '*/__pycache__/*' '*.pyc' '*/.DS_Store'
-          )
-          unzip -Z1 "$out" > dist/contents.txt
-          if grep -v "^$SKILL/" dist/contents.txt; then
-            echo "::error::The entries above are outside the top-level folder $SKILL/"
-            exit 1
-          fi
-          if ! grep -qx "$SKILL/SKILL.md" dist/contents.txt; then
-            echo "::error::$SKILL/SKILL.md is missing from the package"
-            exit 1
-          fi
-          if grep -q "^$SKILL/evals/" dist/contents.txt; then
-            echo "::error::evals/ was not excluded from the package"
-            exit 1
-          fi
-          echo "$(wc -l < dist/contents.txt) files in $SKILL.skill"
-          sha256sum "$out" | tee dist/checksum.txt
-
-      - name: Fetch the demo films from the media branch
-        if: steps.tag.outputs.prerelease != 'true'
-        env:
-          # The films the README gallery shows, as named on the media branch. A film cut to a licensed track goes
-          # there only when its licence record quotes a clause that covers a public video; a credit the licence
-          # asks for sits next to it as <stem>.credits.md and is attached with it.
-          DEMOS: 'cinetic-2-launch.mp4'
-        run: |
-          mkdir -p dist/demos
-          base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/media"
-          [ -n "$DEMOS" ] || echo "::warning::no demo films listed; releasing without them"
-          for f in $DEMOS; do
-            if curl -fsSL --retry 3 -o "dist/demos/$f" "$base/$f"; then
-              echo "ok   $f ($(du -h "dist/demos/$f" | cut -f1))"
-              c="${f%.*}.credits.md"
-              if curl -fsSL --retry 3 -o "dist/demos/$c" "$base/$c" 2>/dev/null; then echo "ok   $c"; else rm -f "dist/demos/$c"; fi
-            else
-              echo "::warning::$f not found on the media branch; releasing without it"
-              rm -f "dist/demos/$f"
-            fi
-          done
-
-      - name: Extract release notes from CHANGELOG.md
+      - name: Build and verify the release files
         env:
           TAG: ${{ steps.tag.outputs.tag }}
-          VERSION: ${{ steps.tag.outputs.version }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
         run: |
-          notes=dist/RELEASE_NOTES.md
-          : > "$notes"
-          # versions older than the changelog take their section from the default branch's copy
-          if [ ! -f CHANGELOG.md ] || ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
-            curl -fsSL --retry 3 -o dist/CHANGELOG.md \
-              "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/${DEFAULT_BRANCH:-main}/CHANGELOG.md" \
-              && cp dist/CHANGELOG.md CHANGELOG.md || true
-          fi
-          if [ -f CHANGELOG.md ]; then
-            # Prints the body of the first "## [X.Y.Z]", "## X.Y.Z", "## vX.Y.Z" or
-            # "## [X.Y.Z] - date" heading that matches VERSION, up to the next "## " heading.
-            # Link reference lines ("[1.0.0]: https://...") and outer blank lines are dropped.
-            awk -v ver="$VERSION" '
-              { sub(/\r$/, "") }
-              /^## / {
-                if (found) exit
-                h = $0
-                sub(/^##[ \t]+/, "", h)
-                sub(/^\[/, "", h)
-                sub(/^[vV]/, "", h)
-                if (index(h, ver) == 1) {
-                  c = substr(h, length(ver) + 1, 1)
-                  if (c == "" || c == "]" || c == " " || c == "\t" || c == "(") found = 1
-                }
-                next
-              }
-              found && /^\[[^ ]+]: / { next }
-              found { buf[++n] = $0 }
-              END {
-                s = 1
-                while (s <= n && buf[s] ~ /^[ \t]*$/) s++
-                e = n
-                while (e >= s && buf[e] ~ /^[ \t]*$/) e--
-                for (i = s; i <= e; i++) print buf[i]
-              }
-            ' CHANGELOG.md > "$notes"
-          fi
-          if [ ! -s "$notes" ]; then
-            echo "::warning::CHANGELOG.md has no '## [$VERSION]' section; publishing a short default note."
-            printf 'Release %s of %s.\n' "$TAG" "$SKILL" > "$notes"
-          fi
-          if ! grep -q 'npx skills add' "$notes"; then
-            {
-              echo
-              echo '---'
-              echo
-              echo "Install with the skills CLI: \`npx skills add $GITHUB_REPOSITORY\`"
-              echo
-              echo "Or download \`$SKILL.skill\` below: a zip of the skill folder with \`$SKILL/SKILL.md\` at its root."
-            } >> "$notes"
-          fi
-          echo "----- release notes -----"
-          cat "$notes"
+          mode=(--media release-media)
+          if [ "$PRERELEASE" = true ]; then mode=(--package-only); fi
+          python3 evals/release.py --tag "$TAG" --out dist "${mode[@]}"
+          (cd dist/assets && sha256sum --check SHA256SUMS.txt)
 
       - name: Publish the GitHub Release
         env:
@@ -229,15 +117,14 @@ jobs:
           EXISTS: ${{ steps.tag.outputs.exists }}
           REF: ${{ steps.tag.outputs.ref }}
         run: |
-          asset="dist/$SKILL.skill"
-          shopt -s nullglob
-          demos=(dist/demos/*.mp4 dist/demos/*.credits.md)
-          title="$SKILL $TAG"
+          files=(dist/assets/*)
+          title="Cinetic $TAG"
+          if [ "$TAG" = "v3.0.0" ]; then title="Cinetic v3"; fi
           if [ "$PRERELEASE" = "true" ]; then
             flags=(--prerelease --latest=false)
           else
             # only the newest version tag becomes Latest, so re-running an old tag can't demote the current release
-            newest="$( { gh api "repos/$GH_REPO/tags" --paginate --jq '.[].name' || true; echo "$TAG"; } | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" || true
+            newest="$( { gh api "repos/$GH_REPO/tags" --paginate --jq '.[].name'; echo "$TAG"; } | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
             if [ -z "$newest" ] || [ "$TAG" = "$newest" ]; then
               flags=(--prerelease=false --latest)
             else
@@ -245,16 +132,16 @@ jobs:
             fi
           fi
           if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG already exists: updating its notes and replacing the asset."
+            echo "Release $TAG already exists: updating its notes and replacing the assets."
             gh release edit "$TAG" --title "$title" --notes-file dist/RELEASE_NOTES.md "${flags[@]}"
-            gh release upload "$TAG" "$asset" "${demos[@]}" --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
           else
             if [ "$EXISTS" = "true" ]; then
               where=(--verify-tag)
             else
               where=(--target "$REF")  # GitHub creates the tag at this commit
             fi
-            gh release create "$TAG" "$asset" "${demos[@]}" \
+            gh release create "$TAG" "${files[@]}" \
               "${where[@]}" \
               --title "$title" \
               --notes-file dist/RELEASE_NOTES.md \
@@ -262,9 +149,11 @@ jobs:
           fi
           url="$(gh release view "$TAG" --json url --jq .url)"
           {
-            echo "### Released $SKILL $TAG"
+            echo "### Released $title"
             echo
             echo "- Release: $url"
-            echo "- Asset: \`$SKILL.skill\` ($(wc -l < dist/contents.txt) files)"
-            echo "- SHA-256: \`$(cut -d ' ' -f 1 dist/checksum.txt)\`"
+            echo '### File checksums'
+            echo '```'
+            cat dist/assets/SHA256SUMS.txt
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
