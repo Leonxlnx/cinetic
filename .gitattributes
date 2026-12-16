@@ -1,0 +1,5 @@
+# A release manifest records the exact bytes of these files on every platform.
+/cinetic-v*-launch.credits.md text eol=lf
+/cinetic-v*-launch.*.vtt text eol=lf
+/cinetic-v*-launch.mp4 binary
+/cinetic-v*-launch.gif binary
