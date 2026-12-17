@@ -66,9 +66,10 @@ def rate(v):
 def check_picture(file, v, fps, duration):
     """Reject variable pacing before assigning the same cues to every copy."""
     cmd = ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
-           "-select_streams", str(v["index"]), "-show_entries", "packet=pts_time",
+           "-select_streams", str(v["index"]), "-show_entries", "packet=pts_time,flags",
            "-of", "json", str(file)]
-    packets = json.loads(sp.check_output(cmd))["packets"]
+    packets = [p for p in json.loads(sp.check_output(cmd))["packets"]
+               if "D" not in p.get("flags", "")]
     try:
         times = sorted(float(p["pts_time"]) for p in packets)
     except (ValueError, KeyError) as err:
