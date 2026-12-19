@@ -27,6 +27,7 @@ select:disabled{opacity:1;color:var(--ink);cursor:default}select option{backgrou
 .stage{min-width:0}.screen{position:relative;border-radius:10px;overflow:hidden;background:var(--black);isolation:isolate;border:1px solid #33353b}
 #face{width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;cursor:pointer;min-height:0}
 #face span{display:block;max-width:91%;font-weight:450;font-size:6.5cqw;line-height:1.25;letter-spacing:-.044em;text-align:center;white-space:nowrap;unicode-bidi:plaintext}
+[data-rtl="1"]{letter-spacing:0!important}
 #gap{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--gray);gap:10px;font-size:14px}#gap svg{width:31px;height:24px;stroke-width:1.5}
 .rail{display:block;position:relative;margin:0;height:44px;touch-action:none;cursor:pointer;isolation:isolate}
 .filmRail{padding:0;display:block;min-height:13px;height:16px;position:relative;background:#303238;border-radius:3px;overflow:hidden;flex:1}
@@ -116,7 +117,8 @@ const $=id=>document.getElementById(id);
 const {films,fps,frames:N}=data;
 const S=$('scrub'),face=$('face'),list=$('lines'),select=$('name');
 const clamp=f=>Math.max(0,Math.min(N-1,Math.round(f)));
-const el=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;return a};
+const RTL_RE=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const el=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined){a.textContent=text;if(RTL_RE.test(String(text))){a.dataset.rtl='1';a.dir='auto'}}return a};
 const seconds=t=>(t/fps).toFixed(2);
 const fmt=t=>Math.floor(t/fps/60)+':'+(Math.floor(t*100/fps+.00001)%6000/100).toFixed(2).padStart(5,'0');
 let filmIndex=-1,lines=[],active=-1,first=0,stop=N,playing=false,loop=false;
