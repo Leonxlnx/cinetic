@@ -719,6 +719,17 @@ def exercise(root, font):
     assert not tags["errors"] and tags["stream"]["color_space"] == "bt709"
     for side in ("container", "first_avc"):
         assert report["headers"][side] == tags[side]
+    # MP4 cover art is a video stream in ffprobe, but not a second movie.
+    covered = root / "with cover.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-n", "-i", str(movie),
+        "-i", str(root / "test.review" / "overview.png"), "-map", "0", "-map", "1",
+        "-c", "copy", "-disposition:v:1", "attached_pic", str(covered)
+    ], check=True)
+    assert json.loads(cli("review.py", covered, "--color-only")) == tags
+    cli("review.py", covered, "--web", "--out", "covered.review")
+    proof = json.loads((root / "covered.review" / "report.json").read_bytes())
+    assert proof["frames"] == 120 and proof["headers"] == report["headers"]
     if tags["container"].get("colour_primaries") == 1:
         mark = b"colrnclx\x00\x01\x00\x01\x00\x01"
         data = movie.read_bytes()
