@@ -678,6 +678,20 @@ def exercise(root, font):
     )
     original = listen.track(clip, root, "Audio only", "one")
     assert original["src"] == clip.name and not original["picture"]
+    trimmed = root / "trimmed-picture.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", "0.5",
+        "-i", str(movie), "-an", "-map", "0:v:0", "-c:v", "copy",
+        "-threads", "1", str(trimmed),
+    ], check=True)
+    packets = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "packet=flags", "-of", "json", str(trimmed),
+    ], text=True))["packets"]
+    assert any("D" in p.get("flags", "") for p in packets)
+    v, a, seconds = listen.info(trimmed)
+    assert a is None and abs(seconds - 1.5) < .05
+    listen.check_picture(trimmed, v, listen.rate(v), seconds)
     for bad in (dict(original, src="//host/path"), dict(original, link="javascript:void(0)"),
                 dict(entry, effects=dict(layer, src="//outside"))):
         try:
