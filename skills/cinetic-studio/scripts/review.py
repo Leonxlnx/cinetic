@@ -25,7 +25,7 @@ def cadence(src, fps):
             "-v",
             "error",
             "-select_streams",
-            "v:0",
+            "V:0",
             "-show_entries",
             "packet=pts_time",
             "-of",
@@ -121,7 +121,7 @@ def color_headers(src, video):
     coded, container = {}, {}
     command = [
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "trace", "-threads", "1",
-        "-i", str(Path(src).resolve()), "-map", "0:v:0", "-frames:v", "1",
+        "-i", str(Path(src).resolve()), "-map", "0:V:0", "-frames:v", "1",
         "-an", "-c:v", "copy", "-bsf:v", "trace_headers", "-f", "null", "-",
     ]
     # Read as a stream. Never store filenames or the rest of the media trace.
@@ -155,7 +155,7 @@ def color_headers(src, video):
 
 def color_only(src):
     """Run a fast test on a short picture export before committing to a render."""
-    data = run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_streams", "-of", "json", str(src.resolve())])
+    data = run(["ffprobe", "-v", "error", "-select_streams", "V", "-show_streams", "-of", "json", str(src.resolve())])
     tracks = json.loads(data.stdout)["streams"]
     if len(tracks) != 1 or tracks[0].get("codec_name") != "h264":
         raise ValueError("Check a single H.264 video track.")
@@ -345,7 +345,7 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             "-i",
             str(src),
             "-map",
-            "0:v:0",
+            "0:V:0",
             "-filter_threads",
             "2",
             *filt,
@@ -740,7 +740,11 @@ def inspect(src, out, args):
     data = json.loads(
         run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(src)]).stdout
     )
-    vids = [s for s in data["streams"] if s["codec_type"] == "video"]
+    # Match FFmpeg's V selector: cover art does not count as a second video.
+    vids = [
+        s for s in data["streams"]
+        if s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")
+    ]
     audio = [s for s in data["streams"] if s["codec_type"] == "audio"]
     if not vids:
         raise ValueError("No video stream.")
@@ -768,7 +772,7 @@ def inspect(src, out, args):
             "-i",
             str(src),
             "-map",
-            "0:v:0",
+            "0:V:0",
             "-vf",
             "scale=96:54:flags=area,format=gray",
             "-fps_mode",
