@@ -736,6 +736,14 @@ def player(src, out, report, change, peaks):
     (out / "index.html").write_text(page, encoding="utf8")
 
 
+def display_size(video):
+    """Return presented dimensions after applying rotation metadata."""
+    width, height = video["width"], video["height"]
+    if any(int(r.get("rotation", 0)) % 180 for r in video.get("side_data_list", [])):
+        return height, width
+    return width, height
+
+
 def inspect(src, out, args):
     data = json.loads(
         run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(src)]).stdout
@@ -751,7 +759,8 @@ def inspect(src, out, args):
         fps = float(Fraction(video["r_frame_rate"]))
     if fps <= 0:
         raise ValueError("Invalid playback rate.")
-    ratio = video["width"] / video["height"]
+    width, height = display_size(video)
+    ratio = width / height
     # Grey proxy. Mean absolute frame delta and range are signals to inspect, never a taste score.
     size = 96 * 54
     proc = subprocess.Popen(
@@ -826,7 +835,7 @@ def inspect(src, out, args):
         issues += web_checks(video, audio[0] if audio else None, fps, offset)
     if irregular and (args.fps or args.web):
         issues.append("Irregular presentation timestamps for a constant frame rate export.")
-    if args.size and args.size.lower() != f"{video['width']}x{video['height']}":
+    if args.size and args.size.lower() != f"{width}x{height}":
         issues.append("Unexpected picture dimensions.")
     if args.minimum is not None and n / (args.fps or fps) + 1e-6 < args.minimum:
         issues.append("The movie is shorter than requested.")
@@ -846,7 +855,7 @@ def inspect(src, out, args):
         "pixel_format": video.get("pix_fmt"),
         "colorspace": video.get("color_space"),
         "seconds": n / fps,
-        "dimensions": [video["width"], video["height"]],
+        "dimensions": [width, height],
         "signal": {
             k: video.get(k)
             for k in (
@@ -938,7 +947,7 @@ def inspect(src, out, args):
                 [],
                 args.width,
                 args.radius,
-                native=(video["width"], video["height"], args.detail),
+                native=(width, height, args.detail),
             )
         )
     report["sheets"] = sheets
