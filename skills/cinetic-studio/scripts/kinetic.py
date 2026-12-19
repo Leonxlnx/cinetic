@@ -183,23 +183,32 @@ class Word:
 class Phrase:
     """Place words once. Animate only the space needed by each incoming group.
 
-    groups partitions the text in reading order. Breaks must occur at word
-    boundaries. Keep a single script and direction. Include punctuation.
+    Explicit groups cover the text in order at shaping-cluster boundaries.
+    Without explicit groups, whitespace separates words. Include punctuation.
     """
     def __init__(self, run, groups=None):
-        words = run.text.split()
-        grouping = words if groups is None else list(groups)
-        if (not grouping or not all(isinstance(s, str) and s.strip() for s in grouping)
-                or [w for s in grouping for w in s.split()] != words):
-            raise ValueError("Each group must cover its words exactly once, in reading order.")
-        spans = [m.span() for m in re.finditer(r"\S+", run.text)]
-        parts, widths, j = [], [], 0
+        text = run.text
+        grouping = text.split() if groups is None else list(groups)
+        error = "Each group must cover the text exactly once, in reading order."
+        if (isinstance(groups, str) or not grouping
+                or not all(isinstance(s, str) and s.strip() for s in grouping)):
+            raise ValueError(error)
+        spans, offset = [], 0
+        for group in grouping:
+            # Match from the last group, never search ahead for a repeated phrase.
+            pattern = re.compile(r"\s*(" + r"\s+".join(map(re.escape, group.split())) + ")")
+            match = pattern.match(text, offset)
+            if match is None:
+                raise ValueError(error)
+            spans.append(match.span(1))
+            offset = match.end()
+        if text[offset:].strip():
+            raise ValueError(error)
+
+        parts, widths = [], []
         center = run.anchor()[0]
         a, b = math.inf, -math.inf
-        for group in grouping:
-            i = j
-            j += len(group.split())
-            start, end = spans[i][0], spans[j - 1][1]
+        for start, end in spans:
             path = sk.Path()
             pieces = [p for p in run.clusters if start <= p.start < end]
             if not pieces:

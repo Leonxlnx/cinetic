@@ -230,7 +230,7 @@ Time the new groups to the thought or music. Here the first word starts moving o
 
 Each `Word` exposes `ink`, a horizontal `dx`, `phase` from zero to one and the resting vertical bounds in `box` at the current horizontal position. These let a designer substitute a new drawing method. The provided painter uses a clipped rise and a traveling color front when requested. A plain cut-on can use the path directly. Give the active phrase its own texture. Keep neighboring words at normal contrast. The example is a test of the spacing, not a prescribed animation.
 
-Use `line.select("take")` for a full word at its true position. `line.clusters` groups combining marks and ligatures. `Phrase` can group whole words into spoken units and handles repeated words. Keep joining scripts connected. Use a full layout engine for mixed directions or font fallback. Check the actual printed outlines.
+Use `line.select("take")` for a full word at its true position. `line.clusters` groups combining marks and ligatures. `Phrase` can group spoken units and handles repeated text. Pass explicit consecutive groups for writing without spaces, such as Japanese or Chinese. Keep each shaping cluster intact. Keep joining scripts connected. Use a full layout engine for mixed directions or font fallback. Check the actual printed outlines.
 
 ### Keep the letters that do both jobs
 
