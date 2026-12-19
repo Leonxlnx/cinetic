@@ -332,6 +332,9 @@ def exercise(root, font):
     assert abs(center - 960) < .02
     for v in kt.alternates(font, ["Label", "Page"], frame=(1280, 720)):
         assert abs(v.anchor()[0] - 640) < .02
+    adjacent = kt.alternates(font, ["Go!", "Go!Go!", "Go!Stop!"], prefix="Go!")
+    assert len({(v.left, v.baseline) for v in adjacent}) == 1
+    assert all(v.select("Go!").path == adjacent[0].path for v in adjacent)
     assert groups.read(-.01, (0, 20, 40), half=2) == ()
     placed = groups.read(20, (0, 20, 40), half=2, offset=(8, 15))
     assert len(placed) == 2 and placed[0].box == groups.parts[0].ink
@@ -352,6 +355,7 @@ def exercise(root, font):
         part.draw(canvas, 0xFF202223, start_color=0xFF72415D, blur=2)
     assert np.abs(frame.makeImageSnapshot().toarray().astype(float) - reference).mean() < .1
     for rejected in (lambda: kt.alternates(font, ["a", "b"], prefix="a"),
+                     lambda: kt.alternates(font, ["Go! A", "Go! B"], prefix="Go! "),
                      lambda: kt.alternates(font, ["First", "Second\nline"]),
                      lambda: kt.alternates(font, ["x", "y"], center=(.99, .5)),
                      lambda: groups.read(10, (10, 0, 35), half=2),

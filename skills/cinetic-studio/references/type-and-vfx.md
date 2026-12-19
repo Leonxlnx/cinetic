@@ -158,6 +158,8 @@ def draw_choice(canvas, f):
     canvas.drawPath(reads[int(f >= 54)].path, paint)
 ```
 
+The prefix can touch the next character. For example, with a font that covers both readings, use `kt.alternates(face, ["今天出發", "今天到達"], prefix="今天")`. End the prefix at a complete shaping cluster and check that its outline and advance stay the same in every reading.
+
 `alternates` returns complete shaped runs with a common baseline. With a stable left-to-right prefix they share their origin and reserve room for the widest. You can include the prefix itself as the first reading to let an ending arrive a moment later. Without a prefix each version centers on its own ink. Use `run.select` to accent just the new word if useful. If the options vary greatly in width, compare a cut to the full new centered phrase. Keep each variant legible. Never make a viewer solve a spelling puzzle.
 
 #### Let a small picture take over
