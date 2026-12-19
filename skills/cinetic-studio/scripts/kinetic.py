@@ -72,18 +72,44 @@ def alternates(file, lines, *, prefix="", size=88, frame=(1920, 1080), center=(.
     axes = lt.check_face(file, axes)
     layouts = [lt.shape(file, text, tracking=tracking, axes=axes) for text in choices]
     probes = [line.place(px, 0, 0) for line in layouts]
+    rtl_prefix = False
     if prefix:
         marks = [p.select(prefix) for p in probes]
         # Context-dependent shaping and mixed directions can change the origin.
         a = marks[0]
-        if any(abs(m.left) > .01 or abs(a.advance - m.advance) > .01 or
-               a.path != m.path for m in marks):
-            raise ValueError("Use a stable left-to-right prefix and shaping context.")
-    left, top, right, bottom = zip(*(p.ink for p in probes))
-    baseline = cy * h - .5 * (min(top) + max(bottom))
-    common_x = cx * w - .5 * (min(left) + max(right))
-    runs = tuple(line.place(px, common_x if prefix else cx * w - .5 * (l + r), baseline)
-                 for line, l, r in zip(layouts, left, right))
+        ltr_ok = all(abs(m.left) <= .01 for m in marks)
+        rtl_ok = not ltr_ok and all(abs(p.advance - (m.left + m.advance)) <= .01 for p, m in zip(probes, marks))
+        if not (ltr_ok or rtl_ok) or any(abs(a.advance - m.advance) > .01 for m in marks):
+            raise ValueError("Use a stable shared prefix and shaping context.")
+        if ltr_ok:
+            if any(a.path != m.path for m in marks):
+                raise ValueError("Use a stable left-to-right prefix and shaping context.")
+        else:
+            rtl_prefix = True
+            norm_paths = []
+            for m in marks:
+                np_path = sk.Path(m.path)
+                np_path.offset(-m.left, 0)
+                norm_paths.append(np_path)
+            for np_path in norm_paths[1:]:
+                if norm_paths[0].countPoints() != np_path.countPoints() or any(
+                    math.hypot(norm_paths[0].getPoint(k).x() - np_path.getPoint(k).x(),
+                               norm_paths[0].getPoint(k).y() - np_path.getPoint(k).y()) > .02
+                    for k in range(norm_paths[0].countPoints())
+                ):
+                    raise ValueError("Use a stable right-to-left prefix and shaping context.")
+    if rtl_prefix:
+        shifted = [(l - p.advance, t, r - p.advance, b) for p, (l, t, r, b) in zip(probes, (p.ink for p in probes))]
+        s_left, top, s_right, bottom = zip(*shifted)
+        baseline = cy * h - .5 * (min(top) + max(bottom))
+        common_right = cx * w - .5 * (min(s_left) + max(s_right))
+        runs = tuple(line.place(px, common_right - p.advance, baseline) for line, p in zip(layouts, probes))
+    else:
+        left, top, right, bottom = zip(*(p.ink for p in probes))
+        baseline = cy * h - .5 * (min(top) + max(bottom))
+        common_x = cx * w - .5 * (min(left) + max(right))
+        runs = tuple(line.place(px, common_x if prefix else cx * w - .5 * (l + r), baseline)
+                     for line, l, r in zip(layouts, left, right))
     safe = w * margin, h * margin, w * (1 - margin), h * (1 - margin)
     if not all(p.fits(safe) for p in runs):
         raise ValueError("A reading leaves the safe area. Rephrase or change the shot.")

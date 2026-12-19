@@ -461,12 +461,13 @@ def _line(file, stamp, text, tracking, features, axes):
     buf = hb.Buffer()
     buf.add_str(text)
     buf.guess_segment_properties()
+    is_cursive = str(buf.script) in ("Arab", "Syrc", "Mand", "Nkoo", "Mong", "Phag", "Adlm", "Rohg")
     hb.shape(font, buf, dict(features))
     ids = [g.codepoint for g in buf.glyph_infos]
     if 0 in ids:
         missing = buf.glyph_infos[ids.index(0)].cluster
         raise ValueError(f"{Path(file).name} has no glyph at index {missing} in {text!a}.")
-    paths = vector.getPaths(ids)
+    paths = [vector.getPath(gid) for gid in ids]
     run = sk.Path()
     indices = sorted({g.cluster for g in buf.glyph_infos}) + [len(text)]
     ends = dict(pairwise(indices))
@@ -475,7 +476,8 @@ def _line(file, stamp, text, tracking, features, axes):
     prev = None
     for glyph, offset, path in zip(buf.glyph_infos, buf.glyph_positions, paths):
         if prev is not None and glyph.cluster != prev:
-            pos += em * tracking
+            if not is_cursive or text[glyph.cluster : ends[glyph.cluster]].isspace() or text[prev : ends[prev]].isspace():
+                pos += em * tracking
         if glyph.cluster != prev:
             groups.append([glyph.cluster, ends[glyph.cluster], pos, 0.0, sk.Path()])
         if path is not None and not path.isEmpty():
