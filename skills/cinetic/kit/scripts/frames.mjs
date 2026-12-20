@@ -1400,15 +1400,24 @@ if (cmd === 'sheet') {
 } else if (cmd === 'strip') {
   const src = args[1];
   const at = opt('at', '0');
-  const dur = opt('dur', '2');
-  const fps = opt('fps', '15');
+  const dur = Number(has('dur') ? opt('dur') : 2);
+  const rate = has('fps') ? opt('fps') : '15';
+  const [num, den = '1', extra] = String(rate).split('/');
+  const requested = Number(num) / Number(den);
+  if (!(dur > 0 && Number(num) > 0 && Number(den) > 0 && requested > 0 && Number.isFinite(dur * requested)) || extra !== undefined) {
+    console.error('strip: use positive seconds for --dur and a positive frame rate for --fps');
+    process.exit(1);
+  }
+  // tile emits one image. Fit the whole interval in it rather than discarding its tail.
+  const fps = Math.min(requested, 36 / dur);
+  if (fps < requested) console.log(`strip: sampling ${dur}s at ${fps.toFixed(3)} fps to fit 36 frames`);
   const out = opt('out', `out/strip-${at}s.jpg`);
   ensureDir(out);
   // the grid fits the frames: few frames are drawn larger, never a sheet that is half black
-  const count = Math.max(1, Math.min(36, Math.ceil(Number(dur) * Number(fps))));
+  const count = Math.max(1, Math.min(36, Math.ceil(dur * fps)));
   const cols = count <= 12 ? Math.min(4, count) : 6;
   const rows = Math.ceil(count / cols);
-  run('ffmpeg', ['-v', 'error', '-y', '-ss', at, '-t', dur, '-i', src, '-vf', `fps=${fps},scale=${cols === 6 ? 320 : 480}:-2,tile=${cols}x${rows}:padding=2`, '-frames:v', '1', '-q:v', '4', '-threads', '2', out]);
+  run('ffmpeg', ['-v', 'error', '-y', '-ss', at, '-t', String(dur), '-i', src, '-vf', `fps=${fps}:eof_action=pass,scale=${cols === 6 ? 320 : 480}:-2,tile=${cols}x${rows}:padding=2`, '-frames:v', '1', '-q:v', '4', '-threads', '2', out]);
   console.log(`strip: ${out}`);
 } else {
   const head = fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n');
