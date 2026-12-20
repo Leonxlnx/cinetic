@@ -37,7 +37,7 @@ def cadence(src, fps):
     return [i for i in range(1, len(pts)) if abs((pts[i] - pts[i - 1]) * fps - 1) > 0.15]
 
 
-def audio_curve(src, n, fps, offset=0, rate=48000):
+def audio_curve(src, n, fps, offset=0, rate=48000, *, track=0):
     # Keep the original sample rate and unity gain on correlated channels.
     # FFmpeg's floating-point stereo fold can otherwise add 3 dB to center sounds.
     # The EBU meter measures true peak on the original channels separately.
@@ -54,7 +54,7 @@ def audio_curve(src, n, fps, offset=0, rate=48000):
             "-i",
             str(src),
             "-map",
-            "0:a:0",
+            f"0:a:{track}",
             "-filter_threads",
             "1",
             "-af",
@@ -742,6 +742,12 @@ def inspect(src, out, args):
     )
     vids = [s for s in data["streams"] if s["codec_type"] == "video"]
     audio = [s for s in data["streams"] if s["codec_type"] == "audio"]
+    track = args.audio_track
+    if track is None:
+        track = next((i for i, a in enumerate(audio) if a.get("disposition", {}).get("default")), 0)
+    elif not 0 <= track < len(audio):
+        raise ValueError(f"No audio track {track} (found {len(audio)}, numbered from 0).")
+    au = audio[track] if audio else None
     if not vids:
         raise ValueError("No video stream.")
     video = vids[0]
@@ -820,10 +826,10 @@ def inspect(src, out, args):
             break
     issues = []
     offset = (
-        (float(audio[0].get("start_time", 0)) - float(video.get("start_time", 0))) if audio else 0
+        (float(au.get("start_time", 0)) - float(video.get("start_time", 0))) if audio else 0
     )
     if args.web:
-        issues += web_checks(video, audio[0] if audio else None, fps, offset)
+        issues += web_checks(video, au, fps, offset)
     if irregular and (args.fps or args.web):
         issues.append("Irregular presentation timestamps for a constant frame rate export.")
     if args.size and args.size.lower() != f"{video['width']}x{video['height']}":
@@ -872,8 +878,7 @@ def inspect(src, out, args):
     if args.web and len(vids) == 1:
         report["headers"], conflicts = color_headers(src, video)
         issues.extend(conflicts)
-    if audio:
-        au = audio[0]
+    if au:
         msg = run(
             [
                 "ffmpeg",
@@ -883,7 +888,7 @@ def inspect(src, out, args):
                 "-i",
                 str(src),
                 "-map",
-                "0:a:0",
+                f"0:a:{track}",
                 "-af",
                 "ebur128=peak=true",
                 "-f",
@@ -894,6 +899,7 @@ def inspect(src, out, args):
         lufs = re.search(r"I:\s+([-\d.]+)\s+LUFS", msg)
         peak = re.search(r"Peak:\s+([-\d.]+)\s+dBFS", msg)
         report["audio"] = {
+            "track": track,
             "codec": au.get("codec_name"),
             "channels": au["channels"],
             "rate": au.get("sample_rate"),
@@ -909,7 +915,9 @@ def inspect(src, out, args):
         if "duration" in au and abs(float(au["duration"]) - n / fps) > max(0.08, 1 / fps):
             issues.append("Audio and picture differ in duration.")
     out.mkdir(parents=True, exist_ok=True)
-    values = audio_curve(src, n, fps, offset, int(au.get("sample_rate") or 48000)) if audio else []
+    values = []
+    if au:
+        values = audio_curve(src, n, fps, offset, int(au.get("sample_rate") or 48000), track=track)
     curve = [f"{db:.2f}" for db in values] if audio else [""] * n
     if args.cues:
         report["contacts"] = marks(args.cues, change, values, fps)
@@ -1021,6 +1029,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--html", action="store_true", help="Also build an interactive local review page."
     )
+    p.add_argument("--audio-track", type=int, help="Audio track to measure, from 0. Defaults to the marked mix or the first track.")
     p.add_argument("--silent", action="store_true")
     p.add_argument(
         "--auto", action="store_true", help="Also inspect isolated spikes and strongest changes."
