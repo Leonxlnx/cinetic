@@ -213,9 +213,11 @@ def auto_targets(explicit, radius, flashes, jumps, events, irregular, alternatin
 
 def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, edit=None):
     """Select all interesting frames in one decoding pass and tile without image dependencies."""
-    import struct
-    import tempfile
-    import zlib
+    plan = _sheet_plan(n, ratio, targets, width, radius, native=native, edit=edit)
+    return _render_sheets(src, out, plan)
+
+
+def _sheet_plan(n, ratio, targets, width, radius, *, native=None, edit=None):
     from collections import defaultdict
 
     targets = sorted(set(targets))
@@ -293,6 +295,15 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
                 scan_rows_per_frame=6,
             )
         sheets.append(sheet)
+    return sheets, needed, boxes, width, h, native
+
+
+def _render_sheets(src, out, plan):
+    import struct
+    import tempfile
+    import zlib
+
+    sheets, needed, boxes, width, h, native = plan
     # Coalesce long consecutive selections, avoiding thousands of FFmpeg expressions.
     spans = []
     for f in sorted(needed):
@@ -304,7 +315,7 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
     vf = f"select='{expression}',"
     if native:
         vf += "format=rgb24"
-        input_w, input_h = full_w, full_h
+        input_w, input_h = native[:2]
     else:
         vf += f"scale={width}:{h}:flags=lanczos,setsar=1,format=rgb24"
         input_w, input_h = width, h
@@ -736,6 +747,16 @@ def player(src, out, report, change, peaks):
     (out / "index.html").write_text(page, encoding="utf8")
 
 
+def _check_outputs(out, inputs, names):
+    """Reject aliases, including hard links, before refreshing any part of a review."""
+    for name in names:
+        target = out / name
+        if target.exists():
+            for source in inputs:
+                if source is not None and target.samefile(source):
+                    raise ValueError(f"Cannot overwrite input {source} with {target}. Choose another --out.")
+
+
 def inspect(src, out, args):
     data = json.loads(
         run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(src)]).stdout
@@ -908,13 +929,32 @@ def inspect(src, out, args):
             issues.append(f"Decoded audio exceeds {args.max_peak:g} dBTP.")
         if "duration" in au and abs(float(au["duration"]) - n / fps) > max(0.08, 1 / fps):
             issues.append("Audio and picture differ in duration.")
-    out.mkdir(parents=True, exist_ok=True)
     values = audio_curve(src, n, fps, offset, int(au.get("sample_rate") or 48000)) if audio else []
     curve = [f"{db:.2f}" for db in values] if audio else [""] * n
     if args.cues:
         report["contacts"] = marks(args.cues, change, values, fps)
     if getattr(args, "edit", None):
         report["edit"] = edit_plan(args.edit, n, fps, launch=getattr(args, "launch", False))
+    targets = [round(i * fps) for i in args.at] + args.frame + [d[0] for d in args.detail]
+    if args.auto:
+        targets = auto_targets(targets, args.radius, flashes, jumps, events, irregular, alternating)
+    plans = [_sheet_plan(n, ratio, targets, args.width, args.radius, edit=report.get("edit"))]
+    if args.detail:
+        plans.append(_sheet_plan(
+            n, ratio, [], args.width, args.radius,
+            native=(video["width"], video["height"], args.detail),
+        ))
+    names = ["delta.csv", "report.json"]
+    if args.html:
+        names.append("index.html")
+    for sheets, *_ in plans:
+        for sheet in sheets:
+            names.append(sheet["file"])
+            if "scan" in sheet:
+                names.append(sheet["scan"])
+    _check_outputs(out, (src, args.cues, getattr(args, "edit", None)), names)
+
+    out.mkdir(parents=True, exist_ok=True)
     (out / "delta.csv").write_text(
         "frame,seconds,delta,luma,mono_peak_dbfs\n"
         + "".join(
@@ -922,25 +962,9 @@ def inspect(src, out, args):
         ),
         encoding="utf8",
     )
-    targets = [round(i * fps) for i in args.at] + args.frame + [d[0] for d in args.detail]
-    if args.auto:
-        targets = auto_targets(targets, args.radius, flashes, jumps, events, irregular, alternating)
-    sheets = picture_sheets(
-        src, out, n, ratio, targets, args.width, args.radius, edit=report.get("edit")
-    )
-    if args.detail:
-        sheets.extend(
-            picture_sheets(
-                src,
-                out,
-                n,
-                ratio,
-                [],
-                args.width,
-                args.radius,
-                native=(video["width"], video["height"], args.detail),
-            )
-        )
+    sheets = []
+    for plan in plans:
+        sheets.extend(_render_sheets(src, out, plan))
     report["sheets"] = sheets
     if args.html:
         player(src, out, report, change, values)
