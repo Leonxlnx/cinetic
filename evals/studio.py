@@ -639,6 +639,15 @@ def exercise(root, font):
         assert np.allclose(v, [spring.at(i) for i in [2.4, .87, 1.5, 5.2]])
 
     print("Checking matched-level playback against a shared picture")
+    # A cut between keyframes keeps decode-only packets before the first visible frame.
+    trimmed = root / "trimmed.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-n", "-ss", "0.5", "-i", str(movie),
+        "-c", "copy", str(trimmed),
+    ], check=True)
+    cut = listen.track(trimmed, root, "Trim", "cut", [{"frame": 89, "action": "Last"}])
+    assert cut["fps"] == 60 and cut["seconds"] == 1.5
+
     cues = root / "listen.json"
     cues.write_text(json.dumps([
         {"frame": 90, "action": "Second", "note": "Keep </script> as text."},
