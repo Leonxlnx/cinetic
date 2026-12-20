@@ -7,20 +7,31 @@ import path from 'node:path';
 
 export const STAMP = 'cinetic-kit.json';
 
-const files = (root) => {
+export const kitFiles = (root, strict = false) => {
   const out = [];
+  const stat = (abs) => {
+    if (!strict) return fs.statSync(abs, { throwIfNoEntry: false });
+    const info = fs.lstatSync(abs, { throwIfNoEntry: false });
+    if (strict && info && !info.isFile() && !info.isDirectory()) throw new Error(`Not a regular file or folder: ${abs}`);
+    return info;
+  };
+  if (strict) stat(path.join(root, 'src'));
   const walk = (rel) => {
     const abs = path.join(root, rel);
-    if (!fs.existsSync(abs)) return;
-    if (fs.statSync(abs).isDirectory()) {
+    const info = stat(abs);
+    if (!info) return;
+    if (info.isDirectory()) {
       for (const e of fs.readdirSync(abs).sort()) walk(path.join(rel, e));
     } else out.push(rel);
   };
   walk(path.join('src', 'kit'));
   walk(path.join('src', 'Sheet.tsx'));
-  if (fs.existsSync(path.join(root, 'scripts')))
+  if (stat(path.join(root, 'scripts')))
     for (const e of fs.readdirSync(path.join(root, 'scripts')).sort())
-      if (/\.(mjs|json)$/.test(e) && !['new-film.mjs', 'library-docs.mjs'].includes(e)) out.push(path.join('scripts', e));
+      if (/\.(mjs|json)$/.test(e) && !['new-film.mjs', 'library-docs.mjs', 'upgrade.mjs'].includes(e)) {
+        if (strict && !stat(path.join(root, 'scripts', e)).isFile()) throw new Error(`Expected a script: ${e}`);
+        out.push(path.join('scripts', e));
+      }
   return out;
 };
 
@@ -28,7 +39,7 @@ const files = (root) => {
 export function kitVersion(root) {
   const h = crypto.createHash('sha256');
   let newest = 0;
-  for (const rel of files(root)) {
+  for (const rel of kitFiles(root)) {
     const abs = path.join(root, rel);
     h.update(rel.split(path.sep).join('/'));
     h.update(fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n'));
@@ -56,7 +67,7 @@ export function staleKitWarning(project = '.') {
     if (!s.kit || !fs.existsSync(path.join(s.kit, 'src', 'kit'))) return null;
     const now = kitVersion(s.kit);
     if (now.version === s.version || now.date < s.date) return null;
-    return `the kit in this project (${s.version}, ${s.date}) is older than the skill's (${now.version}, ${now.date} at ${s.kit}): the skill's pieces and tools have changed since; to take them, copy its src/kit, src/Sheet.tsx and scripts over this project's (your film in src/films stays), or scaffold a new project`;
+    return `the kit in this project (${s.version}, ${s.date}) is older than the skill's (${now.version}, ${now.date} at ${s.kit}): the skill's pieces and tools have changed since; preview with the installed kit’s new-film.mjs <project> --upgrade`;
   } catch {
     return null;
   }

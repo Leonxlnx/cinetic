@@ -21,9 +21,21 @@ preview: small cells hide small faults, so a full-size still (`still --frame N -
 frame. Each cell of a sheet or join image keeps its own SVG ids (gradients, masks, clips, filters), so a cell draws
 what a still of that frame draws; if a cell and a still ever differ, the still is right.
 
-A project remembers the kit it was made from (`cinetic-kit.json`, written by `new-film.mjs`). When the skill's kit has
-changed since, `check` prints a WARN line (never a failure): copy the skill's `src/kit`, `src/Sheet.tsx` and `scripts`
-over the project's to take the fixes, or scaffold a new project. Judge motion from strips of a rendered
+When `check` warns about a newer kit, preview the changes from the installed skill:
+
+```sh
+node <skill>/kit/scripts/new-film.mjs <project> --upgrade
+node <skill>/kit/scripts/new-film.mjs <project> --upgrade --apply
+node <skill>/kit/scripts/new-film.mjs <project> --restore <backup> --apply
+```
+
+Stop editors and renders before applying. The command checks the project against `cinetic-kit.json`.
+If kit files have local edits, compare against a new scaffold instead. Only the stamped files change
+(`src/kit`, `src/Sheet.tsx`, kit scripts and their JSON). Your film, assets and packages stay in place.
+Apply saves a sibling backup and prints its path. Restore also previews unless you pass `--apply`.
+Keep the backup until you have checked the updated film. For dependency changes use a fresh scaffold.
+
+Judge motion from strips of a rendered
 preview, not from single frames.
 - `sheet` renders the whole film as 36 frozen frames in one still; `--safe` outlines the 8 % margin in every cell.
   `--frames` zooms in on one moment (a turn, a morph). The sheet shows composition and rhythm, not small type: for any

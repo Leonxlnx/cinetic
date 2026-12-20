@@ -21,6 +21,24 @@ if (!dest) {
   process.exit(64);
 }
 const out = path.resolve(dest);
+if (args.some((a) => ['--upgrade', '--restore', '--apply'].includes(a))) {
+  const [folder, mode, ...rest] = args;
+  const apply = rest.at(-1) === '--apply';
+  if (apply) rest.pop();
+  if (folder !== dest || !(mode === '--upgrade' && !rest.length ||
+      mode === '--restore' && rest.length === 1 && !rest[0].startsWith('--'))) {
+    console.error('usage: node new-film.mjs <folder> (--upgrade | --restore <backup>) [--apply]');
+    process.exit(64);
+  }
+  try {
+    const { upgrade } = await import('./upgrade.mjs');
+    upgrade(out, kit, rest[0], apply);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  process.exit(0);
+}
 if (fs.existsSync(out) && fs.readdirSync(out).length) {
   console.error(`${out} is not empty`);
   process.exit(1);
@@ -33,7 +51,7 @@ const copy = (rel, filter = () => true) => {
 fs.mkdirSync(out, { recursive: true });
 for (const f of ['package.json', 'tsconfig.json', 'remotion.config.ts', '.gitignore']) copy(f);
 // library-docs.mjs writes the skill's own reference docs: a kit tool, not a film project's
-copy('scripts', (p) => !p.endsWith('new-film.mjs') && !p.endsWith('library-docs.mjs'));
+copy('scripts', (p) => !p.endsWith('new-film.mjs') && !p.endsWith('library-docs.mjs') && !p.endsWith('upgrade.mjs'));
 copy('src/kit');
 // the real marks the kit ships (public/logos, its record and CREDITS.md) and their index, which <Brand> reads
 copy('public/logos');
