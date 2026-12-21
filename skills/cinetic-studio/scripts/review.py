@@ -972,6 +972,8 @@ def inspect(src, out, args):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("movie", type=Path, nargs="?")
     p.add_argument(
