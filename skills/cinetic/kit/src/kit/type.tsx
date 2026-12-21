@@ -293,73 +293,46 @@ export const Swap: React.FC<{
  * seeded hesitations and the pauses after spaces and punctuation are counted). When time is short, show a prefix as
  * already typed and type the rest; `burst` (the rest landing at once) is kept for older films and is never used.
  */
-/** The frame each character of `text` appears on, typed from `start` at about `cps` characters a second (useTyped's cadence). */
-export const typingTimes = (text: string, start: number, fps = 30, cps = 17, seed = 3, burst?: number | string) => {
+const typingSchedule = (text: string, start: number, fps: number, cps: number, seed: number, burst?: number | string) => {
+  // Match useTextLayout's character indices, including characters outside the BMP.
+  const chars = Array.from(text);
   // burst: a number of words, or the text typed before the rest lands at once (an email, a path: 'maya@')
-  const burstChars = typeof burst === 'string' && text.startsWith(burst) && burst.length > 0 ? burst.length : -1;
+  const burstChars = typeof burst === 'string' && text.startsWith(burst) ? Array.from(burst).length : 0;
   const per = fps / cps;
   const out: number[] = [];
   let t = start;
   let words = 0;
   let burstAt = -1;
   let burstIdx = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
     if (burstAt >= 0) {
       // after the burst point the rest lands over 2 frames (first half, then second half), in order
-      const rest = text.length - burstIdx;
+      const rest = chars.length - burstIdx;
       out.push(Math.ceil(burstAt) + (i - burstIdx < rest / 2 ? 1 : 2));
       continue;
     }
     t += per + (rand(i * 7.3 + seed) - 0.5) * per * 0.9 + (c === ' ' ? per * 0.6 : c === ',' || c === '.' ? per * 2.5 : 0);
-    out.push(Math.ceil(t));
+    out.push(burst === undefined ? t : Math.ceil(t));
     if (c === ' ') words++;
     if (burstAt < 0 && ((typeof burst === 'number' && words >= burst) || (burstChars > 0 && i + 1 >= burstChars))) {
       burstAt = t;
       burstIdx = i + 1;
     }
   }
-  return out;
+  return { chars, times: out };
 };
+
+/** One key frame per Unicode code point, using the same cadence as useTyped. */
+export const typingTimes = (text: string, start: number, fps = 30, cps = 17, seed = 3, burst?: number | string) =>
+  typingSchedule(text, start, fps, cps, seed, burst).times.map(Math.ceil);
 
 export const useTyped = (text: string, start: number, cps = 17, seed = 3, burst?: number | string) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  if (burst !== undefined) {
-    const keyFrames = typingTimes(text, start, fps, cps, seed, burst);
-    const shownN = keyFrames.filter((k) => frame >= k).length;
-    return { shown: text.slice(0, shownN), done: shownN >= text.length, doneAt: keyFrames[keyFrames.length - 1] ?? start, keyFrames };
-  }
-  const per = fps / cps;
-  let t = start;
-  let shown = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const jitter = (rand(i * 7.3 + seed) - 0.5) * per * 0.9;
-    const pause = c === ' ' ? per * 0.6 : c === ',' || c === '.' ? per * 2.5 : 0;
-    t += per + jitter + pause;
-    if (frame >= t) shown = i + 1;
-    else break;
-  }
-  const doneAt = (() => {
-    let tt = start;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      tt += per + (rand(i * 7.3 + seed) - 0.5) * per * 0.9 + (c === ' ' ? per * 0.6 : c === ',' || c === '.' ? per * 2.5 : 0);
-    }
-    return tt;
-  })();
-  // the frame each character appears on: drive key sounds and caret-following cameras from it
-  const keyFrames: number[] = [];
-  {
-    let tt = start;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      tt += per + (rand(i * 7.3 + seed) - 0.5) * per * 0.9 + (c === ' ' ? per * 0.6 : c === ',' || c === '.' ? per * 2.5 : 0);
-      keyFrames.push(Math.ceil(tt));
-    }
-  }
-  return { shown: text.slice(0, shown), done: shown >= text.length, doneAt, keyFrames };
+  const { chars, times } = typingSchedule(text, start, fps, cps, seed, burst);
+  const n = times.filter((t) => frame >= t).length;
+  return { shown: chars.slice(0, n).join(''), done: n === chars.length, doneAt: times.at(-1) ?? start, keyFrames: times.map(Math.ceil) };
 };
 
 export const Typing: React.FC<{

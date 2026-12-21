@@ -101,8 +101,8 @@ export const HostType: React.FC<{
   const local = t - edge;
   const times = steadyTimes(text, at + 3, cps, seed);
   const shown = times.filter((tt) => frame >= tt).length;
-  const typed = text.slice(0, shown);
-  const done = shown >= text.length;
+  const typed = Array.from(text).slice(0, shown).join('');
+  const done = shown >= times.length;
   const cx = x ?? width / 2;
   const cy = y ?? height / 2 + 40;
   const fieldH = size * 3.6;

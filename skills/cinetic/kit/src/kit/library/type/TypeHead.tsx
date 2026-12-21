@@ -20,8 +20,9 @@ export const headColour = (f: number, i: number, text: string, times: number[], 
     return mixColor(o.accent, o.ink, clamp((age - o.hold) / Math.max(1, o.settle)));
   }
   // by word: the word stays in the accent until it is finished, then cools
+  const chars = Array.from(text);
   let end = i;
-  while (end + 1 < text.length && text[end + 1] !== ' ') end++;
+  while (end + 1 < chars.length && chars[end + 1] !== ' ') end++;
   const doneAt = times[end] ?? born;
   return mixColor(o.accent, o.ink, clamp((f - doneAt - o.hold) / Math.max(1, o.settle)));
 };
@@ -61,7 +62,7 @@ export const TypeHead: React.FC<{
   const L = useTextLayout(text, style);
   if (!L.ready || frame < at - 8 || (leaveAt !== undefined && frame >= leaveAt)) return null;
   const chars = Array.from(text);
-  const T = typingTimes(text.slice(typed), at, fps, cps, seed).map((t) => t);
+  const T = typingTimes(chars.slice(typed).join(''), at, fps, cps, seed);
   const times = [...chars.slice(0, typed).map(() => at - 100), ...T];
   const n = times.filter((t) => frame >= t).length;
   const lastC = L.chars[Math.max(0, n - 1)];
