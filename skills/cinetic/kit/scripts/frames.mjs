@@ -15,7 +15,7 @@
 //   node scripts/frames.mjs render --final --muted --range 0-399 --out out/part-a.mp4      (one per part)
 //   node scripts/frames.mjs audio [--film main]                                           (out/audio.wav)
 //   node scripts/frames.mjs mux out/part-a.mp4 out/part-b.mp4 ... [--audio out/audio.wav] [--out out/main.mp4]
-//        joins the parts without re-encoding, lays the sound on the picture's own start time, sets the loudness.
+//        joins the parts without re-encoding, starts the sound with the first picture, sets the loudness.
 //        Without --audio and without out/audio.wav it joins muted parts into a silent file (a loop, a preview in parts)
 //   node scripts/frames.mjs check [out/main-preview.mp4] [--film main] [--lockup 2] [--format launch|loop|sting] [--silent]
 //        measures a rendered film against the bar: air (how much of the frame is sharp detail, how many separate things,
@@ -108,17 +108,8 @@ const run = (bin, a) => {
 const remotion = (a) => run(process.execPath, [cli(), ...a, ...browser, ...timeout]);
 const ensureDir = (p) => fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true });
 
-/** Start time (s) of the first video stream: an encoder delay or edit list shifts it from 0. */
-const videoStart = (file) => {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=start_time', '-of', 'csv=p=0', file], { encoding: 'utf8' });
-  const t = parseFloat((r.stdout || '').trim());
-  return Number.isFinite(t) ? t : 0;
-};
-
-/** Picture from `video`, sound from `audioSrc` laid on the picture's own start time, loudness -16 LUFS / -1.5 dBTP. */
+/** Picture from `video`, sound from `audioSrc` starting together, loudness -16 LUFS / -1.5 dBTP. */
 const loudMux = (video, audioSrc, out) => {
-  const off = videoStart(video);
-  const a = off > 0.0005 ? ['-itsoffset', off.toFixed(4), '-i', audioSrc] : ['-i', audioSrc];
   // Pass 1: measure the mix. Pass 2: ONE static gain to -16 LUFS (the quiet opener stays quiet, the dynamics stay), then
   // an oversampled true-peak limiter with headroom for the AAC encode (which overshoots sharp transients).
   const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
@@ -129,7 +120,8 @@ const loudMux = (video, audioSrc, out) => {
   // -shortest alone leave up to a tenth of a second of sound past the last frame)
   const vd = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout);
   const len = Number.isFinite(vd) && vd > 0 ? ['-t', vd.toFixed(4)] : [];
-  run('ffmpeg', ['-v', 'error', '-y', '-i', video, ...a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', '-shortest', ...len, '-movflags', '+faststart', out]);
+  // FFmpeg normalizes each input's time origin. Adding the original video start would delay the music again.
+  run('ffmpeg', ['-v', 'error', '-y', '-i', video, '-i', audioSrc, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', '-shortest', ...len, '-movflags', '+faststart', out]);
 };
 
 /** Loudness and true peak of a file's sound: { I, TP } (LUFS, dBTP). */
