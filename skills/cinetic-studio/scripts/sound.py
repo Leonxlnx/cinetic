@@ -146,7 +146,7 @@ def metadata(path):
             "-select_streams",
             "a:0",
             "-show_entries",
-            "stream=codec_name,sample_rate,channels:format=duration",
+            "stream=codec_name,sample_rate,channels,duration:format=duration",
             "-of",
             "json",
             str(path.resolve()),
@@ -158,7 +158,12 @@ def metadata(path):
     data = json.loads(probe.stdout)
     if not data.get("streams"):
         raise ValueError(f"No audio track in {path.name}")
-    seconds = float(data["format"].get("duration", 0))
+    try:
+        seconds = float(data["streams"][0].get("duration", 0))
+    except (TypeError, ValueError):
+        seconds = 0
+    if not math.isfinite(seconds) or seconds <= 0:
+        seconds = float(data["format"].get("duration", 0))
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError(f"Unknown running time in {path.name}")
     return {"audio": data["streams"][0], "duration": seconds, "sha256": digest(path)}
