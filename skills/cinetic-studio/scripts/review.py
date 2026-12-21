@@ -7,6 +7,7 @@ import re
 import statistics
 import subprocess
 import sys
+from bisect import bisect_left
 from fractions import Fraction
 from pathlib import Path
 
@@ -17,7 +18,7 @@ def run(cmd):
     )
 
 
-def cadence(src, fps):
+def presentation_times(src):
     # Packet order can differ from presentation order, especially with B-frames.
     raw = run(
         [
@@ -27,14 +28,35 @@ def cadence(src, fps):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts_time",
+            "packet=pts_time,duration_time,flags",
             "-of",
             "json",
             str(src),
         ]
     ).stdout
-    pts = sorted(float(p["pts_time"]) for p in json.loads(raw)["packets"] if "pts_time" in p)
-    return [i for i in range(1, len(pts)) if abs((pts[i] - pts[i - 1]) * fps - 1) > 0.15]
+    # Stream-copy trims can retain preroll packets that never reach the decoded pictures.
+    packets = [p for p in json.loads(raw)["packets"] if "D" not in p.get("flags", "")]
+    stamped = sorted((float(p["pts_time"]), i) for i, p in enumerate(packets) if "pts_time" in p)
+    if not stamped:
+        return [], None
+    start = stamped[0][0]
+    times = [round(t - start, 6) for t, _ in stamped]
+    duration = float(packets[stamped[-1][1]].get("duration_time", 0))
+    return times, duration if len(stamped) == len(packets) else None
+
+
+def frame_at(seconds, times, duration, n, fps):
+    """Nearest presentation time. Only use a packet index if it maps to a decoded frame."""
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("Use finite, nonnegative seconds with --at.")
+    if not times:
+        return n if seconds >= n / fps else min(n - 1, round(seconds * fps))
+    i = bisect_left(times, seconds)
+    if i == n:
+        return n - 1 if seconds < times[-1] + (duration or 1 / fps) else n
+    if i and seconds - times[i - 1] <= times[i] - seconds:
+        return i - 1
+    return i
 
 
 def audio_curve(src, n, fps, offset=0, rate=48000):
@@ -801,7 +823,13 @@ def inspect(src, out, args):
     if proc.wait() != 0 or not change:
         raise ValueError("Frame decode failed.")
     n = len(change)
-    irregular = cadence(src, fps)
+    pts, last_duration = presentation_times(src)
+    irregular = [i for i in range(1, len(pts)) if abs((pts[i] - pts[i - 1]) * fps - 1) > 0.15]
+    if last_duration is None or len(pts) != n or any(a >= b for a, b in zip(pts, pts[1:])):
+        pts = []
+    targets = [frame_at(t, pts, last_duration, n, fps) for t in args.at]
+    if any(f >= n for f in targets):
+        raise ValueError("Requested time is outside the movie.")
     alternating = cadence_windows(change, fps)
     jumps = []
     for i in range(3, n - 3):
@@ -922,7 +950,7 @@ def inspect(src, out, args):
         ),
         encoding="utf8",
     )
-    targets = [round(i * fps) for i in args.at] + args.frame + [d[0] for d in args.detail]
+    targets += args.frame + [d[0] for d in args.detail]
     if args.auto:
         targets = auto_targets(targets, args.radius, flashes, jumps, events, irregular, alternating)
     sheets = picture_sheets(
