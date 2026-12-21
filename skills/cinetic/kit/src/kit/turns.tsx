@@ -24,22 +24,30 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
   start,
   dur = 22,
   curve = ease.inOut,
-  x = 960,
-  y = 540,
+  x: originX,
+  y: originY,
   shape = 'circle',
   ring,
 }) => {
   const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
   const uid = `iris${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const p = at(frame, start, dur, curve);
   if (p <= 0) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
-  const maxR = Math.hypot(Math.max(x, 1920 - x), Math.max(y, 1080 - y));
+  const x = originX ?? width / 2;
+  const y = originY ?? height / 2;
+  const dx = Math.max(x, width - x);
+  const dy = Math.max(y, height - y);
+  const diagonal = Math.hypot(dx, dy);
+  // The rounded opening grows more slowly vertically. Let its corners travel beyond the frame.
+  const aspect = 0.62;
+  const maxR = shape === 'rounded' ? Math.max(diagonal, dy / aspect) : diagonal;
   // Log-space growth so the opening feels even at every size.
   const r = logScale(4, maxR * 1.05, p);
   let clip: string;
   if (shape === 'circle') clip = `circle(${r}px at ${x}px ${y}px)`;
-  else if (shape === 'rounded') clip = `inset(${Math.max(0, y - r * 0.62)}px ${Math.max(0, 1920 - x - r)}px ${Math.max(0, 1080 - y - r * 0.62)}px ${Math.max(0, x - r)}px round ${r * 0.18}px)`;
+  else if (shape === 'rounded') clip = `inset(${y - r * aspect}px ${width - x - r}px ${height - y - r * aspect}px ${x - r}px round ${r * 0.18}px)`;
   else clip = 'none';
   return (
     <AbsoluteFill>
@@ -149,6 +157,7 @@ export const Pixelate: React.FC<TurnProps & { max?: number }> = ({ from, to, sta
 /** Both shots travel as one strip. dir: where the old shot goes. Smear (blur along the move) on the fastest frames. */
 export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'; smear?: number }> = ({ from, to, start, dur = 16, curve = ease.inOut, dir = 'left', smear = 18 }) => {
   const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
   const p = at(frame, start, dur, curve);
   if (p <= 0) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
@@ -156,7 +165,7 @@ export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'
   const blur = Math.min(smear, v * smear * dur * 0.5);
   const horiz = dir === 'left' || dir === 'right';
   const sign = dir === 'left' || dir === 'up' ? -1 : 1;
-  const size = horiz ? 1920 : 1080;
+  const size = horiz ? width : height;
   const off = sign * p * size;
   const t = (o: number) => (horiz ? `translateX(${o}px)` : `translateY(${o}px)`);
   // directional blur: scale-stretch trick (cheap) along the axis plus a light blur
