@@ -30,7 +30,7 @@ class KitUpgrade(unittest.TestCase):
         run = subprocess.run(["node", str(self.kit / "scripts/new-film.mjs"), str(self.film), *args],
                              capture_output=True, text=True)
         self.assertEqual(run.returncode == 0, ok, run.stderr)
-        return run.stdout
+        return run.stdout if ok else run.stderr
 
     def snapshot(self):
         return {p.relative_to(self.film): p.read_bytes()
@@ -62,9 +62,21 @@ class KitUpgrade(unittest.TestCase):
         sheet = self.film / "src/Sheet.tsx"
         original = self.root / "other.tsx"
         sheet.rename(original)
-        sheet.symlink_to(original)
-        self.invoke("--upgrade", "--apply", ok=False)
-        self.assertTrue(sheet.is_symlink())
+        try:
+            sheet.symlink_to(original)
+        except OSError as error:
+            if getattr(error, "winerror", None) != 1314:
+                raise
+            # A directory junction needs no symlink privilege. Link the parent of the same sheet.
+            original.rename(sheet)
+            source = sheet.parent.rename(self.root / "other src")
+            original = source / sheet.name
+            junction = "require('node:fs').symlinkSync(process.argv[1], process.argv[2], 'junction')"
+            subprocess.run(["node", "-e", junction, str(source), str(sheet.parent)], check=True)
+        message = self.invoke("--upgrade", "--apply", ok=False)
+        self.assertIn("Not a regular file or folder", message)
+        self.assertTrue(sheet.samefile(original))
+        self.assertFalse(list(self.root.glob(".cinetic-backup-*")))
         self.assertEqual(original.read_bytes(), (KIT / "src/Sheet.tsx").read_bytes())
 
     def test_interrupted_write(self):
