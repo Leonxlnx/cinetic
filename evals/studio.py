@@ -11,6 +11,7 @@ import tempfile
 import wave
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "cinetic-studio"
@@ -717,6 +718,8 @@ def exercise(root, font):
     # A correct VUI can mask a conflicting MP4 nclx in ffprobe's merged stream.
     tags = json.loads(cli("review.py", movie, "--color-only"))
     assert not tags["errors"] and tags["stream"]["color_space"] == "bt709"
+    with patch.dict("os.environ", AV_LOG_FORCE_COLOR="1"):
+        assert json.loads(cli("review.py", movie, "--color-only")) == tags
     for side in ("container", "first_avc"):
         assert report["headers"][side] == tags[side]
     if tags["container"].get("colour_primaries") == 1:

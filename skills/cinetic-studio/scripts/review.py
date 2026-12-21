@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 import re
 import statistics
 import subprocess
@@ -127,6 +128,8 @@ def color_headers(src, video):
     # Read as a stream. Never store filenames or the rest of the media trace.
     with subprocess.Popen(
         command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        # ANSI escapes can split a tag even when stderr is piped.
+        env={**os.environ, "AV_LOG_FORCE_NOCOLOR": "1"},
         text=True, encoding="utf-8", errors="replace"
     ) as proc:
         for line in proc.stderr:
