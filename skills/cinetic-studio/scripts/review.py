@@ -168,6 +168,17 @@ def color_only(src):
     return int(bool(problems))
 
 
+def proxy_size(video):
+    # ffprobe's display ratio includes pixel aspect, but not the playback rotation.
+    w, h = video["width"], video["height"]
+    aspect = video.get("display_aspect_ratio", "")
+    if re.fullmatch(r"[1-9]\d*:[1-9]\d*", aspect):
+        w, h = map(int, aspect.split(":"))
+    if any(r.get("rotation", 0) % 180 == 90 for r in video.get("side_data_list", [])):
+        w, h = h, w
+    return (54, 96) if h > w else (96, 54)
+
+
 def local_flash(a, b, c, width=96, height=54):
     # A small one-frame rectangle can be invisible in the whole-frame mean.
     # Require a 4x4 patch in which both neighbors agree and the middle stands out.
@@ -753,11 +764,7 @@ def inspect(src, out, args):
         raise ValueError("Invalid playback rate.")
     ratio = video["width"] / video["height"]
     # Grey proxy. Mean absolute frame delta and range are signals to inspect, never a taste score.
-    # Match the orientation FFmpeg decodes so a 4x4 flash covers the same area after a turn.
-    portrait = video["height"] > video["width"]
-    if any(r.get("rotation", 0) % 180 == 90 for r in video.get("side_data_list", [])):
-        portrait = video["width"] > video["height"]
-    proxy_w, proxy_h = (54, 96) if portrait else (96, 54)
+    proxy_w, proxy_h = proxy_size(video)
     size = proxy_w * proxy_h
     proc = subprocess.Popen(
         [

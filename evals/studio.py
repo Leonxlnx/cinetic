@@ -724,10 +724,19 @@ def exercise(root, font):
 
         clip = root / f"flash-{w}x{h}.mp4"
         st.render(flash, clip, .2, w, h, 25)
-        cli("review.py", clip, "--silent", "--width", "64")
-        proof = json.loads((clip.with_suffix(".review") / "report.json").read_bytes())
+        clips = [clip]
+        if h > w:
+            # Still 9:16 on screen, even though the coded frame is wider than tall.
+            clips.append(root / "flash-anamorphic.mp4")
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-v", "error", "-i", str(clip),
+                "-vf", "scale=216:192,setsar=1/2", "-c:v", "libx264", str(clips[-1]),
+            ], check=True)
         expected = [round((x + 4) / w, 3), round((y + 4) / h, 3)]
-        assert proof["inspect"]["local_flashes_xy"] == {"2": expected}
+        for movie_path in clips:
+            cli("review.py", movie_path, "--silent", "--width", "64")
+            proof = json.loads((movie_path.with_suffix(".review") / "report.json").read_bytes())
+            assert proof["inspect"]["local_flashes_xy"] == {"2": expected}, movie_path
 
     # A correct VUI can mask a conflicting MP4 nclx in ffprobe's merged stream.
     tags = json.loads(cli("review.py", movie, "--color-only"))
