@@ -86,12 +86,24 @@ const Scoped: React.FC<{ cell: string; children: React.ReactNode }> = ({ cell, c
   );
 };
 
-export const Sheet: React.FC<{ film?: string; from?: number; to?: number; frames?: number[]; cols?: number }> = ({ film, from = 0, to, frames, cols = 6 }) => {
+const filmFor = (film?: string) => {
   const F = FILMS[film ?? Object.keys(FILMS)[0]];
   if (!F) throw new Error(`No film "${film}" in src/films.ts (films: ${Object.keys(FILMS).join(', ')})`);
+  return F;
+};
+
+type SheetProps = { film?: string; from?: number; to?: number; frames?: number[]; cols?: number };
+export const sheetMetadata = ({ props }: { props: SheetProps }) => {
+  // Freeze uses the composition clock and clamps late frames to its duration.
+  const F = filmFor(props.film);
+  return { fps: F.fps, durationInFrames: F.duration };
+};
+
+export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols = 6 }) => {
+  const F = filmFor(film);
   const end = to ?? F.duration - 1;
   const n = cols * cols;
-  const list = frames ?? Array.from({ length: n }, (_, i) => Math.round(from + ((end - from) * i) / (n - 1)));
+  const list = frames ?? Array.from({ length: n }, (_, i) => Math.round(from + ((end - from) * i) / Math.max(1, n - 1)));
   // lay the frames out at the film's own aspect (vertical and square films too): pick the grid that shows them biggest
   const FW = F.width ?? 1920;
   const FH = F.height ?? 1080;
@@ -118,7 +130,7 @@ export const Sheet: React.FC<{ film?: string; from?: number; to?: number; frames
             </Scoped>
           </div>
           <div style={{ position: 'absolute', left: 6, top: 4, font: `600 ${cols > 4 ? 12 : 15}px monospace`, color: '#ff0', background: 'rgba(0,0,0,.6)', padding: '1px 5px' }}>
-            {fr} · {(fr / 30).toFixed(2)}s
+            {fr} · {(fr / F.fps).toFixed(2)}s
           </div>
         </div>
       ))}
@@ -135,8 +147,7 @@ export const Sheet: React.FC<{ film?: string; from?: number; to?: number; frames
 export type JoinRow = { frames: number[]; start: number; end: number; title: string };
 export type JoinsProps = { film?: string; rows?: JoinRow[]; cols?: number; cell?: number; joins?: number[]; pad?: number };
 const joinsGrid = (props: JoinsProps) => {
-  const F = FILMS[props.film ?? Object.keys(FILMS)[0]];
-  if (!F) throw new Error(`No film "${props.film}" in src/films.ts (films: ${Object.keys(FILMS).join(', ')})`);
+  const F = filmFor(props.film);
   const FW = F.width ?? 1920;
   const FH = F.height ?? 1080;
   const cell = props.cell ?? (FW >= FH ? 960 : 540);
