@@ -103,7 +103,12 @@ export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols =
   const F = filmFor(film);
   const end = to ?? F.duration - 1;
   const n = cols * cols;
-  const list = frames ?? Array.from({ length: n }, (_, i) => Math.round(from + ((end - from) * i) / Math.max(1, n - 1)));
+  const requested = frames ?? Array.from({ length: n }, (_, i) => Math.round(from + ((end - from) * i) / Math.max(1, n - 1)));
+  // Freeze clamps out-of-range requests. Label the picture actually shown, just as Joins does.
+  const list = requested.map((fr) => {
+    if (!Number.isFinite(fr)) throw new Error('Sheet frames must be finite numbers.');
+    return Math.max(0, Math.min(F.duration - 1, fr));
+  });
   // lay the frames out at the film's own aspect (vertical and square films too): pick the grid that shows them biggest
   const FW = F.width ?? 1920;
   const FH = F.height ?? 1080;
@@ -130,7 +135,7 @@ export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols =
             </Scoped>
           </div>
           <div style={{ position: 'absolute', left: 6, top: 4, font: `600 ${cols > 4 ? 12 : 15}px monospace`, color: '#ff0', background: 'rgba(0,0,0,.6)', padding: '1px 5px' }}>
-            {fr} · {(fr / F.fps).toFixed(2)}s
+            {fr} · {(fr / F.fps).toFixed(2)}s{fr !== requested[i] ? ' (film edge)' : ''}
           </div>
         </div>
       ))}
