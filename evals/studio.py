@@ -693,6 +693,13 @@ def exercise(root, font):
         {"frame": 94, "kind": "brand", "label": "Signature"},
     ]
     (root / "edit.json").write_text(json.dumps(plan), encoding="utf-8")
+    for limit in ("nan", "inf", "-inf"):
+        rejected = subprocess.run(
+            [sys.executable, scripts / "review.py", movie, f"--max-peak={limit}"],
+            cwd=root, capture_output=True, text=True,
+        )
+        assert rejected.returncode == 2 and "--max-peak" in rejected.stderr
+        assert not movie.with_suffix(".review").exists()
     cli(
         "review.py",
         movie,
