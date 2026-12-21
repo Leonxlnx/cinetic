@@ -263,10 +263,10 @@ jobs:
       - name: Scaffold a film and type-check it (new-film.mjs)
         run: |
           tmp="$(mktemp -d)"
-          node skills/cinetic/kit/scripts/new-film.mjs "$tmp/film" --name "Probe" --no-install
-          ln -s "$PWD/skills/cinetic/kit/node_modules" "$tmp/film/node_modules"
-          (cd "$tmp/film" && npx tsc --noEmit && node scripts/frames.mjs > /dev/null && node scripts/sfx.mjs roles > /dev/null)
-          echo "scaffolded and type-checked $tmp/film"
+          node skills/cinetic/kit/scripts/new-film.mjs "$tmp/film space #é" --name "Probe" --no-install
+          ln -s "$PWD/skills/cinetic/kit/node_modules" "$tmp/film space #é/node_modules"
+          (cd "$tmp/film space #é" && npx tsc --noEmit && node scripts/frames.mjs > /dev/null && node scripts/sfx.mjs roles > /dev/null && node scripts/frames.mjs library --show DiveInto | grep -F "props     required: from, to, at, box")
+          echo "scaffolded and type-checked $tmp/film space #é"
 
       - name: References are linked and exist
         run: |
@@ -315,9 +315,9 @@ jobs:
       - name: Scaffold a film (BSD tools)
         run: |
           tmp="$(mktemp -d)"
-          node skills/cinetic/kit/scripts/new-film.mjs "$tmp/film" --name "Probe" --no-install
-          ln -s "$PWD/skills/cinetic/kit/node_modules" "$tmp/film/node_modules"
-          (cd "$tmp/film" && npx tsc --noEmit)
+          node skills/cinetic/kit/scripts/new-film.mjs "$tmp/film space #é" --name "Probe" --no-install
+          ln -s "$PWD/skills/cinetic/kit/node_modules" "$tmp/film space #é/node_modules"
+          (cd "$tmp/film space #é" && npx tsc --noEmit && node scripts/frames.mjs library --show DiveInto | grep -F "props     required: from, to, at, box")
 
   studio:
     name: Standalone Studio
