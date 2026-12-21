@@ -1053,6 +1053,8 @@ if __name__ == "__main__":
         p.error("Supply a movie or --plan EDIT_JSON --fps RATE --seconds LENGTH.")
     if args.launch and not args.edit:
         p.error("Supply --edit with --launch.")
+    if not math.isfinite(args.max_peak):
+        p.error("Use a finite value for --max-peak.")
     if args.radius < 0 or args.width < 32:
         p.error("Use a nonnegative radius and width >= 32.")
     if any(
