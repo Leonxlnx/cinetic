@@ -276,6 +276,67 @@ def check_motion_tools(root, cli):
     assert tempo.analyze(path, tail=.1)["frames"] == fx_preview.FRAMES
 
 
+def check_study_aspect(study, root):
+    """Reference sheets use displayed geometry, including non-square pixels."""
+    import numpy as np
+
+    options = subprocess.check_output(["ffmpeg", "-hide_banner", "-h", "full"], stderr=subprocess.DEVNULL)
+    display_rotation = b"-display_rotation" in options
+    for name, sar, rotation, expected in (
+        ("square", "1", None, (100, 100)),
+        ("unknown", "0", None, (100, 100)),
+        ("wide", "2", None, (200, 100)),
+        ("narrow", "1/2", None, (50, 100)),
+        ("turned", "2", 90, (100, 200)),
+    ):
+        movie = root / f"aspect-{name}.mp4"
+        original = root / f"aspect-{name}-original.mp4" if rotation else movie
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "lavfi", "-i",
+            "color=black:size=100x100:rate=10:duration=0.5",
+            "-vf", f"drawbox=x=30:y=30:w=40:h=40:color=white:t=fill,setsar={sar}",
+            "-c:v", "libx264", "-threads:v", "1", "-pix_fmt", "yuv420p", str(original),
+        ], check=True)
+        if rotation:
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-v", "error", "-n",
+                *(["-display_rotation", str(rotation)] if display_rotation else []),
+                "-i", str(original), "-c", "copy",
+                *([] if display_rotation else ["-metadata:s:v:0", f"rotate={rotation}"]), str(movie),
+            ], check=True)
+            probe = json.loads(subprocess.check_output([
+                "ffprobe", "-v", "error", "-show_entries", "stream_side_data=rotation",
+                "-of", "json", str(movie),
+            ]))
+            assert any(abs(r.get("rotation", 0)) % 180 == 90
+                       for r in probe["streams"][0].get("side_data_list", []))
+        size, times, duration = study.metadata(movie)
+        assert len(times) == 5 and abs(duration - .5) < 1e-6
+        folder = root / f"aspect-{name}-look"
+        record = study.first_look([movie], folder)[0]
+        preview = record["size"]
+        for sheet in record["sheets"]:
+            png = (folder / sheet["file"]).read_bytes()
+            cols = sheet["cols"]
+            assert png[:8] == b"\x89PNG\r\n\x1a\n"
+            assert int.from_bytes(png[16:20], "big") == cols * (preview[0] + 3) - 3
+            assert int.from_bytes(png[20:24], "big") == cols * (preview[1] + 3) - 3
+        # Inspect the first delivered tile, not only the reported dimensions.
+        raw = subprocess.check_output([
+            "ffmpeg", "-nostdin", "-v", "error", "-i", str(folder / record["sheets"][0]["file"]),
+            "-vf", f"crop={preview[0]}:{preview[1]}:0:0", "-threads", "1",
+            "-pix_fmt", "gray", "-f", "rawvideo", "-",
+        ])
+        pic = np.frombuffer(raw, np.uint8).reshape(preview[1], preview[0])
+        yy, xx = np.where(pic > 220)
+        assert abs((xx.max() - xx.min() + 1) / preview[0] - .4) < .025
+        assert abs((yy.max() - yy.min() + 1) / preview[1] - .4) < .025
+        box_ratio = (xx.max() - xx.min() + 1) / (yy.max() - yy.min() + 1)
+        assert abs(box_ratio / (expected[0] / expected[1]) - 1) < .04, (name, box_ratio)
+        assert size == expected, (name, size)
+        assert preview == tuple(round(v * 352 / max(expected)) for v in expected)
+
+
 def exercise(root, font):
     import numpy as np
 
@@ -290,6 +351,8 @@ def exercise(root, font):
     import skia as sk
     import stage as st
     import study
+
+    check_study_aspect(study, root)
 
     def cli(script, *args):
         return subprocess.check_output(

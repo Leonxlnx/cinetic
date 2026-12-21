@@ -12,6 +12,7 @@ import json
 import math
 import subprocess as sp
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -26,7 +27,7 @@ def metadata(path, *, start=False):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts_time,duration_time,flags:stream=width,height:stream_side_data=rotation",
+            "packet=pts_time,duration_time,flags:stream=width,height,sample_aspect_ratio:stream_side_data=rotation",
             "-of",
             "json",
             str(path),
@@ -37,6 +38,12 @@ def metadata(path, *, start=False):
         raise ValueError("Provide a local movie with a readable picture track.")
     st = m["streams"][0]
     w, h = int(st["width"]), int(st["height"])
+    try:
+        aspect = Fraction(st.get("sample_aspect_ratio", "1:1").replace(":", "/"))
+    except (ValueError, ZeroDivisionError):
+        aspect = Fraction(1)
+    if aspect > 0:
+        w = max(1, round(w * aspect))
     if any(int(r.get("rotation", 0)) % 180 for r in st.get("side_data_list", [])):
         w, h = h, w
     # A stream-copy trim can retain an earlier keyframe and its dependencies.

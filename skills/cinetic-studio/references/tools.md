@@ -558,7 +558,7 @@ The numbers follow input order. `times.json` lists the zero-based frames and act
 
 ## Read every other frame
 
-Use this for a detailed motion study of a supplied film or an export of your own. The input is an existing local movie. The utility streams pictures in presentation order. It needs NumPy, FFmpeg and ffprobe. Use a fresh folder each time. **Keep the sheets private.** They include source artwork.
+Use this for a detailed motion study of a supplied film or an export of your own. The input is an existing local movie. Previews account for the source's sample aspect ratio and rotation so non-square pixels retain their displayed proportions. The utility streams pictures in presentation order. It needs NumPy, FFmpeg and ffprobe. Use a fresh folder each time. **Keep the sheets private.** They include source artwork.
 
 ```sh
 python <S>/study.py sample.mp4 --every 2 --out work/survey
