@@ -1,7 +1,7 @@
 // A contact sheet in ONE still render: the film frozen at 36 frames in a 6x6 grid (cols: 4 gives 16 bigger cells).
 // The fastest way to see a whole film: `node scripts/frames.mjs sheet [--film main] [--grid 6]`.
 import React from 'react';
-import { AbsoluteFill, continueRender, delayRender, Freeze, Sequence, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, continueRender, delayRender, Freeze, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FILMS } from './films';
 
 /**
@@ -109,6 +109,11 @@ export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols =
     if (!Number.isFinite(fr)) throw new Error('Sheet frames must be finite numbers.');
     return Math.max(0, Math.min(F.duration - 1, fr));
   });
+  // An old Root.tsx can cap the film's duration even when sampling an early frame.
+  const clock = useVideoConfig();
+  if (clock.fps !== F.fps || clock.durationInFrames < F.duration) {
+    throw new Error("In src/Root.tsx, import { sheetMetadata } from './Sheet' and set calculateMetadata={sheetMetadata} on the Sheet composition.");
+  }
   // lay the frames out at the film's own aspect (vertical and square films too): pick the grid that shows them biggest
   const FW = F.width ?? 1920;
   const FH = F.height ?? 1080;

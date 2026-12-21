@@ -30,7 +30,7 @@ preview, not from single frames.
   beat with UI text or a label, also render `still --frame N` at full size and read the words.
   When updating an older project, import `sheetMetadata` from `./Sheet` in `src/Root.tsx` and add
   `calculateMetadata={sheetMetadata}` to the `Sheet` composition so it uses the selected film's frame rate and duration.
-  Keep your own film registrations.
+  Keep your own film registrations. If you restore a kit that predates `sheetMetadata`, undo those two edits too.
 - `strip` shows a moment of the preview at 15 frames a second, so you can judge motion, not just layout.
 - `joins` renders, for each join given as its move's first frame and length (`{ at, len }` in `JOINS`, `120+14` with
   `--at`), every frame from 2 before the move to 4 after it at 960 px, in rows of six (one image a join, frame numbers on
