@@ -45,6 +45,8 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
   const maxR = shape === 'rounded' ? Math.max(diagonal, dy / aspect) : diagonal;
   // Log-space growth so the opening feels even at every size.
   const r = logScale(4, maxR * 1.05, p);
+  const zoom = `scale(${mix(p, 1.18, 1)})`;
+  const opening = { transform: zoom, transformOrigin: `${x}px ${y}px` };
   let clip: string;
   if (shape === 'circle') clip = `circle(${r}px at ${x}px ${y}px)`;
   else if (shape === 'rounded') clip = `inset(${y - r * aspect}px ${width - x - r}px ${height - y - r * aspect}px ${x - r}px round ${r * 0.18}px)`;
@@ -53,7 +55,7 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
     <AbsoluteFill>
       <AbsoluteFill style={{ transform: `scale(${mix(p, 1, 1.12)})`, filter: `blur(${mix(p, 0, 6)}px)` }}>{from}</AbsoluteFill>
       {shape === 'circle' || shape === 'rounded' ? (
-        <AbsoluteFill style={{ clipPath: clip, transform: `scale(${mix(p, 1.18, 1)})` }}>{to}</AbsoluteFill>
+        <AbsoluteFill style={{ clipPath: clip, ...opening }}>{to}</AbsoluteFill>
       ) : (
         <AbsoluteFill>
           <svg width="0" height="0" style={{ position: 'absolute' }}>
@@ -63,11 +65,11 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
               </clipPath>
             </defs>
           </svg>
-          <AbsoluteFill style={{ clipPath: `url(#${uid})`, transform: `scale(${mix(p, 1.18, 1)})` }}>{to}</AbsoluteFill>
+          <AbsoluteFill style={{ clipPath: `url(#${uid})`, ...opening }}>{to}</AbsoluteFill>
         </AbsoluteFill>
       )}
       {ring && shape === 'circle' && (
-        <div style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', boxShadow: `0 0 0 ${mix(p, 6, 2)}px ${ring}`, opacity: 1 - p }} />
+        <div style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', transform: zoom, boxShadow: `0 0 0 ${mix(p, 6, 2)}px ${ring}`, opacity: 1 - p }} />
       )}
     </AbsoluteFill>
   );

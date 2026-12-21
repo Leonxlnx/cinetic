@@ -14,15 +14,21 @@ const center = [
 const corner = [
   <Iris {...props} x={0} y={0} />,
   <Iris {...props} shape="rounded" x={0} y={0} />,
+  <Iris {...props} shape="M0 0H100V100H0Z" x={0} y={0} />,
 ];
-const panels = [...center, ...corner, ...corner];
+const panels = [
+  ...center.map(panel => ({ panel, frame: 10 })),
+  ...corner.map(panel => ({ panel, frame: 4 })),
+  ...corner.map(panel => ({ panel, frame: 19 })),
+  { panel: <Iris {...props} x={45} y={80} ring="#00ff00" />, frame: 10 },
+];
 
 const Turns = () => (
   <AbsoluteFill style={{ flexDirection: 'row', background: 'hotpink' }}>
-    {panels.map((panel, i) => (
+    {panels.map(({ panel, frame }, i) => (
       <div key={i} style={{ position: 'relative', width: 180, height: 320, overflow: 'hidden' }}>
         <Sequence layout="none" width={180} height={320}>
-          <Freeze frame={i < center.length + corner.length ? 10 : 19}>{panel}</Freeze>
+          <Freeze frame={frame}>{panel}</Freeze>
         </Sequence>
       </div>
     ))}
