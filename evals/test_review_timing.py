@@ -39,3 +39,15 @@ class ReviewTiming(unittest.TestCase):
                 failed = subprocess.run([*cmd, "--at", time], capture_output=True, text=True)
                 self.assertNotEqual(failed.returncode, 0)
                 self.assertNotIn("Traceback", failed.stderr)
+
+            # A stream-copy trim can keep the first five packets as invisible preroll.
+            trimmed = Path(tmp) / "trim.mp4"
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-ss", "0.5", "-i", str(movie), "-c", "copy", str(trimmed),
+            ], check=True)
+            proof = Path(tmp) / "trimmed"
+            subprocess.run([
+                sys.executable, str(REVIEW), str(trimmed), "--silent", "--out", str(proof),
+                "--at", "1.6",
+            ], check=True, stdout=subprocess.DEVNULL)
+            self.assertEqual(list(proof.glob("strip-*.png")), [proof / "strip-00018.png"])

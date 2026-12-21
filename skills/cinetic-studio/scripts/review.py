@@ -28,13 +28,14 @@ def presentation_times(src):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts_time,duration_time",
+            "packet=pts_time,duration_time,flags",
             "-of",
             "json",
             str(src),
         ]
     ).stdout
-    packets = json.loads(raw)["packets"]
+    # Stream-copy trims can retain preroll packets that never reach the decoded pictures.
+    packets = [p for p in json.loads(raw)["packets"] if "D" not in p.get("flags", "")]
     stamped = sorted((float(p["pts_time"]), i) for i, p in enumerate(packets) if "pts_time" in p)
     if not stamped:
         return [], None
