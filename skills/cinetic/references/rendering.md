@@ -28,6 +28,9 @@ preview, not from single frames.
 - `sheet` renders the whole film as 36 frozen frames in one still; `--safe` outlines the 8 % margin in every cell.
   `--frames` zooms in on one moment (a turn, a morph). The sheet shows composition and rhythm, not small type: for any
   beat with UI text or a label, also render `still --frame N` at full size and read the words.
+  When updating an older project, import `sheetMetadata` from `./Sheet` in `src/Root.tsx` and add
+  `calculateMetadata={sheetMetadata}` to the `Sheet` composition so it uses the selected film's frame rate and duration.
+  Keep your own film registrations.
 - `strip` shows a moment of the preview at 15 frames a second, so you can judge motion, not just layout.
 - `joins` renders, for each join given as its move's first frame and length (`{ at, len }` in `JOINS`, `120+14` with
   `--at`), every frame from 2 before the move to 4 after it at 960 px, in rows of six (one image a join, frame numbers on
