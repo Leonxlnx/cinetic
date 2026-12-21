@@ -109,13 +109,16 @@ def sweep(t, arrivals, duration, *, attack=0.5):
     """Independent phases at specified arrival times, with controllable peak speed.
 
     Phase is zero until arrival minus duration, one from arrival onward.
-    The two quadratic segments share velocity at the peak. Times may be arrays.
+    The two quadratic segments share velocity at the peak. Sample times,
+    arrivals and durations follow NumPy broadcasting.
     """
+    t = np.asarray(t, dtype=float)
     stops = np.asarray(arrivals, dtype=float)
     length = np.asarray(duration, dtype=float)
-    _finite(t, attack)
+    _finite(attack)
     if (
         not 0 < attack < 1
+        or not np.isfinite(t).all()
         or not np.isfinite(stops).all()
         or not np.isfinite(length).all()
         or (length <= 0).any()

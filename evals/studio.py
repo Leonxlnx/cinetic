@@ -532,6 +532,19 @@ def exercise(root, font):
     assert np.isclose(motion.area(shape.at(0)), motion.area(label))
     assert np.isclose(motion.area(shape.at(1)), -motion.area(window))
     assert motion.area(shape.at(motion.sweep(1, shape.arc() + 0.6, 0.9))) > 60
+    times = np.array([[1.0], [1.5], [2.0], [3.0]])
+    arrivals = np.array([2.0, 3.0])
+    np.testing.assert_allclose(
+        motion.sweep(times, arrivals, 1.0),
+        [[0, 0], [0.5, 0], [1, 0], [1, 1]],
+    )
+    assert np.allclose(motion.sweep(1.5, arrivals, 1.0), [0.5, 0])
+    try:
+        motion.sweep([1.0, np.nan], arrivals, 1.0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Reject non-finite sample times")
     assert motion.center_mark([(10, 10, 20, 25), (24, 10, 50, 30)], (100, 100)) == (20, 30)
     for t in (0, 0.5, 1):
         fill, edge = motion.ridge(np.arange(100).reshape(10, 10), t, band=2)
