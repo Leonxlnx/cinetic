@@ -281,9 +281,12 @@ ${list.length} tracks${mood.length ? `, ordered by fit to "${flag('mood')}"` : '
   ensure(dir);
   const ext = path.extname(new URL(url).pathname) || '.mp3';
   const out = path.join(dir, `${name}${ext}`);
-  if (!fs.existsSync(out)) console.log(`got ${name} (${Math.round((await download(url, out)) / 1024)} kB)`);
   const idxPath = path.join(dir, 'music.json');
   const idx = readJson(idxPath, {});
+  if (fs.existsSync(out) && idx[name]?.url !== url) {
+    throw new Error(`${out} already exists for another or unknown source; choose a new --as name.`);
+  }
+  if (!fs.existsSync(out)) console.log(`got ${name} (${Math.round((await download(url, out)) / 1024)} kB)`);
   idx[name] = {
     src: `music/${name}${ext}`,
     title: t?.title,
