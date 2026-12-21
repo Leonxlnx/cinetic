@@ -466,14 +466,16 @@ def _line(file, stamp, text, tracking, features, axes):
     if 0 in ids:
         missing = buf.glyph_infos[ids.index(0)].cluster
         raise ValueError(f"{Path(file).name} has no glyph at index {missing} in {text!a}.")
-    paths = vector.getPaths(ids)
+    # Query per-glyph paths so outline-less glyphs (such as spaces in CFF .otf
+    # fonts or on macOS) stay aligned as None instead of being omitted by getPaths.
+    paths = [vector.getPath(i) for i in ids]
     run = sk.Path()
     indices = sorted({g.cluster for g in buf.glyph_infos}) + [len(text)]
     ends = dict(pairwise(indices))
     groups = []
     pos = 0.0
     prev = None
-    for glyph, offset, path in zip(buf.glyph_infos, buf.glyph_positions, paths):
+    for glyph, offset, path in zip(buf.glyph_infos, buf.glyph_positions, paths, strict=True):
         if prev is not None and glyph.cluster != prev:
             pos += em * tracking
         if glyph.cluster != prev:
