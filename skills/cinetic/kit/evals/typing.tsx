@@ -4,7 +4,10 @@ import { Composition, Freeze, registerRoot } from 'remotion';
 import { typingTimes, useTyped } from '../src/kit/type';
 import { CaretFollow } from '../src/kit/library/type/CaretFollow';
 import { headColour, TypeHead } from '../src/kit/library/type/TypeHead';
-import { InkTyped } from '../src/kit/library/ui/_shared';
+import { CaretCam, caretTimes } from '../src/kit/library/camera/CaretCam';
+import { HandleGather } from '../src/kit/library/ui/HandleGather';
+import { StickyType } from '../src/kit/library/ui/StickyType';
+import { InkTyped, lookDark } from '../src/kit/library/ui/_shared';
 
 // The first character occupies two UTF-16 code units but only one measured box.
 const text = '𠮷野 AI';
@@ -39,9 +42,29 @@ const Check = ({ expected }: { expected: string }) => {
   );
 };
 
+// These three pieces set their own pace. Freeze each on the first visible character.
+const cameraKeys = caretTimes(text, 0);
+const FirstKey = () => {
+  const row = React.useRef<HTMLDivElement>(null);
+  const L = lookDark();
+  React.useLayoutEffect(() => {
+    const shown = Array.from(row.current!.children, (cell) => cell.textContent);
+    if (shown.some((s) => s !== '𠮷')) throw new Error(`Incomplete first character: ${JSON.stringify(shown)}`);
+    if (cameraKeys.join() !== caretTimes('吉野 AI', 0).join()) throw new Error('CaretCam added a keystroke');
+  }, []);
+  return (
+    <div ref={row} style={{ position: 'absolute', inset: 0, clipPath: 'inset(340px 0 0)' }}>
+      <div><Freeze frame={cameraKeys[0]}><CaretCam text={text} at={0} x={116} y={380} w={180} wideSize={24} /></Freeze></div>
+      <div><Freeze frame={3}><StickyType L={L} text={text} at={0} x={300} y={380} size={24} color={L.accent} /></Freeze></div>
+      <div><Freeze frame={2}><HandleGather L={L} text={text} at={0} x={550} y={380} size={24} /></Freeze></div>
+    </div>
+  );
+};
+
 const Typing = () => (
   <div style={{ background: '#17181c', flex: 1 }}>
-    <div style={{ display: 'flex', position: 'absolute', bottom: 20, width: '100%', font: '24px sans-serif' }}>
+    <FirstKey />
+    <div style={{ display: 'flex', position: 'absolute', top: 296, width: '100%', font: '24px sans-serif' }}>
       {keys.map((frame, i) => (
         <Freeze key={i} frame={frame}>
           <Check expected={Array.from(text).slice(0, i + 1).join('')} />
@@ -55,4 +78,4 @@ const Typing = () => (
   </div>
 );
 
-registerRoot(() => <Composition id="Typing" component={Typing} width={640} height={352} fps={30} durationInFrames={100} />);
+registerRoot(() => <Composition id="Typing" component={Typing} width={640} height={432} fps={30} durationInFrames={100} />);
