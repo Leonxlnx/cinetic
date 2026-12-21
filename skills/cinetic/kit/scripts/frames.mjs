@@ -69,6 +69,7 @@ import { deflateSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { CATEGORIES, loadLibrary } from './library-catalog.mjs';
 import { staleKitWarning } from './kit-version.mjs';
 
@@ -1177,7 +1178,7 @@ function library() {
     // its props, read from the types (a few seconds); silent when TypeScript is not installed
     const propsTool = new URL('./library-props.mjs', import.meta.url);
     if (fs.existsSync(propsTool)) {
-      const r = spawnSync(process.execPath, [propsTool.pathname.replace(/^\/([A-Za-z]:)/, '$1'), '--props', e.name], { encoding: 'utf8' });
+      const r = spawnSync(process.execPath, [fileURLToPath(propsTool), '--props', e.name], { encoding: 'utf8' });
       const rows = r.status === 0 ? r.stdout.split(/\r?\n/).slice(1).filter((l) => l.trim()) : [];
       for (const l of rows) console.log(`  ${l.trim().replace(/^(required|optional)\s+/, (m, k) => (k === 'required' ? 'props     required: ' : '          optional: '))}`);
     }
