@@ -306,6 +306,16 @@ def exercise(root, font):
     assert [p.start for p in pieces.parts] == [0, 4, 8]
     assert [p.text for p in pieces.parts] == ["ONE,", "TWO,", "ONE"]
     assert len(kt.Phrase(joined).parts) == 1  # Auto grouping is still word-based.
+    # The space and combining acute form one visible cluster, if --font covers it.
+    if sk.Typeface.MakeFromData(sk.Data.MakeWithCopy(font.read_bytes())).unicharToGlyph(0x301):
+        marked = kt.title(font, "A \u0301B")
+        assert kt.Phrase(marked, [marked.text]).parts[0].path == marked.path
+        try:
+            kt.Phrase(marked)
+        except ValueError as error:
+            assert "cluster" in str(error)
+        else:
+            raise AssertionError("A group beginning inside a cluster lost its accent.")
     for bad in (["ONE,", "ONE"], ["TWO,", "ONE,", "ONE"], ["ONE,"]):
         try:
             kt.Phrase(joined, bad)

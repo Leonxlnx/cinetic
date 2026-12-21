@@ -210,11 +210,11 @@ class Phrase:
         a, b = math.inf, -math.inf
         for start, end in spans:
             path = sk.Path()
-            pieces = [p for p in run.clusters if start <= p.start < end]
+            pieces = [p for p in run.clusters if p.start < end and start < p.start + len(p.text)]
             if not pieces:
                 raise ValueError("One of the requested groups has no ink.")
             for p in pieces:
-                if p.start + len(p.text) > end:
+                if p.start < start or p.start + len(p.text) > end:
                     raise ValueError("Keep the full shaping cluster in one group.")
                 path.addPath(p.path)
             origin = min(p.left for p in pieces)
