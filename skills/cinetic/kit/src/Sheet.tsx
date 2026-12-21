@@ -92,14 +92,14 @@ const filmFor = (film?: string) => {
   return F;
 };
 
-type SheetProps = { film?: string; from?: number; to?: number; frames?: number[]; cols?: number };
+type SheetProps = { film?: string; from?: number; to?: number; frames?: number[]; cols?: number; safeStroke?: number };
 export const sheetMetadata = ({ props }: { props: SheetProps }) => {
   // Freeze uses the composition clock and clamps late frames to its duration.
   const F = filmFor(props.film);
   return { fps: F.fps, durationInFrames: F.duration };
 };
 
-export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols = 6 }) => {
+export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols = 6, safeStroke }) => {
   const F = filmFor(film);
   const end = to ?? F.duration - 1;
   const n = cols * cols;
@@ -137,6 +137,9 @@ export const Sheet: React.FC<SheetProps> = ({ film, from = 0, to, frames, cols =
           <div style={{ position: 'absolute', left: 6, top: 4, font: `600 ${cols > 4 ? 12 : 15}px monospace`, color: '#ff0', background: 'rgba(0,0,0,.6)', padding: '1px 5px' }}>
             {fr} · {(fr / F.fps).toFixed(2)}s{fr !== requested[i] ? ' (film edge)' : ''}
           </div>
+          {safeStroke ? (
+            <div style={{ position: 'absolute', inset: '8%', border: `${safeStroke}px solid rgba(0,229,255,.8)`, pointerEvents: 'none' }} />
+          ) : null}
         </div>
       ))}
     </AbsoluteFill>
