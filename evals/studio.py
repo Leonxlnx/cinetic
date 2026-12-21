@@ -576,7 +576,7 @@ def exercise(root, font):
         90,
         60,
         samples=2,
-        cache=root / "cache",
+        cache=root / "cut #1" / "cache",
         chunk=59,
         inputs=[__file__],
         revision="timestamps",

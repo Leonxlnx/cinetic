@@ -633,7 +633,7 @@ def _assemble(parts, folder, out, fps, total):
                     "-auto_convert",
                     "0",
                     "-i",
-                    str(order.resolve()),
+                    order.name,
                     "-map",
                     "0:v:0",
                     "-c:v",
@@ -642,8 +642,10 @@ def _assemble(parts, folder, out, fps, total):
                     f"setts=pts=PTS:dts=STARTDTS+N*{tick}:duration={tick}",
                     "-movflags",
                     "+faststart",
-                    str(movie),
+                    str(movie.resolve()),
                 ],
+                # Concat resolves part names as URLs. Keep '#' in parent folders out of the base URL.
+                cwd=folder,
                 check=True,
             )
         finally:
