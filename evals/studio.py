@@ -714,6 +714,21 @@ def exercise(root, font):
     )
     report = json.loads((root / "test.review" / "report.json").read_text(encoding="utf-8"))
     assert report["frames"] == 120 and not report["errors"]
+    # The same one-frame square covers 4x4 proxy pixels in either orientation.
+    for w, h, x, y in ((192, 108, 96, 20), (108, 192, 20, 96)):
+        def flash(t, frame):
+            rgb = np.full((h, w, 3), 32, np.uint8)
+            if frame == 2:
+                rgb[y : y + 8, x : x + 8] = 224
+            return rgb
+
+        clip = root / f"flash-{w}x{h}.mp4"
+        st.render(flash, clip, .2, w, h, 25)
+        cli("review.py", clip, "--silent", "--width", "64")
+        proof = json.loads((clip.with_suffix(".review") / "report.json").read_bytes())
+        expected = [round((x + 4) / w, 3), round((y + 4) / h, 3)]
+        assert proof["inspect"]["local_flashes_xy"] == {"2": expected}
+
     # A correct VUI can mask a conflicting MP4 nclx in ffprobe's merged stream.
     tags = json.loads(cli("review.py", movie, "--color-only"))
     assert not tags["errors"] and tags["stream"]["color_space"] == "bt709"

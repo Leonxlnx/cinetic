@@ -168,23 +168,23 @@ def color_only(src):
     return int(bool(problems))
 
 
-def local_flash(a, b, c):
+def local_flash(a, b, c, width=96, height=54):
     # A small one-frame rectangle can be invisible in the whole-frame mean.
     # Require a 4x4 patch in which both neighbors agree and the middle stands out.
-    vertical = [0] * 96
+    vertical = [0] * width
     length = 0
     for i, (before, mid, after) in enumerate(zip(a, b, c)):
         if abs(before - mid) > 15 and abs(before - after) < 9 and abs(mid - after) > 15:
-            x = i % 96
+            x = i % width
             length = length + 1 if x else 1
             if length >= 4:
                 vertical[x] += 1
                 if vertical[x] >= 4:
-                    return [round((x - 1) / 96, 3), round((i // 96 - 1) / 54, 3)]
+                    return [round((x - 1) / width, 3), round((i // width - 1) / height, 3)]
                 continue
         else:
             length = 0
-        vertical[i % 96] = 0
+        vertical[i % width] = 0
     return None
 
 
@@ -753,7 +753,12 @@ def inspect(src, out, args):
         raise ValueError("Invalid playback rate.")
     ratio = video["width"] / video["height"]
     # Grey proxy. Mean absolute frame delta and range are signals to inspect, never a taste score.
-    size = 96 * 54
+    # Match the orientation FFmpeg decodes so a 4x4 flash covers the same area after a turn.
+    portrait = video["height"] > video["width"]
+    if any(r.get("rotation", 0) % 180 == 90 for r in video.get("side_data_list", [])):
+        portrait = video["width"] > video["height"]
+    proxy_w, proxy_h = (54, 96) if portrait else (96, 54)
+    size = proxy_w * proxy_h
     proc = subprocess.Popen(
         [
             "ffmpeg",
@@ -770,7 +775,7 @@ def inspect(src, out, args):
             "-map",
             "0:v:0",
             "-vf",
-            "scale=96:54:flags=area,format=gray",
+            f"scale={proxy_w}:{proxy_h}:flags=area,format=gray",
             "-fps_mode",
             "passthrough",
             "-pix_fmt",
@@ -794,7 +799,7 @@ def inspect(src, out, args):
         solid.append(max(px) - min(px) < 9)
         levels.append(round(sum(px) / size, 1))
         if prior is not None:
-            xy = local_flash(prior, prev, px)
+            xy = local_flash(prior, prev, px, proxy_w, proxy_h)
             if xy:
                 flashes[len(change) - 2] = xy
         prior, prev = prev, px
