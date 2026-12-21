@@ -334,6 +334,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up Node for kit command tests
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
       - name: Install test dependencies
         run: |
           sudo apt-get update -qq
