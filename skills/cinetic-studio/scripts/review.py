@@ -134,7 +134,8 @@ def color_headers(src, video):
                 hit = re.match(r"^\[trace_headers @ [^]]+\]\s+\d+\s+(\w+)\s+[01]+\s+=\s+(\d+)\s*$", line)
                 if hit and hit[1] in fields:
                     coded.setdefault(hit[1], int(hit[2]))
-            elif line.startswith("[mov,"):
+            # FFmpeg 9 labels the demuxer trace with the input index.
+            elif line.startswith(("[mov,", "[in#0 @ ")):
                 hit = re.search(r"\] (nclx|nclc): pri (\d+) trc (\d+) matrix (\d+)(?: full (\d+))?", line)
                 if hit:
                     for key, raw in zip(fields, hit.groups()[1:]):
