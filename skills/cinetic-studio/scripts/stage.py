@@ -607,6 +607,10 @@ def _parts(scene, out, start, stop, settings, samples, check, cache, inputs, rev
 
 def _assemble(parts, folder, out, fps, total):
     """Keep encoded packets, preserve PTS and verify both presentation and decode clocks."""
+    # Resolve relative PATH entries before running concat in the cache directory.
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise FileNotFoundError("ffmpeg")
     # A one- or two-frame final part can have less reordering delay than
     # the preceding x264 streams. Give all packets the first stream's lead.
     rate = Fraction(str(fps))
@@ -622,7 +626,7 @@ def _assemble(parts, folder, out, fps, total):
         try:
             sp.run(
                 [
-                    "ffmpeg",
+                    str(Path(ffmpeg).absolute()),
                     "-v",
                     "error",
                     "-n",
