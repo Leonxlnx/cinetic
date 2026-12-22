@@ -666,6 +666,12 @@ def exercise(root, font):
         stream.setframerate(st.RATE)
         stream.writeframes((stereo * 6000).astype("<i2").tobytes())
     assert rhythm.decode(foley, rate=48000, stereo=True).shape == stereo.shape
+    # MPEG-TS can list the same mono stream under both the program and the container.
+    mono = root / "mono.ts"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", foley, "-ac", "1", "-c:a", "aac", mono,
+    ], check=True)
+    assert rhythm.decode(mono, stereo=True).shape[1] == 1
     cli("listen.py", movie, "--effects", foley, "--cues", cues, "--out", root / "layers")
     entry, = json.loads((root / "layers" / "guide.json").read_bytes())
     layer = entry["effects"]
