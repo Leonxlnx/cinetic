@@ -176,26 +176,30 @@ def proxy_size(video):
         w, h = map(int, aspect.split(":"))
     if any(r.get("rotation", 0) % 180 == 90 for r in video.get("side_data_list", [])):
         w, h = h, w
+    # 4:3 is the geometric midpoint between 1:1 and 16:9.
+    if 3 * max(w, h) < 4 * min(w, h):
+        return 72, 72
     return (54, 96) if h > w else (96, 54)
 
 
 def local_flash(a, b, c, width=96, height=54):
-    # A small one-frame rectangle can be invisible in the whole-frame mean.
-    # Require a 4x4 patch in which both neighbors agree and the middle stands out.
+    # On a 72x72 grid, the old 4x4 patch spans 3 by 5 1/3 pixels.
+    # Round up and check both orientations, keeping the minimum area at 16 pixels.
+    patches = ((4, 4), (3, 6), (6, 3)) if width == height else ((4, 4),)
     vertical = [0] * width
     length = 0
     for i, (before, mid, after) in enumerate(zip(a, b, c)):
+        x = i % width
         if abs(before - mid) > 15 and abs(before - after) < 9 and abs(mid - after) > 15:
-            x = i % width
             length = length + 1 if x else 1
-            if length >= 4:
-                vertical[x] += 1
-                if vertical[x] >= 4:
-                    return [round((x - 1) / width, 3), round((i // width - 1) / height, 3)]
+            vertical[x] += 1
+            if length < 3 or vertical[x] < 3:
                 continue
+            for w, h in patches:
+                if length >= w and vertical[x] >= h and min(vertical[x + 1 - w : x + 1]) >= h:
+                    return [round((x + 1 - w / 2) / width, 3), round((i // width + 1 - h / 2) / height, 3)]
         else:
-            length = 0
-        vertical[i % width] = 0
+            length = vertical[x] = 0
     return None
 
 
