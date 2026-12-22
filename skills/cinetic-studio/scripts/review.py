@@ -300,8 +300,16 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             spans.append([f, f])
         else:
             spans[-1][1] = f
-    expression = "+".join(f"between(n,{a},{b})" if a != b else f"eq(n,{a})" for a, b in spans)
-    vf = f"select='{expression}',"
+
+    def selection(ranges):
+        # A flat sum can exceed FFmpeg's expression depth even on a short edit.
+        # The ranges are sorted and disjoint, so only one side can match.
+        if len(ranges) <= 16:
+            return "+".join(f"between(n,{a},{b})" if a != b else f"eq(n,{a})" for a, b in ranges)
+        mid = len(ranges) // 2
+        return f"if(lt(n,{ranges[mid][0]}),{selection(ranges[:mid])},{selection(ranges[mid:])})"
+
+    vf = f"select='{selection(spans)}',"
     if native:
         vf += "format=rgb24"
         input_w, input_h = full_w, full_h
@@ -331,9 +339,13 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
     # captures a fixed crop and one entire horizontal scanline through a chosen pixel.
     scans = {}
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        spec = Path(tmp) / "proof.txt"
-        spec.write_text(vf, encoding="utf8")
-        filt = ["-vf", vf] if len(vf) < 16000 else ["-filter_script:v", str(spec)]
+        filt = ["-vf", vf]
+        if len(vf) >= 16000:
+            spec = Path(tmp) / "proof.txt"
+            spec.write_text(vf, encoding="utf8")
+            # FFmpeg 9 removed -filter_script. Older releases may lack -/filter.
+            options = run(["ffmpeg", "-hide_banner", "-h", "long"]).stdout
+            filt = ["-filter_script:v" if "-filter_script" in options else "-/filter:v", str(spec)]
         cmd = [
             "ffmpeg",
             "-nostdin",
