@@ -1234,7 +1234,14 @@ async function cmdSheet(args) {
   if (!ffmpegOk()) throw new Error('sheet needs ffmpeg on the PATH');
   if (!args._.length) throw new Usage('sheet needs a results file from search, or image/video files or folders');
   const fromResults = args._.length === 1 && /\.json$/i.test(args._[0]);
-  let cells = []; let out;
+  const sources = fromResults ? args._ : listLocal(args._);
+  if (!sources.length) throw new Usage('no images or videos in those paths');
+  const out = args.out || (fromResults
+    ? `${sources[0].replace(/\.json$/i, '')}.sheet.png`
+    : path.join(path.dirname(sources[0]), 'sheet.png'));
+  // The final FFmpeg job sees extracted frames, not the original clips.
+  checkAssetOutputs(sources, [out]);
+  let cells = [];
   const cellW = Math.round(num(args, 'cell', 400, 120, 960));
   if (fromResults) {
     const doc = JSON.parse(fs.readFileSync(args._[0], 'utf8'));
@@ -1256,13 +1263,10 @@ async function cmdSheet(args) {
       });
     }) : [];
     cells = items.flatMap((it, k) => scanned[k] || [{ file: files[k], label: label(it) }]);
-    out = args.out || `${args._[0].replace(/\.json$/i, '')}.sheet.png`;
   } else {
-    const files = listLocal(args._);
-    if (!files.length) throw new Usage('no images or videos in those paths');
     // a clip shows one frame, or --scan N frames spread across it (choose the seconds before trimming)
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
-    cells = files.flatMap((f, k) => {
+    cells = sources.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
       const dur = probeFile(f)?.duration || 2;
       return scanTimes(dur, scan).map((t, j) => {
@@ -1271,14 +1275,13 @@ async function cmdSheet(args) {
         return { file: tmp, label: `${k + 1} ${path.basename(f).slice(0, 28)} ${t.toFixed(1)}s` };
       });
     });
-    out = args.out || path.join(path.dirname(files[0]), 'sheet.png');
   }
   const L = sheetLayout(cells.length, { cols: Math.round(num(args, 'cols', 4, 1, 8)), cellW });
   const font = labelFont();
   const inputs = []; const chains = [`color=c=0x15171a:s=${L.W}x${L.H}:d=1[bg]`]; let last = 'bg'; let k = 0;
   cells.forEach((c, i) => {
     if (!c.file) return;
-    inputs.push('-i', c.file);
+    inputs.push(...stillOptions(c.file), '-i', c.file);
     const cl = L.cells[i];
     chains.push(`[${k}:v]scale=${cl.w}:${cl.h}:force_original_aspect_ratio=decrease,pad=${cl.w}:${cl.h}:(ow-iw)/2:(oh-ih)/2:color=0x0b0c0e,setsar=1,format=rgb24[c${k}]`);
     chains.push(`[${last}][c${k}]overlay=${cl.x}:${cl.y}[o${k}]`); last = `o${k}`; k++;
@@ -1288,7 +1291,7 @@ async function cmdSheet(args) {
     chains.push(`[${last}]${draws}[out]`); last = 'out';
   }
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); // --out sheets/x.png into a folder not made yet
-  ff([...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, '-frames:v', '1', out], 'sheet');
+  ff([...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, '-frames:v', '1', '-update', '1', out], 'sheet');
   console.log(`Sheet ${out} · ${cells.length} cells (${cells.filter((c) => !c.file).length} missing) · ${L.cols} x ${L.rows}${font ? '' : ' · no label font found: cells run left to right, top to bottom'}`);
   console.log('Look at it. Choose for light, depth and one idea, not for the subject alone; refuse stock gestures. Labels: P people, T text or a logo, soft.');
   return 0;

@@ -16,6 +16,32 @@ const fixture = (t) => {
   return dir;
 };
 
+test('a sheet cannot replace a clip after extracting its frames', (t) => {
+  const dir = fixture(t);
+  const src = path.join(dir, 'source.mp4');
+  const before = fs.readFileSync(src);
+  fs.linkSync(src, path.join(dir, 'sheet.png'));
+  for (const args of [[], ['--out', 'source.mp4']]) {
+    const r = run(dir, 'sheet', 'source.mp4', ...args);
+    assert.deepEqual(fs.readFileSync(src), before);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /overwrite.*source\.mp4/);
+  }
+});
+
+test('a sheet refresh writes the literal filename without touching a numbered input', (t) => {
+  const dir = fixture(t);
+  const src = path.join(dir, 'source.mp4');
+  const before = fs.readFileSync(src);
+  fs.linkSync(src, path.join(dir, 'take01.png'));
+  for (let i = 0; i < 2; i++) {
+    const r = run(dir, 'sheet', 'source.mp4', '--out', 'take%02d.png');
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(fs.readFileSync(src), before);
+    assert.ok(fs.statSync(path.join(dir, 'take%02d.png')).size > 0);
+  }
+});
+
 test('a grade cannot replace the next clip in a batch', (t) => {
   const dir = fixture(t);
   const next = path.join(dir, 'source.natural.mp4');
@@ -123,12 +149,17 @@ test('an existing grade can still be refreshed', (t) => {
   }
 });
 
-test('a numbered sibling cannot replace a literal still or receive its grade', (t) => {
+test('a numbered sibling cannot replace a literal still in a sheet or receive its grade', (t) => {
   const dir = fixture(t);
   const photo = (name, color) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
     `color=${color}:s=640x360`, '-frames:v', '1', '-update', '1', name], { cwd: dir });
   photo('shot%02d.jpg', 'blue');
   photo('shot01.jpg', 'red');
+  const sheet = run(dir, 'sheet', 'shot%02d.jpg');
+  assert.equal(sheet.status, 0, sheet.stderr);
+  const [sheetRed, , sheetBlue] = execFileSync('ffmpeg', ['-v', 'error', '-i', 'sheet.png',
+    '-vf', 'crop=2:2:100:100', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: dir });
+  assert.ok(sheetBlue > sheetRed);
   photo('shot01.natural.jpg', 'green');
   const original = fs.readFileSync(path.join(dir, 'shot01.natural.jpg'));
   const r = run(dir, 'grade', 'shot%02d.jpg', 'shot01.natural.jpg', '--out', '.', '--strength', '0');
