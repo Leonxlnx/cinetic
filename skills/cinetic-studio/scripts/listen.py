@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess as sp
+import sys
 import tempfile
 from fractions import Fraction
 from pathlib import Path
@@ -358,4 +359,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

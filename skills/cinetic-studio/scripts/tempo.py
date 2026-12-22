@@ -8,6 +8,7 @@ are zero based. Differences say where to look, not whether a shot is good.
 import argparse
 import json
 import math
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -147,4 +148,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     main()
