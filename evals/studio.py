@@ -747,9 +747,9 @@ def exercise(root, font):
     assert review.proxy_size({"width": 288, "height": 144, "display_aspect_ratio": "1:1"}) == (72, 72)
     blank = bytes(72 * 72)
     for w, h in ((3, 6), (6, 3), (3, 5), (5, 3)):
-        patch = np.zeros((72, 72), np.uint8)
-        patch[:h, :w] = 224
-        mid = patch.tobytes()
+        flash_mask = np.zeros((72, 72), np.uint8)
+        flash_mask[:h, :w] = 224
+        mid = flash_mask.tobytes()
         expected = [round(w / 144, 3), round(h / 144, 3)] if w * h >= 16 else None
         assert review.local_flash(blank, mid, blank, 72, 72) == expected
         assert review.local_flash(blank, mid, mid, 72, 72) is None
