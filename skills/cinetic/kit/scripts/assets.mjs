@@ -1741,6 +1741,11 @@ export function hueOf(v) {
   if (s !== '' && Number.isFinite(n) && n >= 0 && n <= 360) return n;
   throw new Usage('--split-hue is a hue in degrees (0-360, OKLCH) or a #rrggbb colour');
 }
+// Convert the graded picture with the same matrix we signal. Encoder flags alone can
+// leave a 601 conversion under 709 tags, or lose primaries and transfer on FFmpeg 9.
+const gradeOutput = (video) => video
+  ? 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
+  : 'format=rgb24';
 /**
  * The ffmpeg filter chain of one file for a look. stats = { lo, hi, sat, med } of the source (luma percentiles,
  * mean saturation and median luma, 0..1) or null; crop = focusCrop() or null; width = output width; accent =
@@ -1803,7 +1808,7 @@ export function gradeFilter(lookName, { accent = '#2f7d8c', splitHue = null, sta
   }
   const gr = (grain ?? L.grain) * Math.min(1, s);
   if (gr > 0) f.push(`noise=alls=${Math.round(gr * 20)}:allf=${video ? 't+u' : 'u'}`);
-  f.push(video ? 'format=yuv420p' : 'format=rgb24');
+  f.push(gradeOutput(video));
   return f.join(',');
 }
 /**
@@ -2198,7 +2203,7 @@ export function plateFilter(name, { stats = null, crop = null, width = 2400, acc
     const c = g.cool * strength; // blue into the shadows, less into the mids, a trace into the highlights
     extra.push(`colorbalance=rs=${f3(-c)}:bs=${f3(c)}:rm=${f3(-c * 0.75)}:bm=${f3(c * 0.6)}:rh=${f3(-c * 0.35)}:bh=${f3(c * 0.25)}`);
   }
-  const tail = video ? ',format=yuv420p' : ',format=rgb24';
+  const tail = `,${gradeOutput(video)}`;
   return `${vf.endsWith(tail) ? vf.slice(0, -tail.length) : vf}${extra.length ? `,${extra.join(',')}` : ''}${tail}`;
 }
 
