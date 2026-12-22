@@ -64,6 +64,26 @@ test('two clips with the same stem cannot silently share one output', (t) => {
   assert.ok(!fs.existsSync(path.join(dir, 'graded', 'source.natural.mp4')));
 });
 
+test('pending grades respect the destination volume’s filename rules', (t) => {
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, 'alt'));
+  for (const [first, second] of [['Shot', 'shot'], ['Café', 'Cafe\u0301'], ['K', 'K']]) {
+    const left = first + '.mp4', right = 'alt/' + second + '.mp4';
+    fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, left));
+    fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, right));
+    const alias = fs.existsSync(path.join(dir, second + '.mp4'));
+    const out = path.join(dir, first + '-grades');
+    const r = run(dir, 'grade', left, right, '--out', out);
+    if (alias) {
+      assert.notEqual(r.status, 0);
+      assert.match(r.stderr, /same output/);
+    } else {
+      assert.equal(r.status, 0, r.stderr);
+    }
+    assert.equal(fs.readdirSync(out).length, alias ? 0 : 2);
+  }
+});
+
 test('two names for one directory cannot hide a shared destination', (t) => {
   const dir = fixture(t);
   fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, 'second.mp4'));

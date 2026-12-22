@@ -1832,27 +1832,38 @@ export function hasHueSat() { if (HUESAT === null) HUESAT = /\bhuesaturation\b/.
 // FFmpeg sees one job at a time. An earlier job can overwrite a later input,
 // and the soft plate is encoded from the first output without reopening the source.
 function checkAssetOutputs(inputs, outputs) {
+  const probes = new Map();
   const key = (file) => {
     const st = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
     if (st) return `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
+    if (outputs.length < 2) return null; // No other pending output can claim this name.
     // A link may point at another job's output before that file exists.
     const dir = path.dirname(file);
     if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
       const target = fs.readlinkSync(file);
       return key(path.isAbsolute(target) ? target : `${dir}${path.sep}${target}`);
     }
-    // Compare the actual parent directory, including Windows junctions.
+    // Let the destination volume handle case and Unicode equivalence. Two
+    // different spellings can name the same file before either output exists.
     const parent = fs.statSync(dir, { bigint: true });
-    const name = path.basename(file);
-    return `${parent.dev}:${parent.ino}:${process.platform === 'win32' ? name.toLowerCase() : name}`;
+    const id = `${parent.dev}:${parent.ino}`;
+    if (!probes.has(id)) probes.set(id, fs.mkdtempSync(path.join(dir, '.grade-')));
+    const marker = path.join(probes.get(id), path.basename(file));
+    fs.writeFileSync(marker, '', { flag: 'a' });
+    const entry = fs.statSync(marker, { bigint: true });
+    return `${entry.dev}:${entry.ino}`;
   };
-  const sources = new Map(inputs.map((file) => [key(file), file]));
-  const planned = new Set();
-  for (const out of outputs) {
-    const id = key(out);
-    if (sources.has(id)) throw new Usage(`Cannot overwrite input ${sources.get(id)} with ${out}. Choose another output folder.`);
-    if (planned.has(id)) throw new Usage(`Two assets have the same output: ${out}. Use different names or folders.`);
-    planned.add(id);
+  try {
+    const sources = new Map(inputs.map((file) => [key(file), file]));
+    const planned = new Set();
+    for (const out of outputs) {
+      const id = key(out);
+      if (sources.has(id)) throw new Usage(`Cannot overwrite input ${sources.get(id)} with ${out}. Choose another output folder.`);
+      if (planned.has(id)) throw new Usage(`Two assets have the same output: ${out}. Use different names or folders.`);
+      planned.add(id);
+    }
+  } finally {
+    for (const probe of probes.values()) fs.rmSync(probe, { recursive: true, force: true });
   }
 }
 async function cmdGrade(args) {
