@@ -15,7 +15,19 @@ import { stampKit } from './kit-version.mjs';
 
 const kit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const dest = args.find((a) => !a.startsWith('--'));
+let dest;
+let nameArg;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--name') {
+    if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+      console.error('missing value for --name');
+      process.exit(64);
+    }
+    nameArg = args[++i];
+  } else if (!args[i].startsWith('--') && !dest) {
+    dest = args[i];
+  }
+}
 if (!dest) {
   console.log('usage: node new-film.mjs <folder> [--name "Product"] [--no-install]');
   process.exit(64);
@@ -79,10 +91,7 @@ fs.writeFileSync(
 );
 fs.writeFileSync(path.join(out, 'src', 'sfx.ts'), '// Written by scripts/sfx.mjs get (empty until you fetch sounds).\nexport const sfx = {} as const;\n');
 fs.mkdirSync(path.join(out, 'public'), { recursive: true });
-const name = (() => {
-  const i = args.indexOf('--name');
-  return i >= 0 ? args[i + 1] : path.basename(out);
-})();
+const name = nameArg || path.basename(out);
 const pkg = JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8'));
 pkg.name = name.toLowerCase().replace(/[^a-z0-9-]+/g, '-') + '-film';
 fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
