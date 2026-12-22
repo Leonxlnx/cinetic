@@ -8,6 +8,10 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Fixed
+
+- `review.py --plan` notes when the whitespace-based reading-pace check did not assess an unspaced caption and asks the editor to review its visible interval.
+
 ## [3.0.0]
 
 **Cinetic v3 brings motion design to coding agents.** Start with a brief. Studio helps the agent plan a sequence, animate the artwork, time it to music and check the export. You get a movie and an editable project.
