@@ -21,12 +21,21 @@ test('a sheet cannot replace a clip after extracting its frames', (t) => {
   const src = path.join(dir, 'source.mp4');
   const before = fs.readFileSync(src);
   fs.linkSync(src, path.join(dir, 'sheet.png'));
-  for (const args of [[], ['--out', 'source.mp4']]) {
+  for (const args of [[], ['--out', 'source.mp4'], ['--out', 'file:source.mp4'], ['--out', 'file:sheet.png']]) {
     const r = run(dir, 'sheet', 'source.mp4', ...args);
     assert.deepEqual(fs.readFileSync(src), before);
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /overwrite.*source\.mp4/);
   }
+});
+
+test('a file: sheet creates the local folder and keeps percent signs literal', (t) => {
+  const dir = fixture(t);
+  const out = '校对/take%02d.png';
+  const r = run(dir, 'sheet', 'source.mp4', '--out', `file:${out}`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.statSync(path.join(dir, out)).size > 0);
+  assert.ok(!fs.existsSync(path.join(dir, 'file:校对')));
 });
 
 test('a sheet refresh writes the literal filename without touching a numbered input', (t) => {

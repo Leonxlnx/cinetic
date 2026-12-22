@@ -1239,8 +1239,10 @@ async function cmdSheet(args) {
   const out = args.out || (fromResults
     ? `${sources[0].replace(/\.json$/i, '')}.sheet.png`
     : path.join(path.dirname(sources[0]), 'sheet.png'));
-  // The final FFmpeg job sees extracted frames, not the original clips.
-  checkAssetOutputs(sources, [out]);
+  // FFmpeg strips a file: prefix before opening the output. Check that local path
+  // against the original clips, which the final job only sees as extracted frames.
+  const localOut = out.replace(/^file:/, '');
+  checkAssetOutputs(sources, [localOut]);
   let cells = [];
   const cellW = Math.round(num(args, 'cell', 400, 120, 960));
   if (fromResults) {
@@ -1290,7 +1292,7 @@ async function cmdSheet(args) {
     const draws = cells.map((c, i) => `drawtext=fontfile='${ffEsc(font)}':text='${labelText(c.label, Math.floor(L.cellW / 8.6))}':x=${L.cells[i].x + 2}:y=${L.cells[i].labelY}:fontsize=16:fontcolor=0xd8dade`).join(',');
     chains.push(`[${last}]${draws}[out]`); last = 'out';
   }
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); // --out sheets/x.png into a folder not made yet
+  fs.mkdirSync(path.dirname(path.resolve(localOut)), { recursive: true }); // --out sheets/x.png into a folder not made yet
   ff([...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, '-frames:v', '1', '-update', '1', out], 'sheet');
   console.log(`Sheet ${out} · ${cells.length} cells (${cells.filter((c) => !c.file).length} missing) · ${L.cols} x ${L.rows}${font ? '' : ' · no label font found: cells run left to right, top to bottom'}`);
   console.log('Look at it. Choose for light, depth and one idea, not for the subject alone; refuse stock gestures. Labels: P people, T text or a logo, soft.');
