@@ -351,6 +351,16 @@ python <S>/review.py --plan edit.json --seconds 6 --fps 60
 
 Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. It cannot determine reading difficulty in every language. No score here can establish quality.
 
+### Draft a timed text track
+
+For an editor or translator, export the marked `line` text from one plan as WebVTT. Give `--vtt` a new file path instead of using `--html` or `--out`. The usual JSON report still prints to the terminal.
+
+```sh
+python <S>/review.py --plan edit.json --seconds 6 --fps 60 --vtt work/words.vtt
+```
+
+Each cue starts at `readable` and ends at `read_until` (by default the next beat or the end of the film). Times round to the nearest millisecond. Overlapping lines remain separate. The track contains no editor labels, roles or sound cues. Treat it as a draft: check the timing against the final cut, adjust overlaps and line breaks, and add any missing speech, speaker names and meaningful sounds before using it as captions.
+
 ### Play the words before there is a movie
 
 Rehearse with the map alone by adding `--html --out work/rehearsal`. Open the resulting `index.html` in a modern browser. Space plays or pauses on the main view. The arrows step a frame and Shift with an arrow steps a second. Choose a line to jump to its first clear frame. The repeat control isolates that read. Overlaps appear together. Empty intervals stay empty during playback. Green spans mark the union of clear intervals. The right edge of a line in the list shows its time in view. Drag the timeline to pause at a specific frame. Select the time display to keep that exact position in the address. For example, `index.html#film-2@87` opens the second script at frame 87. The link needs the same rehearsal file. A local score must be selected again after reopening.
