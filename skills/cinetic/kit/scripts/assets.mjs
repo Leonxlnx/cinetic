@@ -1231,6 +1231,18 @@ function listLocal(paths) {
   return out;
 }
 async function cmdSheet(args) {
+  let dir;
+  const framePath = (k, j) => {
+    dir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'cinetic-sheet-'));
+    return path.join(dir, `${k}-${j}.png`);
+  };
+  try {
+    return await renderSheet(args, framePath);
+  } finally {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+async function renderSheet(args, framePath) {
   if (!ffmpegOk()) throw new Error('sheet needs ffmpeg on the PATH');
   if (!args._.length) throw new Usage('sheet needs a results file from search, or image/video files or folders');
   const fromResults = args._.length === 1 && /\.json$/i.test(args._[0]);
@@ -1266,7 +1278,7 @@ async function cmdSheet(args) {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
       const dur = probeFile(f)?.duration || 2;
       return scanTimes(dur, scan).map((t, j) => {
-        const tmp = path.join(os.tmpdir(), `cinetic-sheet-${process.pid}-${k}-${j}.png`);
+        const tmp = framePath(k, j);
         try { ff(['-ss', t.toFixed(2), '-i', f, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame'); } catch { return { file: null, label: '' }; }
         return { file: tmp, label: `${k + 1} ${path.basename(f).slice(0, 28)} ${t.toFixed(1)}s` };
       });
