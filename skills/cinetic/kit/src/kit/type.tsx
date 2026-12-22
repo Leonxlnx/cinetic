@@ -212,24 +212,21 @@ export const Words: React.FC<WordsProps> = ({
         const words = line.split(' ');
         const hasRtl = hasCursiveLetter(line);
         return (
-          <div key={li} dir="auto" style={hasRtl ? { letterSpacing: '0em', unicodeBidi: 'plaintext' } : undefined}>
+          <div key={li} dir="auto" style={hasRtl ? { letterSpacing: '0em' } : undefined}>
             {by === 'line'
               ? unit(line, `l${li}`, accents.has(accentKey(line)))
               : words.map((w, wi) => {
                   const isAccent = accents.has(accentKey(w));
                   const space = wi < words.length - 1 ? ' ' : '';
-                  if (by === 'char' && !hasCursiveLetter(w)) {
-                    // the space sits outside the word's inline-block (a trailing space inside one is trimmed)
-                    return (
-                      <React.Fragment key={wi}>
-                        <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{[...w].map((c, ci) => unit(c, `${wi}-${ci}`, isAccent))}</span>
-                        {space && ' '}
-                      </React.Fragment>
-                    );
-                  }
+                  const cursive = hasCursiveLetter(w);
+                  const word = by === 'char' && !cursive
+                    ? <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{[...w].map((c, ci) => unit(c, `${wi}-${ci}`, isAccent))}</span>
+                    : unit(w, `${wi}`, isAccent);
+                  // Animated inline-blocks are neutral to the surrounding line. Embed the
+                  // word in its own direction, leaving the space between runs outside.
                   return (
                     <React.Fragment key={wi}>
-                      {unit(w, `${wi}`, isAccent)}
+                      {hasRtl ? <span style={{ unicodeBidi: 'embed', direction: cursive ? 'rtl' : 'ltr' }}>{word}</span> : word}
                       {space && ' '}
                     </React.Fragment>
                   );
