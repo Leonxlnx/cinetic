@@ -1234,7 +1234,16 @@ async function cmdSheet(args) {
   if (!ffmpegOk()) throw new Error('sheet needs ffmpeg on the PATH');
   if (!args._.length) throw new Usage('sheet needs a results file from search, or image/video files or folders');
   const fromResults = args._.length === 1 && /\.json$/i.test(args._[0]);
-  let cells = []; let out;
+  const sources = fromResults ? args._ : listLocal(args._);
+  if (!sources.length) throw new Usage('no images or videos in those paths');
+  const out = args.out || (fromResults
+    ? `${sources[0].replace(/\.json$/i, '')}.sheet.png`
+    : path.join(path.dirname(sources[0]), 'sheet.png'));
+  // FFmpeg strips a file: prefix before opening the output. Check that local path
+  // against the original clips, which the final job only sees as extracted frames.
+  const localOut = out.replace(/^file:/, '');
+  checkAssetOutputs(sources, [localOut]);
+  let cells = [];
   const cellW = Math.round(num(args, 'cell', 400, 120, 960));
   if (fromResults) {
     const doc = JSON.parse(fs.readFileSync(args._[0], 'utf8'));
@@ -1256,13 +1265,10 @@ async function cmdSheet(args) {
       });
     }) : [];
     cells = items.flatMap((it, k) => scanned[k] || [{ file: files[k], label: label(it) }]);
-    out = args.out || `${args._[0].replace(/\.json$/i, '')}.sheet.png`;
   } else {
-    const files = listLocal(args._);
-    if (!files.length) throw new Usage('no images or videos in those paths');
     // a clip shows one frame, or --scan N frames spread across it (choose the seconds before trimming)
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
-    cells = files.flatMap((f, k) => {
+    cells = sources.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
       const dur = probeFile(f)?.duration || 2;
       return scanTimes(dur, scan).map((t, j) => {
@@ -1271,14 +1277,13 @@ async function cmdSheet(args) {
         return { file: tmp, label: `${k + 1} ${path.basename(f).slice(0, 28)} ${t.toFixed(1)}s` };
       });
     });
-    out = args.out || path.join(path.dirname(files[0]), 'sheet.png');
   }
   const L = sheetLayout(cells.length, { cols: Math.round(num(args, 'cols', 4, 1, 8)), cellW });
   const font = labelFont();
   const inputs = []; const chains = [`color=c=0x15171a:s=${L.W}x${L.H}:d=1[bg]`]; let last = 'bg'; let k = 0;
   cells.forEach((c, i) => {
     if (!c.file) return;
-    inputs.push('-i', c.file);
+    inputs.push(...stillOptions(c.file), '-i', c.file);
     const cl = L.cells[i];
     chains.push(`[${k}:v]scale=${cl.w}:${cl.h}:force_original_aspect_ratio=decrease,pad=${cl.w}:${cl.h}:(ow-iw)/2:(oh-ih)/2:color=0x0b0c0e,setsar=1,format=rgb24[c${k}]`);
     chains.push(`[${last}][c${k}]overlay=${cl.x}:${cl.y}[o${k}]`); last = `o${k}`; k++;
@@ -1287,8 +1292,8 @@ async function cmdSheet(args) {
     const draws = cells.map((c, i) => `drawtext=fontfile='${ffEsc(font)}':text='${labelText(c.label, Math.floor(L.cellW / 8.6))}':x=${L.cells[i].x + 2}:y=${L.cells[i].labelY}:fontsize=16:fontcolor=0xd8dade`).join(',');
     chains.push(`[${last}]${draws}[out]`); last = 'out';
   }
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); // --out sheets/x.png into a folder not made yet
-  ff([...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, '-frames:v', '1', out], 'sheet');
+  fs.mkdirSync(path.dirname(path.resolve(localOut)), { recursive: true }); // --out sheets/x.png into a folder not made yet
+  ff([...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, '-frames:v', '1', '-update', '1', out], 'sheet');
   console.log(`Sheet ${out} · ${cells.length} cells (${cells.filter((c) => !c.file).length} missing) · ${L.cols} x ${L.rows}${font ? '' : ' · no label font found: cells run left to right, top to bottom'}`);
   console.log('Look at it. Choose for light, depth and one idea, not for the subject alone; refuse stock gestures. Labels: P people, T text or a logo, soft.');
   return 0;
@@ -1451,8 +1456,12 @@ async function download(url, file, capBytes) {
   } catch (e) { out.destroy(); try { fs.unlinkSync(file); } catch { /* gone */ } throw e; }
   return { bytes: n, sha256: hash.digest('hex'), head: Buffer.concat(head) };
 }
+// image2 can expand %02d anywhere in a path, including a parent folder. Read
+// individual stills literally and use -update 1 to write exactly the path we checked.
+const stillOptions = (file) => /%\d*d/.test(file) && /\.(jpe?g|png|webp)$/i.test(file)
+  ? ['-f', 'image2', '-pattern_type', 'none'] : [];
 export function probeFile(file) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+  const r = spawnSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', ...stillOptions(file), file], { encoding: 'utf8', maxBuffer: 8 << 20 });
   if (r.status !== 0) return null;
   const j = JSON.parse(r.stdout); const v = (j.streams || []).find((s) => s.codec_type === 'video');
   if (!v) return null;
@@ -1813,7 +1822,7 @@ export function gradeFilter(lookName, { accent = '#2f7d8c', splitHue = null, sta
 export const videoEncode = ({ scrub = false } = {}) => ['-c:v', 'libx264', '-crf', scrub ? '18' : '17', '-preset', 'medium', ...(scrub ? ['-g', '1', '-bf', '0'] : [])];
 /** Luma percentiles and saturation of a file (ffmpeg signalstats on a small copy): { lo, hi, avg, sat } in 0..1. */
 export function measure(file) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'info', '-i', file, '-vf', 'scale=320:-2,signalstats,metadata=mode=print', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'info', ...stillOptions(file), '-i', file, '-vf', 'scale=320:-2,signalstats,metadata=mode=print', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' });
   const g = (k) => Number((`${r.stderr}${r.stdout}`.match(new RegExp(`lavfi\\.signalstats\\.${k}=([\\d.]+)`)) || [])[1]);
   if (!Number.isFinite(g('YLOW'))) return null;
   const grid = frameGrid(file);
@@ -1825,6 +1834,43 @@ export function measure(file) {
 let HUESAT = null;
 /** ffmpeg has the huesaturation filter (5.1+): night drains warm colours with it, else with a plain desaturation. */
 export function hasHueSat() { if (HUESAT === null) HUESAT = /\bhuesaturation\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || ''); return HUESAT; }
+// FFmpeg sees one job at a time. An earlier job can overwrite a later input,
+// and the soft plate is encoded from the first output without reopening the source.
+function checkAssetOutputs(inputs, outputs) {
+  const probes = new Map();
+  const key = (file) => {
+    const st = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
+    if (st) return `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
+    if (outputs.length < 2) return null; // No other pending output can claim this name.
+    // A link may point at another job's output before that file exists.
+    const dir = path.dirname(file);
+    if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const target = fs.readlinkSync(file);
+      return key(path.isAbsolute(target) ? target : `${dir}${path.sep}${target}`);
+    }
+    // Let the destination volume handle case and Unicode equivalence. Two
+    // different spellings can name the same file before either output exists.
+    const parent = fs.statSync(dir, { bigint: true });
+    const id = `${parent.dev}:${parent.ino}`;
+    if (!probes.has(id)) probes.set(id, fs.mkdtempSync(path.join(dir, '.grade-')));
+    const marker = path.join(probes.get(id), path.basename(file));
+    fs.writeFileSync(marker, '', { flag: 'a' });
+    const entry = fs.statSync(marker, { bigint: true });
+    return `${entry.dev}:${entry.ino}`;
+  };
+  try {
+    const sources = new Map(inputs.map((file) => [key(file), file]));
+    const planned = new Set();
+    for (const out of outputs) {
+      const id = key(out);
+      if (sources.has(id)) throw new Usage(`Cannot overwrite input ${sources.get(id)} with ${out}. Choose another output folder.`);
+      if (planned.has(id)) throw new Usage(`Two assets have the same output: ${out}. Use different names or folders.`);
+      planned.add(id);
+    }
+  } finally {
+    for (const probe of probes.values()) fs.rmSync(probe, { recursive: true, force: true });
+  }
+}
 async function cmdGrade(args) {
   if (!ffmpegOk()) throw new Error('grade needs ffmpeg and ffprobe on the PATH');
   const files = listLocal(args._).filter((f) => !/\.(json|txt|md)$/i.test(f));
@@ -1844,18 +1890,23 @@ async function cmdGrade(args) {
   const graded = [];
   const outDir = path.resolve(args.out || path.join(path.dirname(files[0]), 'graded'));
   fs.mkdirSync(outDir, { recursive: true });
+  const jobs = [];
   for (const file of files) {
     const p = probeFile(file); if (!p) { console.error(`skip ${file}: not an image or video ffprobe can read`); continue; }
     const video = !p.still;
+    const out = path.join(outDir, `${path.basename(file).replace(/\.[^.]+$/, '')}.${args.suffix || look}.${video ? 'mp4' : 'jpg'}`);
+    jobs.push({ file, p, video, out });
+  }
+  if (!args['dry-run']) checkAssetOutputs(files, jobs.map((job) => job.out));
+  for (const { file, p, video, out } of jobs) {
     const stats = measure(file);
     const crop = aspect ? focusCrop(p.width, p.height, aspect, fx, fy) : null;
     const w = Math.min(width, crop ? crop.w : p.width) - (Math.min(width, crop ? crop.w : p.width) % 2);
     const vf = gradeFilter(look, { accent, splitHue, stats, crop, width: w, grain, video, speed, colour, strength, hueSat });
-    const out = path.join(outDir, `${path.basename(file).replace(/\.[^.]+$/, '')}.${args.suffix || look}.${video ? 'mp4' : 'jpg'}`);
     const argv = video
       ? [...(trim ? ['-ss', String(trim.start)] : []), '-i', file, ...(trim ? ['-t', String(trim.dur / speed)] : []), '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({ scrub: Boolean(args.scrub) }),
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]
-      : ['-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', out];
+      : [...stillOptions(file), '-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-update', '1', out];
     if (args['dry-run']) { console.log(`ffmpeg ${argv.map((a) => (/[\s;'[\]]/.test(a) ? `"${a}"` : a)).join(' ')}`); continue; }
     ff(argv, `grade ${path.basename(file)}`);
     graded.push({ file: out, video });
@@ -1868,7 +1919,7 @@ async function cmdGrade(args) {
 }
 /** Pixels of one frame (a still, or a clip at t seconds) as a small rgb24 grid at 16:9. */
 export function frameGrid(file, t = null, w = 96, h = 54) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...(t !== null ? ['-ss', String(t)] : []), '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...(t !== null ? ['-ss', String(t)] : []), ...stillOptions(file), '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
   return r.status === 0 ? r.stdout : Buffer.alloc(0);
 }
 /**
@@ -2253,20 +2304,20 @@ async function cmdPlate(args) {
   const vf = plateFilter(name, { stats: measure(file), crop, width, accent, filmAccent: args.accent ? accent : null, strength: num(args, 'strength', 1, 0, 1.5), hueSat: hasHueSat(), video });
   fs.mkdirSync(to, { recursive: true });
   const out = path.join(to, `${name}.${video ? 'mp4' : 'jpg'}`);
+  const soft = path.join(to, `${name}-soft.${video ? 'mp4' : 'jpg'}`);
+  checkAssetOutputs([file], [out, soft]);
   if (video) ff(['-i', file, '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({}), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-y', out], `plate ${name}`);
-  else ff(['-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-y', out], `plate ${name}`);
+  else ff([...stillOptions(file), '-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-update', '1', out], `plate ${name}`);
   const inPublic = publicPath(out) !== null;
   const pub = publicPath(out) ?? `plates/${path.basename(out)}`;
   console.log(`Plate ${path.relative(process.cwd(), out)} · ${PLATES[name].grade.look}, warm light drained · crop ${crop.w}x${crop.h} at ${crop.x},${crop.y}`);
   if (!video) {
-    const soft = path.join(to, `${name}-soft.jpg`);
     const sigma = (PLATE_SOFT * width) / 1920 / 2;
-    ff(['-i', out, '-vf', `gblur=sigma=${f3(sigma)}:steps=3`, '-frames:v', '1', '-q:v', '3', '-y', soft], `plate ${name} soft`);
+    ff([...stillOptions(out), '-i', out, '-vf', `gblur=sigma=${f3(sigma)}:steps=3`, '-frames:v', '1', '-q:v', '3', '-update', '1', soft], `plate ${name} soft`);
     console.log(`      ${path.relative(process.cwd(), soft)} · blurred ${PLATE_SOFT} px at 1080p (frosted glass and the far depth)`);
     if (!inPublic) console.log(`  copy ${path.basename(out)} and ${path.basename(soft)} into public/plates (they are outside public/), then:`);
     console.log(`  use  <World kind="${name}" src={staticFile('${pub}')} soft={staticFile('${publicPath(soft) ?? `plates/${path.basename(soft)}`}')}>`);
   } else {
-    const soft = path.join(to, `${name}-soft.mp4`);
     const sigma = PLATE_SOFT / 2 / 2; // at 960 px wide: the same blur as the photo's soft copy at 1080p
     ff(['-i', out, '-an', '-vf', `scale=960:-2,gblur=sigma=${f3(sigma)}:steps=3,format=yuv420p`, ...videoEncode({}), '-movflags', '+faststart', '-y', soft], `plate ${name} soft`);
     console.log(`      ${path.relative(process.cwd(), soft)} · 960 px, blurred ${PLATE_SOFT} px at 1080p (frosted glass over a clip)`);
