@@ -8,6 +8,7 @@ signed distance field also uses SciPy.
 import argparse
 import math
 import re
+import sys
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from itertools import pairwise
@@ -614,4 +615,6 @@ def _main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     _main()
