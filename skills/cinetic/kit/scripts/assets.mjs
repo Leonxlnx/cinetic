@@ -1835,8 +1835,16 @@ function checkAssetOutputs(inputs, outputs) {
   const key = (file) => {
     const st = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
     if (st) return `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
-    const name = path.resolve(file);
-    return process.platform === 'win32' ? name.toLowerCase() : name;
+    // A link may point at another job's output before that file exists.
+    const dir = path.dirname(file);
+    if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const target = fs.readlinkSync(file);
+      return key(path.isAbsolute(target) ? target : `${dir}${path.sep}${target}`);
+    }
+    // Compare the actual parent directory, including Windows junctions.
+    const parent = fs.statSync(dir, { bigint: true });
+    const name = path.basename(file);
+    return `${parent.dev}:${parent.ino}:${process.platform === 'win32' ? name.toLowerCase() : name}`;
   };
   const sources = new Map(inputs.map((file) => [key(file), file]));
   const planned = new Set();

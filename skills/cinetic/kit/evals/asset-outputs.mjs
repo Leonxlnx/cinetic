@@ -64,6 +64,35 @@ test('two clips with the same stem cannot silently share one output', (t) => {
   assert.ok(!fs.existsSync(path.join(dir, 'graded', 'source.natural.mp4')));
 });
 
+test('two names for one directory cannot hide a shared destination', (t) => {
+  const dir = fixture(t);
+  fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, 'second.mp4'));
+  const target = path.join(dir, 'grades');
+  fs.mkdirSync(target);
+  for (const stem of ['source', 'second']) {
+    fs.symlinkSync(target, path.join(dir, stem + '.take'), 'junction');
+  }
+  const r = run(dir, 'grade', 'source.mp4', 'second.mp4', '--out', '.', '--suffix', 'take/grade');
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /same output/);
+  assert.deepEqual(fs.readdirSync(target), []);
+});
+
+test('a link to a pending grade cannot replace it', (t) => {
+  const dir = fixture(t);
+  fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, 'second.mp4'));
+  try {
+    fs.symlinkSync('source.natural.mp4', path.join(dir, 'second.natural.mp4'));
+  } catch (error) {
+    if (process.platform === 'win32' && error.code === 'EPERM') return t.skip('file symlinks unavailable');
+    throw error;
+  }
+  const r = run(dir, 'grade', 'source.mp4', 'second.mp4', '--out', '.');
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /same output/);
+  assert.ok(!fs.existsSync(path.join(dir, 'source.natural.mp4')));
+});
+
 test('an existing grade can still be refreshed', (t) => {
   const dir = fixture(t);
   const args = ['grade', 'source.mp4'];
