@@ -300,6 +300,28 @@ def exercise(root, font):
     print("Checking shaped title motion, matched pixels and script intervals")
     line = kt.title(font, "Take it or leave it", size=118)
     groups = kt.Phrase(line, ["Take it", "or", "leave it"])
+    # Explicit boundaries do not need separators in the shaped line.
+    joined = kt.title(font, "ONE,TWO,ONE")
+    pieces = kt.Phrase(joined, ["ONE,", "TWO,", "ONE"])
+    assert [p.start for p in pieces.parts] == [0, 4, 8]
+    assert [p.text for p in pieces.parts] == ["ONE,", "TWO,", "ONE"]
+    assert len(kt.Phrase(joined).parts) == 1  # Auto grouping is still word-based.
+    # The space and combining acute form one visible cluster, if --font covers it.
+    if sk.Typeface.MakeFromData(sk.Data.MakeWithCopy(font.read_bytes())).unicharToGlyph(0x301):
+        marked = kt.title(font, "A \u0301B")
+        assert kt.Phrase(marked, [marked.text]).parts[0].path == marked.path
+        try:
+            kt.Phrase(marked)
+        except ValueError as error:
+            assert "cluster" in str(error)
+        else:
+            raise AssertionError("A group beginning inside a cluster lost its accent.")
+    for bad in (["ONE,", "ONE"], ["TWO,", "ONE,", "ONE"], ["ONE,"]):
+        try:
+            kt.Phrase(joined, bad)
+        except ValueError:
+            continue
+        raise AssertionError("An incomplete or reordered phrase was accepted.")
     early = groups.at(13, (0, 20, 40), duration=12, lead=5)
     assert early[0].phase == 1 and early[1].phase == 0
     assert abs(sum(early[0].box[::2]) / 2 - 960) < 0.02
