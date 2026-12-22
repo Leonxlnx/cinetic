@@ -317,14 +317,38 @@ on any accent, a light yellow too.
   `at + pressAt`.
 
 ### SettingsCard, ToggleSwitch, ValueSlider, SelectFrame
-`<SettingsCard L rows at title sub mark>` a settings card driven by a pointer: rows of icon tile, title, description and
-a control (`{ kind: 'toggle', on, clickAt }`, `{ kind: 'segment', options, active, to, clickAt }`, `{ kind: 'slider',
-keys, format }`); the pointer visits the controls in time order and presses each, and drags the slider's thumb along its
-track (a straight move). `<ToggleSwitch L onAt offAt size />` the knob travels with a stretch (30 % wider mid-way, 9 f,
-a small overshoot), the track takes the accent over 6 f (its state). `<ValueSlider L keys w size format pill />` the
-thumb follows eased keys, swelling 10 % with a soft accent halo while dragged. `<SelectFrame L at left top w h tag />`
-a 2 px accent frame dragged open from its top-left corner (12 f), handles popping on 2 f apart.
+Use the card when the pointer should visit several controls. It presses each in time order and drags the slider in a
+straight line. In a row, `clickAt` and the slider frames `f` count from the card's `at`. Here the pointer clicks at
+frame 30 and the slider changes from frame 54 to 78. Use `mark`, `title` and `sub` to change the header.
+```tsx
+<SettingsCard L={lookLight()} at={12} rows={[
+  { icon: 'CloudUpload', title: 'Automatic backups', sub: 'Save changes in the background',
+    control: { kind: 'toggle', clickAt: 18 } },
+  { icon: 'Signal', title: 'Upload speed', sub: 'Share of available bandwidth',
+    control: { kind: 'slider', keys: [{ f: 42, v: 0.2 }, { f: 66, v: 0.8 }] } },
+]} />
+```
+- For a switch already on, use `{ kind: 'toggle', on: true }`. For a choice between two settings, try
+  `{ kind: 'segment', options: ['Hourly', 'Daily'], active: 1, to: 0, clickAt: 96 }`.
 - Caution: one control changes at a time; everything else in the card holds its state (the card keeps a slow idle).
+
+For one change in your own layout, take the switch or slider alone. Use frames in the surrounding scene, without
+the card's offset. Give the slider at least one key, in time order, with `v` between 0 and 1. The pill shows a
+percentage by default; use `format` for other units or `pill={false}` if the value is already on screen.
+```tsx
+<ToggleSwitch L={lookLight()} onAt={31} offAt={96} size={64} />
+```
+```tsx
+<ValueSlider L={lookLight()} keys={[{ f: 54, v: 0.2 }, { f: 78, v: 0.8 }]} w={420} />
+```
+- Numbers: the knob stretches 30 % wider mid-way through its 9 f move and overshoots a little; the track takes the
+  accent over 6 f. The slider thumb follows eased keys, swelling 10 % with a soft accent halo while dragged.
+
+For a selection, place the frame over the object in the same positioned parent. Match its box in pixels. The 2 px
+outline opens from the top left over 12 f and the handles pop on 2 f apart.
+```tsx
+<SelectFrame L={lookLight()} at={12} left={660} top={340} w={600} h={400} tag="600 × 400" />
+```
 
 ### PhoneDrop
 A phone drops in with weight onto a lock screen (status icons, date, time, two older notices as lips, torch and camera,
