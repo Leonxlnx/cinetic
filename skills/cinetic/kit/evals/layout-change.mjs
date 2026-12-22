@@ -12,18 +12,29 @@ fs.writeFileSync(entry, `
   import React from 'react';
   import { Composition, registerRoot, useCurrentFrame } from 'remotion';
   import { TypeHead } from '../../src/kit/library/type/TypeHead';
+  import { useTextLayout } from '../../src/kit/type';
 
   // First reuse one component, then mount a fresh copy for each reference frame.
   const lines = ['AI', 'AI 字幕', 'AI 字幕', 'WW', 'ii'];
+  const styles = [{}, { wordSpacing: 40 }, { wordSpacing: 40, direction: 'rtl' }];
+  const Boxes = ({ style }) => {
+    const layout = useTextLayout('AI אב', { fontSize: 48, fontFamily: 'sans-serif', ...style });
+    return layout.words.map((word, i) => <div key={i} style={{
+      position: 'absolute', left: word.x, width: word.width, height: 40, background: i ? 'red' : 'white',
+    }} />);
+  };
+  const count = lines.length + styles.length;
   const Change = () => {
     const frame = useCurrentFrame();
-    const i = frame % lines.length;
+    const i = frame % count;
+    const key = frame < count ? 'reuse' : frame;
+    if (i >= lines.length) return <Boxes key={key} style={styles[i - lines.length]} />;
     const text = lines[i];
-    return <TypeHead key={frame < lines.length ? 'reuse' : frame}
+    return <TypeHead key={key}
       text={text} typed={text.length} size={i === 2 ? 84 : 52} color="#fff" font="sans-serif" />;
   };
   registerRoot(() => <Composition id="Change" component={Change} width={480} height={270}
-    fps={30} durationInFrames={2 * lines.length} />);
+    fps={30} durationInFrames={2 * count} />);
 `);
 
 // One renderer must see the changes in order. A still won't exercise a reused line.
@@ -32,9 +43,10 @@ execFileSync(process.execPath, ['node_modules/@remotion/cli/remotion-cli.js', 'r
   '--sequence', '--image-format=png', '--concurrency=1', '--log=error',
   ...(browser ? ['--browser-executable=' + browser] : [])], { stdio: 'inherit' });
 const files = fs.readdirSync(frames).filter((f) => f.endsWith('.png')).sort();
-assert.equal(files.length, 10);
+assert.equal(files.length, 16);
+const count = files.length / 2;
 const png = (i) => fs.readFileSync(path.join(frames, files[i]));
-for (let i = 0; i < 5; i++) {
-  assert.ok(png(i).equals(png(i + 5)), `Layout changed on frame ${i} in ${frames}`);
+for (let i = 0; i < count; i++) {
+  assert.ok(png(i).equals(png(i + count)), `Layout changed on frame ${i} in ${frames}`);
   if (i) assert.ok(!png(i).equals(png(i - 1)), `Missing change on frame ${i} in ${frames}`);
 }

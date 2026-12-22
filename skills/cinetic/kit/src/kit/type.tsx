@@ -807,7 +807,10 @@ const EMPTY_BOX: GlyphBox = { ...rect(0, 0, 0, 0), ink: rect(0, 0, 0, 0), baseli
  */
 export const useTextLayout = (text: string, style: React.CSSProperties): TextLayout => {
   const [measured, setMeasured] = React.useState<{ key: string; layout: TextLayout }>();
-  const key = JSON.stringify([text, style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing, style.fontStyle, style.lineHeight, style.fontVariationSettings, style.fontFeatureSettings]);
+  const key = JSON.stringify([
+    text, style.fontFamily, style.fontSize, style.fontWeight, style.fontStyle, style.lineHeight,
+    style.letterSpacing, style.wordSpacing, style.direction, style.fontVariationSettings, style.fontFeatureSettings,
+  ]);
   React.useLayoutEffect(() => {
     const handle = delayRender('measure text layout');
     let pending = true;
