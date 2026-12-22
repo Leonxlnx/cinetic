@@ -666,6 +666,24 @@ def exercise(root, font):
         stream.setframerate(st.RATE)
         stream.writeframes((stereo * 6000).astype("<i2").tobytes())
     assert rhythm.decode(foley, rate=48000, stereo=True).shape == stereo.shape
+    # Always compare a full 100 ms, even when the last hit falls off the grid.
+    for length, flip, expected in ((1.0, .9, .9), (1.08, 1.0, .98), (1.08, None, 0)):
+        tone = pure[:round(length * st.RATE)]
+        samples = np.column_stack((tone, tone))
+        if flip is not None:
+            samples[round(flip * st.RATE):, 1] *= -1
+        tail = root / "tail.wav"
+        with wave.open(str(tail), "wb") as stream:
+            stream.setparams((2, 2, st.RATE, 0, "NONE", "not compressed"))
+            stream.writeframes((samples * 32767).astype("<i2").tobytes())
+        _, fold = listen.trace(tail, length, 2)
+        assert fold["at"] == expected
+        if flip is None:
+            assert fold["db"] == 0
+        elif length == 1.08:
+            assert abs(fold["db"] - 10 * np.log10(5)) < .01
+        else:
+            assert fold["db"] > 60
     cli("listen.py", movie, "--effects", foley, "--cues", cues, "--out", root / "layers")
     entry, = json.loads((root / "layers" / "guide.json").read_bytes())
     layer = entry["effects"]
