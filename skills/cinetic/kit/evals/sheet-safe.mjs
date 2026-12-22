@@ -7,9 +7,14 @@ import path from 'node:path';
 fs.mkdirSync('out', { recursive: true });
 const dir = fs.mkdtempSync(path.resolve('out', 'sheet-safe-'));
 fs.mkdirSync(path.join(dir, 'src'));
-for (const file of ['package.json', 'src/index.ts', 'src/Root.tsx', 'src/Sheet.tsx']) {
+for (const file of ['package.json', 'tsconfig.json', 'src/index.ts', 'src/Root.tsx', 'src/Sheet.tsx']) {
   fs.copyFileSync(file, path.join(dir, file));
 }
+// Each run has a new project root, so its webpack cache cannot be reused by the next run.
+fs.writeFileSync(path.join(dir, 'remotion.config.ts'), `
+  import { Config } from '@remotion/cli/config';
+  Config.setCachingEnabled(false);
+`);
 // Dimensions come from the film at runtime, not numeric literals in the registry.
 fs.writeFileSync(path.join(dir, 'src/films.ts'), `
   import React from 'react';
