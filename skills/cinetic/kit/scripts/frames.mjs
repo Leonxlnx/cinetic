@@ -738,7 +738,14 @@ function joinsFromFile(file, rows, plan, cols, cellW, dir, base) {
   // select keeps the named frames in order, scaled to the cell (a long list goes in parts to keep the expression short)
   for (let i = 0; i < want.length; i += 120) {
     const part = want.slice(i, i + 120);
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select='${part.map((f) => `eq(n\\,${f})`).join('+')}',scale=${cw}:${ch}:flags=lanczos`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 2 ** 31 - 1 });
+    // FFmpeg 9 rejects a flat sum of more than 100 terms. Group the tests
+    // so a full batch still takes one decode pass.
+    const groups = [];
+    for (let j = 0; j < part.length; j += 60) {
+      const terms = part.slice(j, j + 60).map((f) => `eq(n\\,${f})`);
+      groups.push(`(${terms.join('+')})`);
+    }
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select='${groups.join('+')}',scale=${cw}:${ch}:flags=lanczos`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 2 ** 31 - 1 });
     const got = r.stdout ? Math.floor(r.stdout.length / size) : 0;
     if (r.status !== 0 && !got) { console.error(`joins: ffmpeg could not decode ${file}: ${String(r.stderr || r.error?.message).trim()}`); process.exit(1); }
     for (let k = 0; k < Math.min(got, part.length); k++) pics.set(part[k], r.stdout.subarray(k * size, (k + 1) * size));
