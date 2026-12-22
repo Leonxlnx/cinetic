@@ -1825,6 +1825,24 @@ export function measure(file) {
 let HUESAT = null;
 /** ffmpeg has the huesaturation filter (5.1+): night drains warm colours with it, else with a plain desaturation. */
 export function hasHueSat() { if (HUESAT === null) HUESAT = /\bhuesaturation\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || ''); return HUESAT; }
+// FFmpeg sees one job at a time. An earlier job can overwrite a later input,
+// and the soft plate is encoded from the first output without reopening the source.
+function checkAssetOutputs(inputs, outputs) {
+  const key = (file) => {
+    const st = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
+    if (st) return `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
+    const name = path.resolve(file);
+    return process.platform === 'win32' ? name.toLowerCase() : name;
+  };
+  const sources = new Map(inputs.map((file) => [key(file), file]));
+  const planned = new Set();
+  for (const out of outputs) {
+    const id = key(out);
+    if (sources.has(id)) throw new Usage(`Cannot overwrite input ${sources.get(id)} with ${out}. Choose another output folder.`);
+    if (planned.has(id)) throw new Usage(`Two assets have the same output: ${out}. Use different names or folders.`);
+    planned.add(id);
+  }
+}
 async function cmdGrade(args) {
   if (!ffmpegOk()) throw new Error('grade needs ffmpeg and ffprobe on the PATH');
   const files = listLocal(args._).filter((f) => !/\.(json|txt|md)$/i.test(f));
@@ -1844,14 +1862,19 @@ async function cmdGrade(args) {
   const graded = [];
   const outDir = path.resolve(args.out || path.join(path.dirname(files[0]), 'graded'));
   fs.mkdirSync(outDir, { recursive: true });
+  const jobs = [];
   for (const file of files) {
     const p = probeFile(file); if (!p) { console.error(`skip ${file}: not an image or video ffprobe can read`); continue; }
     const video = !p.still;
+    const out = path.join(outDir, `${path.basename(file).replace(/\.[^.]+$/, '')}.${args.suffix || look}.${video ? 'mp4' : 'jpg'}`);
+    jobs.push({ file, p, video, out });
+  }
+  if (!args['dry-run']) checkAssetOutputs(files, jobs.map((job) => job.out));
+  for (const { file, p, video, out } of jobs) {
     const stats = measure(file);
     const crop = aspect ? focusCrop(p.width, p.height, aspect, fx, fy) : null;
     const w = Math.min(width, crop ? crop.w : p.width) - (Math.min(width, crop ? crop.w : p.width) % 2);
     const vf = gradeFilter(look, { accent, splitHue, stats, crop, width: w, grain, video, speed, colour, strength, hueSat });
-    const out = path.join(outDir, `${path.basename(file).replace(/\.[^.]+$/, '')}.${args.suffix || look}.${video ? 'mp4' : 'jpg'}`);
     const argv = video
       ? [...(trim ? ['-ss', String(trim.start)] : []), '-i', file, ...(trim ? ['-t', String(trim.dur / speed)] : []), '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({ scrub: Boolean(args.scrub) }),
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]
@@ -2253,20 +2276,20 @@ async function cmdPlate(args) {
   const vf = plateFilter(name, { stats: measure(file), crop, width, accent, filmAccent: args.accent ? accent : null, strength: num(args, 'strength', 1, 0, 1.5), hueSat: hasHueSat(), video });
   fs.mkdirSync(to, { recursive: true });
   const out = path.join(to, `${name}.${video ? 'mp4' : 'jpg'}`);
+  const soft = path.join(to, `${name}-soft.${video ? 'mp4' : 'jpg'}`);
+  checkAssetOutputs([file], [out, soft]);
   if (video) ff(['-i', file, '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({}), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-y', out], `plate ${name}`);
   else ff(['-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-y', out], `plate ${name}`);
   const inPublic = publicPath(out) !== null;
   const pub = publicPath(out) ?? `plates/${path.basename(out)}`;
   console.log(`Plate ${path.relative(process.cwd(), out)} · ${PLATES[name].grade.look}, warm light drained · crop ${crop.w}x${crop.h} at ${crop.x},${crop.y}`);
   if (!video) {
-    const soft = path.join(to, `${name}-soft.jpg`);
     const sigma = (PLATE_SOFT * width) / 1920 / 2;
     ff(['-i', out, '-vf', `gblur=sigma=${f3(sigma)}:steps=3`, '-frames:v', '1', '-q:v', '3', '-y', soft], `plate ${name} soft`);
     console.log(`      ${path.relative(process.cwd(), soft)} · blurred ${PLATE_SOFT} px at 1080p (frosted glass and the far depth)`);
     if (!inPublic) console.log(`  copy ${path.basename(out)} and ${path.basename(soft)} into public/plates (they are outside public/), then:`);
     console.log(`  use  <World kind="${name}" src={staticFile('${pub}')} soft={staticFile('${publicPath(soft) ?? `plates/${path.basename(soft)}`}')}>`);
   } else {
-    const soft = path.join(to, `${name}-soft.mp4`);
     const sigma = PLATE_SOFT / 2 / 2; // at 960 px wide: the same blur as the photo's soft copy at 1080p
     ff(['-i', out, '-an', '-vf', `scale=960:-2,gblur=sigma=${f3(sigma)}:steps=3,format=yuv420p`, ...videoEncode({}), '-movflags', '+faststart', '-y', soft], `plate ${name} soft`);
     console.log(`      ${path.relative(process.cwd(), soft)} · 960 px, blurred ${PLATE_SOFT} px at 1080p (frosted glass over a clip)`);
