@@ -27,7 +27,13 @@ class WebVTTTests(unittest.TestCase):
                 "readable": 1,
                 "read_until": 45,
             },
-            {"frame": 24, "kind": "action", "label": "Second", "line": "Again", "readable": 30},
+            {
+                "frame": 24,
+                "kind": "action",
+                "label": "Second",
+                "line": "Again",
+                "readable": 30,
+            },
             {"frame": 60, "kind": "brand", "label": "Mark", "readable": 61},
         ]
 
@@ -65,6 +71,25 @@ class WebVTTTests(unittest.TestCase):
             "00:00:01.001 --> 00:00:02.002\nAgain\n\n",
         )
 
+    def test_named_plan_keeps_editorial_metadata_in_the_report_only(self):
+        self.beats[0]["role"] = "Internal timing note"
+        name = "Private working title"
+        track = self.root / "new folder" / "visible words.vtt"
+        result = self.review("--name", name, "--vtt", track)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        film = json.loads(result.stdout)["films"][0]
+        self.assertEqual(film["name"], name)
+        self.assertEqual(film["script"]["lines"][0]["role"], self.beats[0]["role"])
+        draft = track.read_text("utf-8")
+        self.assertIn("Again", draft)
+        for note in (
+            name,
+            self.beats[0]["role"],
+            self.beats[0]["label"],
+            str(self.plan),
+        ):
+            self.assertNotIn(note, draft)
+
     def test_one_frame_at_an_hour_boundary(self):
         self.beats = [dict(self.beats[0], readable=215999, read_until=216000)]
         result = self.review("--vtt", self.output, fps="60", seconds="3600")
@@ -88,6 +113,17 @@ class WebVTTTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.output.exists())
         self.assertFalse(self.plan.with_suffix(".script").exists())
+
+    def test_out_and_vtt_do_not_create_either_destination(self):
+        rehearsal = self.root / "rehearsal"
+        track = self.root / "drafts" / "words.vtt"
+        for options in (("--out", rehearsal), ("--html", "--out", rehearsal)):
+            with self.subTest(options=options):
+                result = self.review(*options, "--vtt", track)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("error:", result.stderr)
+                self.assertFalse(rehearsal.exists())
+                self.assertFalse(track.parent.exists())
 
     def test_no_partial_file_for_unrepresentable_copy(self):
         for beats in (
