@@ -16,6 +16,14 @@ python skills/cinetic-studio/scripts/review.py --plan examples/launch/edit.json 
 
 Open `out/timing/index.html` and play it once. Halfway through, can you tell a launch from a feature demo, an update and an explainer? Check the picture next. Reading times here measure when a whole phrase is visible. The start of a phrase can be legible much earlier, as it is when the prompt is typed.
 
+To try the same timings in a subtitle editor, draft a WebVTT track of the 27 marked lines:
+
+```sh
+python skills/cinetic-studio/scripts/review.py --plan examples/launch/edit.json --fps 60 --seconds 60 --vtt out/launch-words.vtt
+```
+
+Watch how **Codex** and **Claude Code** overlap. Each has its own start, and they end together. This draft covers the words in the edit map, not the complete English captions linked above. Choose a fresh output name for another pass.
+
 ## Inspect six decisions
 
 | Time | What to follow | How to try it in another film |

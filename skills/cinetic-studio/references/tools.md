@@ -399,6 +399,16 @@ python <S>/review.py --plan edit.json --seconds 6 --fps 60
 
 Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. It cannot determine reading difficulty in every language. No score here can establish quality.
 
+### Draft a timed text track
+
+For an editor or translator, export the marked `line` text from one plan as WebVTT. Give `--vtt` a new file path instead of using `--html` or `--out`. The usual JSON report still prints to the terminal.
+
+```sh
+python <S>/review.py --plan edit.json --seconds 6 --fps 60 --vtt work/words.vtt
+```
+
+Each cue starts at `readable` and ends at `read_until` (by default the next beat or the end of the film). Times round to the nearest millisecond. Overlapping lines remain separate. The track contains no editor labels, roles or sound cues. Treat it as a draft: check the timing against the final cut, adjust overlaps and line breaks, and add any missing speech, speaker names and meaningful sounds before using it as captions.
+
 ### Time a single line
 
 Open [Phrasing](../assets/phrasing.html) locally. Try **How do you | search | for a sound?** Speak it once and set the three starts by ear. Drag a bar or focus it and use the arrow keys. Click its words to check the arrival. The shaded interval shows how long that group takes to settle. The window is 150 frames at 60 fps.
