@@ -553,7 +553,15 @@ def _parts(scene, out, start, stop, settings, samples, check, cache, inputs, rev
 
     before = stamps()
     fps = settings["fps"]
-    counts = [int(samples(i / fps)) for i in range(start, stop)] if callable(samples) else samples
+    counts = samples
+    if callable(samples):
+        counts = [int(samples(i / fps)) for i in range(start, stop)]
+
+        def planned(t):
+            # expose passes absolute frame times, including on a partial restart.
+            return counts[round(t * fps) - start]
+
+        samples = planned
     encoder = hashlib.sha256(sp.check_output(["ffmpeg", "-version"])).hexdigest()
     recipe = [
         settings,
