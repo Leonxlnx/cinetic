@@ -617,8 +617,14 @@ def _assemble(parts, folder, out, fps, total):
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         movie = Path(temp) / "picture.mp4"
         with order.open("x", encoding="ascii", newline="\n") as f:
+            # Concat adds integer microseconds. Round the boundaries so that
+            # fractions of a microsecond do not accumulate across parts.
+            frames = start_us = 0
             for path, count in parts:
-                f.write(f"file {path.name}\nduration {float(count / fps):.9f}\n")
+                frames += count
+                end_us = round(frames * 1_000_000 / rate)
+                f.write(f"file {path.name}\nduration {end_us - start_us}us\n")
+                start_us = end_us
         try:
             sp.run(
                 [
