@@ -734,7 +734,7 @@ export const SlotLine: React.FC<{
 /** Resolves once the exact face of a style (its weight, slant and size) has loaded, not only the faces already in use. */
 const whenFace = (style: React.CSSProperties, text: string): Promise<unknown> => {
   const size = typeof style.fontSize === 'number' ? `${style.fontSize}px` : style.fontSize ?? '16px';
-  const spec = `${style.fontStyle ?? 'normal'} ${style.fontWeight ?? 400} ${size} ${style.fontFamily ?? 'sans-serif'}`;
+  const spec = style.font || `${style.fontStyle ?? 'normal'} ${style.fontWeight ?? 400} ${size} ${style.fontFamily ?? 'sans-serif'}`;
   let load: Promise<unknown>;
   try {
     load = document.fonts.load(spec, text || 'x');
@@ -746,8 +746,8 @@ const whenFace = (style: React.CSSProperties, text: string): Promise<unknown> =>
 
 // A line and the marks positioned from its width must remeasure together.
 const textMeasureKey = (text: string, style: React.CSSProperties) => JSON.stringify([
-  text, style.fontFamily, style.fontSize, style.fontWeight, style.fontStyle, style.lineHeight,
-  style.letterSpacing, style.wordSpacing, style.direction, style.textTransform, style.fontVariationSettings, style.fontFeatureSettings,
+  text, Object.entries(style).filter(([name]) => name.startsWith('font')),
+  style.lineHeight, style.letterSpacing, style.wordSpacing, style.direction, style.textTransform,
 ]);
 
 export const useTextWidth = (text: string, style: React.CSSProperties) => {

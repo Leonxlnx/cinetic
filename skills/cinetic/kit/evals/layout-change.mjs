@@ -17,11 +17,14 @@ fs.writeFileSync(entry, `
   // First reuse one component, then mount a fresh copy for each reference frame.
   const lines = ['AI', 'AI 字幕', 'AI 字幕', 'WW', 'ii'];
   const styles = [{}, { wordSpacing: 40 }, { wordSpacing: 40, direction: 'rtl' },
-    { wordSpacing: 40, direction: 'rtl', textTransform: 'uppercase' }];
+    { wordSpacing: 40, direction: 'rtl', textTransform: 'uppercase' },
+    { font: '24px sans-serif' }, { font: '64px sans-serif' },
+    { font: '64px sans-serif', fontVariantCaps: 'small-caps' }];
   const Boxes = ({ style }) => {
-    const type = { fontSize: 48, fontFamily: 'sans-serif', ...style };
-    const layout = useTextLayout('ai אב', type);
-    const width = useTextWidth('ai אב', type);
+    const type = style.font ? style : { fontSize: 48, fontFamily: 'sans-serif', ...style };
+    const text = style.font ? 'ai 字幕' : 'ai אב';
+    const layout = useTextLayout(text, type);
+    const width = useTextWidth(text, type);
     return <>
       {layout.words.map((word, i) => <div key={i} style={{
         position: 'absolute', left: word.x, width: word.width, height: 40, background: i ? 'red' : 'white',
@@ -49,7 +52,7 @@ execFileSync(process.execPath, ['node_modules/@remotion/cli/remotion-cli.js', 'r
   '--sequence', '--image-format=png', '--concurrency=1', '--log=error',
   ...(browser ? ['--browser-executable=' + browser] : [])], { stdio: 'inherit' });
 const files = fs.readdirSync(frames).filter((f) => f.endsWith('.png')).sort();
-assert.equal(files.length, 18);
+assert.equal(files.length, 24);
 const count = files.length / 2;
 const png = (i) => fs.readFileSync(path.join(frames, files[i]));
 for (let i = 0; i < count; i++) {
