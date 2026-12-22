@@ -625,6 +625,22 @@ def exercise(root, font):
     assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
     assert abs(levels[1]["at_s"] - 1.9) < 1e-6
 
+    # Link a synthetic take to a catalog page and use its credits on the next film.
+    # The page title contains apostrophes even when the catalog encodes them as %27.
+    piece = "Symphony No. 4 in A major · Allegro vivace"
+    source = music["music"][piece]["source"]
+    literal = source.replace("%27", "'")
+    assert "'Italian'" in literal
+    cli("sound.py", "add", "music", "opening", "--file", root / "listen.wav",
+        "--source", literal, "--credit", "Test take", "--terms", "Local fixture")
+    receipt = cli("sound.py", "credits", "music", "opening")
+    assert literal in receipt
+    picks = ["sound.py", "suggest", "music", "--prefer", "Mendelssohn", "--shortlist", "1"]
+    assert piece in cli(*picks)
+    for credit in (f"'{source}'.", f"[Previous]({literal})", receipt):
+        used.write_text(credit, encoding="utf-8-sig")
+        assert piece not in cli(*picks, "--used", used)
+
     print("Checking a delayed mechanical response to the selected frequency band")
     pure = np.sin(2 * np.pi * 1000 * times) * .1
     opposed = np.stack((pure, -pure), axis=1)

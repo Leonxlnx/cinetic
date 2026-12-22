@@ -42,9 +42,10 @@ def credited_pages(paths):
         found = set()
         with path.open(encoding="utf-8-sig") as notes:
             for line in notes:
-                for value in re.findall(r"""https?://[^\s<>"'`]+""", line.replace("&amp;", "&")):
+                # Apostrophes can be part of a filename. Trim closing quotes only at the end.
+                for value in re.findall(r"""https?://[^\s<>"`]+""", line.replace("&amp;", "&")):
                     try:
-                        page = page_id(value.rstrip(".,;:)]}”’"))
+                        page = page_id(value.rstrip(".,;:)]}”’'"))
                     except ValueError:
                         continue
                     if page:
