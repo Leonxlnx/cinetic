@@ -187,15 +187,20 @@ class _Flex(_Pressure):
 
 def take(x):
     """Report separate transient candidates for a click train, landing or longer effect."""
+    if not len(x):
+        return []
     # 1 ms buckets. A rise and its peak are separate marks for soft vs. percussive sounds.
     p = np.pad(x, (0, (-len(x)) % 48)).reshape(-1, 48)
     rms = np.sqrt((p * p).mean(1))
     sm = np.convolve(np.pad(rms, (2, 2)), np.ones(5) / 5, "valid")
     prev = np.convolve(np.pad(sm, (24, 0)), np.ones(20) / 20, "valid")[: len(sm)]
     attack = np.maximum(sm - prev, 0)
+    threshold = 0.08 * attack.max()
+    if threshold == 0:
+        return []
     peaks = []
     for i in np.argsort(-attack):
-        if attack[i] < 0.08 * attack.max() or len(peaks) >= 10:
+        if attack[i] < threshold or len(peaks) >= 10:
             break
         if any(abs(i - k) < 65 for k in peaks):
             continue
@@ -205,8 +210,10 @@ def take(x):
         stop = min(len(x), (i + 49) * 48)
         start = max(0, (i - 5) * 48)
         body = start + np.argmax(np.abs(x[start:stop]))
-        # Walk back from the rise to the nearest quiet window.
-        j = int(np.argmax(rms[i : i + 10])) + i
+        # The centered five-bucket smoother can place a candidate two buckets
+        # after a short click. Include those samples when setting the onset gate.
+        left = max(0, i - 2)
+        j = left + int(np.argmax(rms[left : i + 10]))
         gate = 0.095 * rms[j]
         while j > max(0, i - 26) and rms[j - 1] >= gate:
             j -= 1

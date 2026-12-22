@@ -609,6 +609,21 @@ def exercise(root, font):
         stream.setsampwidth(2)
         stream.setframerate(st.RATE)
         stream.writeframes(dry.tobytes())
+    # A short click stays at its own sample, not in the silence before it.
+    # Vary position so equal smoothed values need not sort in a particular order.
+    pulse = np.zeros(4800, dtype="f4")
+    assert rhythm.take(pulse) == [] and rhythm.take(pulse[:0]) == []
+    for sample in [0, *range(5, len(pulse), 48), len(pulse) - 1]:
+        pulse[sample] = .75
+        hit, = rhythm.take(pulse)
+        assert hit[0] == hit[1] == round(sample / 48, 2), (sample, hit)
+        pulse[sample] = 0
+    # Keep the start and the body distinct, including on a second action.
+    pulse[11 * 48:15 * 48] = .25
+    pulse[15 * 48:20 * 48] = .75
+    pulse[96 * 48:97 * 48] = .75
+    assert [hit[:2] for hit in rhythm.take(pulse)] == [(11, 15), (96, 96)]
+
     # The monitor shows the arithmetic fold-down at the source rate.
     peaks = review.audio_curve(click, 6, 60)
     assert abs(peaks[1] - 20 * np.log10(3000 / 32768)) < 1e-5
