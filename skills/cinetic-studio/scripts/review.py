@@ -482,6 +482,38 @@ def rehearse(plans, n, fps, *, names=None):
     )
 
 
+def write_script_vtt(film, fps, path):
+    """Draft timed text from the marked words only, keeping overlapping reads separate."""
+    from html import escape
+
+    lines = film.get("script", {}).get("lines", [])
+    if not lines:
+        raise ValueError("Mark at least one visible line with line and readable for --vtt.")
+    if path.suffix.lower() != ".vtt":
+        raise ValueError("Choose a new .vtt file for the script.")
+    rate = Fraction(str(fps))
+
+    def stamp(ms):
+        seconds, millis = divmod(ms, 1000)
+        minutes, seconds = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+        return f"{hours:02}:{minutes:02}:{seconds:02}.{millis:03}"
+
+    cues = ["WEBVTT\n\n"]
+    for row in lines:
+        # Round absolute boundaries once so adjoining cues share a timestamp.
+        start = round(row["first"] * 1000 / rate)
+        end = round(row["until"] * 1000 / rate)
+        if end <= start or "\x00" in row["line"]:
+            raise ValueError(f"Cannot represent the line at frame {row['first']} in WebVTT.")
+        text = escape(row["line"], quote=False)
+        cues.append(f"{stamp(start)} --> {stamp(end)}\n{text}\n\n")
+    data = "".join(cues).encode("utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as output:
+        output.write(data)
+
+
 def script_page(data):
     """One local file. Treat every string from an edit map as untrusted text."""
     template = Path(__file__).resolve().parents[1] / "assets" / "script.html"
@@ -979,6 +1011,10 @@ if __name__ == "__main__":
         help="Inspect an edit before rendering. Repeat to compare scripts. Add --fps and --seconds.",
     )
     p.add_argument(
+        "--vtt", type=Path, metavar="FILE",
+        help="Draft a new .vtt file from one plan's marked lines, without --html.",
+    )
+    p.add_argument(
         "--name", action="append", help="Optional display title per --plan, in the same order.",
     )
     p.add_argument(
@@ -1041,12 +1077,14 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.name and not args.plan:
         p.error("Use --name with --plan.")
+    if args.vtt and (len(args.plan or []) != 1 or args.html):
+        p.error("Use --vtt with one --plan and without --html.")
     if args.plan:
         if args.movie or args.fps is None or args.seconds is None:
             p.error("Use --plan EDIT_JSON --fps RATE --seconds LENGTH without a movie.")
-        if any(s.split("=", 1)[0] not in ("--fps", "--plan", "--name", "--seconds", "--out", "--html")
-               for s in sys.argv[1:] if s.startswith("--")):
-            p.error("Use --plan with --fps, --seconds and optionally --name, --html and --out.")
+        allowed = ("--fps", "--plan", "--name", "--seconds", "--out", "--html", "--vtt")
+        if any(s.split("=", 1)[0] not in allowed for s in sys.argv[1:] if s.startswith("--")):
+            p.error("Use --plan with --fps, --seconds and optionally --name, --html, --out or --vtt.")
         if args.out and not args.html:
             p.error("Use --html with --out to write a rehearsal.")
     elif not args.movie:
@@ -1067,6 +1105,8 @@ if __name__ == "__main__":
                 p.error("Choose a finite duration of at least one frame.")
             count = round(positions)
             series = rehearse(args.plan, count, args.fps, names=args.name)
+            if args.vtt:
+                write_script_vtt(series["films"][0], args.fps, args.vtt)
             if args.html:
                 write_script_page(series, args.out or args.plan[0].with_suffix(".script"))
             if len(args.plan) == 1 and not args.name:
