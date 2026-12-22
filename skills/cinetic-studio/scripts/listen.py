@@ -109,10 +109,17 @@ def trace(file, duration, channels):
     sections = x[: len(x) // block * block].reshape(-1, block, channels)
     stereo = (sections ** 2).mean((1, 2))
     mono = (sections.mean(2) ** 2).mean(1)
+    # Finish at the last sample, overlapping the previous block if necessary.
+    # Keep the same 100 ms window and quiet gate, even for a very short tail.
+    if len(x) % block:
+        last = x[-block:]
+        stereo = np.append(stereo, (last ** 2).mean())
+        mono = np.append(mono, (last.mean(1) ** 2).mean())
     loss = 10 * np.log10((stereo + 1e-16) / (mono + 1e-16))
     eligible = np.where(stereo > max(1e-6, stereo.max() * 0.001), loss, 0)
     pos = int(np.argmax(eligible))
-    fold = {"at": pos / 10, "db": round(float(eligible[pos]), 2)}
+    start = min(pos * block, len(x) - block)
+    fold = {"at": start / RATE, "db": round(float(eligible[pos]), 2)}
     # Hann windows with 50% overlap, pooled on a uniform grid. Use both
     # channels for the spectrum, including panned or decorrelated material.
     bins = max(120, min(2048, round(duration * 48)))
