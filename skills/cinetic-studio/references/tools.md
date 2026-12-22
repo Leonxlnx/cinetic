@@ -349,7 +349,7 @@ A short plan at 60 fps could look like this.
 python <S>/review.py --plan edit.json --seconds 6 --fps 60
 ```
 
-Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. It cannot determine reading difficulty in every language. No score here can establish quality.
+Use the actual duration of the planned movie. This prints JSON without requiring a movie, an encoder or a network. In the `script` section, read only the lines in sequence. Check how early the purpose becomes clear. Look at the gaps. Which are useful demonstrations? Which are miniature stories about the example? Overlapping intervals count once in `clear_frames`. A dense phrase can generate a timing question based on space-separated words. An unspaced caption gets a note that this check did not assess it, so review its visible interval yourself. It cannot determine reading difficulty in every language. No score here can establish quality.
 
 ### Play the words before there is a movie
 
