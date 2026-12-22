@@ -744,11 +744,17 @@ const whenFace = (style: React.CSSProperties, text: string): Promise<unknown> =>
   return load.catch(() => null).then(() => document.fonts.ready);
 };
 
+// A line and the marks positioned from its width must remeasure together.
+const textMeasureKey = (text: string, style: React.CSSProperties) => JSON.stringify([
+  text, style.fontFamily, style.fontSize, style.fontWeight, style.fontStyle, style.lineHeight,
+  style.letterSpacing, style.wordSpacing, style.direction, style.textTransform, style.fontVariationSettings, style.fontFeatureSettings,
+]);
+
 export const useTextWidth = (text: string, style: React.CSSProperties) => {
   const [w, setW] = React.useState(0);
   const [first] = React.useState(() => delayRender('measure text'));
   const started = React.useRef(false);
-  const key = JSON.stringify([text, style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing, style.fontStyle]);
+  const key = textMeasureKey(text, style);
   React.useLayoutEffect(() => {
     let alive = true;
     // every new text or style holds the frame until it is measured, so a line that is re-used never shows a stale width
@@ -807,10 +813,7 @@ const EMPTY_BOX: GlyphBox = { ...rect(0, 0, 0, 0), ink: rect(0, 0, 0, 0), baseli
  */
 export const useTextLayout = (text: string, style: React.CSSProperties): TextLayout => {
   const [measured, setMeasured] = React.useState<{ key: string; layout: TextLayout }>();
-  const key = JSON.stringify([
-    text, style.fontFamily, style.fontSize, style.fontWeight, style.fontStyle, style.lineHeight,
-    style.letterSpacing, style.wordSpacing, style.direction, style.fontVariationSettings, style.fontFeatureSettings,
-  ]);
+  const key = textMeasureKey(text, style);
   React.useLayoutEffect(() => {
     const handle = delayRender('measure text layout');
     let pending = true;

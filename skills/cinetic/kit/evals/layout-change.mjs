@@ -12,16 +12,22 @@ fs.writeFileSync(entry, `
   import React from 'react';
   import { Composition, registerRoot, useCurrentFrame } from 'remotion';
   import { TypeHead } from '../../src/kit/library/type/TypeHead';
-  import { useTextLayout } from '../../src/kit/type';
+  import { useTextLayout, useTextWidth } from '../../src/kit/type';
 
   // First reuse one component, then mount a fresh copy for each reference frame.
   const lines = ['AI', 'AI 字幕', 'AI 字幕', 'WW', 'ii'];
-  const styles = [{}, { wordSpacing: 40 }, { wordSpacing: 40, direction: 'rtl' }];
+  const styles = [{}, { wordSpacing: 40 }, { wordSpacing: 40, direction: 'rtl' },
+    { wordSpacing: 40, direction: 'rtl', textTransform: 'uppercase' }];
   const Boxes = ({ style }) => {
-    const layout = useTextLayout('AI אב', { fontSize: 48, fontFamily: 'sans-serif', ...style });
-    return layout.words.map((word, i) => <div key={i} style={{
-      position: 'absolute', left: word.x, width: word.width, height: 40, background: i ? 'red' : 'white',
-    }} />);
+    const type = { fontSize: 48, fontFamily: 'sans-serif', ...style };
+    const layout = useTextLayout('ai אב', type);
+    const width = useTextWidth('ai אב', type);
+    return <>
+      {layout.words.map((word, i) => <div key={i} style={{
+        position: 'absolute', left: word.x, width: word.width, height: 40, background: i ? 'red' : 'white',
+      }} />)}
+      <div style={{ position: 'absolute', top: 44, width, height: 4, background: 'cyan' }} />
+    </>;
   };
   const count = lines.length + styles.length;
   const Change = () => {
@@ -43,7 +49,7 @@ execFileSync(process.execPath, ['node_modules/@remotion/cli/remotion-cli.js', 'r
   '--sequence', '--image-format=png', '--concurrency=1', '--log=error',
   ...(browser ? ['--browser-executable=' + browser] : [])], { stdio: 'inherit' });
 const files = fs.readdirSync(frames).filter((f) => f.endsWith('.png')).sort();
-assert.equal(files.length, 16);
+assert.equal(files.length, 18);
 const count = files.length / 2;
 const png = (i) => fs.readFileSync(path.join(frames, files[i]));
 for (let i = 0; i < count; i++) {
