@@ -85,7 +85,7 @@ video[hidden],#ab[hidden]{display:none}
 <button id="cutB" aria-pressed="false" title="Alternate cut (B)">B</button>
 <span id="otherName"></span><button id="dropB" aria-label="Remove alternate" title="Remove alternate">×</button></div>
 <p id="compareNote" role="status"></p>
-<div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop.</div>
+<div class="help">Click a moment to inspect it. Use ← and → to step, Shift for ten frames, Space for playback, L for a loop. On the timeline, ↑ steps forward, ↓ steps back, Home and End jump to the first and last frames.</div>
 </article>
 <aside>
 <div id="tabs"><button id="events" aria-pressed="true">Picture</button><button id="edit" aria-pressed="false" hidden>Edit</button><button id="cues" aria-pressed="false">Cues</button><button id="reads" aria-pressed="false" hidden>Reads</button><button id="script" aria-pressed="false" hidden>Script</button><button id="proof">Frames</button></div>
@@ -193,10 +193,12 @@ function range(){
 function update(f){
  cur=cap(f);
  if(cur<from||cur>to)range();
- q("read").textContent=fmt(cur)+"  /  "+(cur/fps).toFixed(3)+" s";
+ const seconds=(cur/fps).toFixed(3);
+ q("read").textContent=fmt(cur)+"  /  "+seconds+" s";
  q("stats").textContent="Δ "+data.change[cur].toFixed(2)+(data.audio.length?"   /   "+data.audio[cur].toFixed(1)+" dBFS":"");
  q("cursor").style.left=(100*(cur-from+.5)/(to-from+1))+"%";
  chart.setAttribute('aria-valuenow',cur);
+ chart.setAttribute('aria-valuetext',`Frame ${cur} at ${seconds} seconds`);
  rehearse();
  followBeat();
 }
@@ -385,7 +387,10 @@ q('leave').onclick=()=>gallery.close();
 window.addEventListener("keydown",e=>{
  if(gallery.open||e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
- if(e.code==="ArrowLeft"||e.code==="ArrowRight"){e.preventDefault();jump(cur+(e.code==="ArrowLeft"?-1:1)*(e.shiftKey?10:1))}
+ const timeline=e.target===chart,step=e.shiftKey?10:1;
+ if(e.key==="ArrowLeft"||(timeline&&e.key==="ArrowDown")){e.preventDefault();jump(cur-step)}
+ else if(e.key==="ArrowRight"||(timeline&&e.key==="ArrowUp")){e.preventDefault();jump(cur+step)}
+ else if(timeline&&(e.key==="Home"||e.key==="End")){e.preventDefault();jump(e.key==="Home"?0:last)}
  if(alternate&&e.code==="KeyA")selectTake(original);
  if(alternate&&e.code==="KeyB")selectTake(alternate);
  if(e.code==="KeyL")q("loop").click();
