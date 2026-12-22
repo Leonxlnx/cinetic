@@ -107,6 +107,14 @@ fs.writeFileSync = function (fd, data, ...args) {
         self.invoke("--restore", str(backup), "--apply", ok=False)
         self.assertEqual(self.snapshot(), before)
 
+    def test_package_with_utf8_bom(self):
+        package = self.film / "package.json"
+        original = b"\xef\xbb\xbf" + package.read_bytes()
+        package.write_bytes(original)
+        self.assertIn("Preview only", self.invoke("--upgrade"))
+        self.invoke("--upgrade", "--apply")
+        self.assertEqual(package.read_bytes(), original)
+
     def test_changed_dependencies(self):
         (self.film / "package.json").write_text("{}")
         before = self.snapshot()

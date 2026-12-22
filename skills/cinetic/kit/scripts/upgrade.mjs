@@ -48,7 +48,10 @@ export function upgrade(folder, kit, restore, apply) {
     }
   }
   if (!restore) {
-    const packages = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    const packages = (dir) => {
+      const text = fs.readFileSync(path.join(dir, 'package.json'), 'utf8');
+      return JSON.parse(text.replace(/^\uFEFF/, ''));
+    };
     const current = packages(project), next = packages(kit);
     for (const group of ['dependencies', 'devDependencies']) {
       for (const [name, spec] of Object.entries(next[group] ?? {})) {
