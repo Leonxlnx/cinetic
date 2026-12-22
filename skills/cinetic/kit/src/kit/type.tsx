@@ -806,14 +806,13 @@ const EMPTY_BOX: GlyphBox = { ...rect(0, 0, 0, 0), ink: rect(0, 0, 0, 0), baseli
  *   // on screen, for a line centred at (960, 540): x = 960 - L.width / 2 + dot.cx, y = 540 - L.height / 2 + dot.cy
  */
 export const useTextLayout = (text: string, style: React.CSSProperties): TextLayout => {
-  const [layout, setLayout] = React.useState<TextLayout>({ ready: false, width: 0, height: 0, baseline: 0, xHeight: 0, xMid: 0, chars: [], words: [] });
-  const [handle] = React.useState(() => delayRender('measure text layout'));
-  const done = React.useRef(false);
+  const [measured, setMeasured] = React.useState<{ key: string; layout: TextLayout }>();
   const key = JSON.stringify([text, style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing, style.fontStyle, style.lineHeight, style.fontVariationSettings, style.fontFeatureSettings]);
   React.useLayoutEffect(() => {
-    let alive = true;
+    const handle = delayRender('measure text layout');
+    let pending = true;
     whenFace(style, text).then(() => {
-      if (!alive) return;
+      if (!pending) return;
       const el = document.createElement('div');
       Object.assign(el.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', display: 'inline-block' });
       for (const [k, v] of Object.entries(style)) (el.style as unknown as Record<string, string>)[k] = typeof v === 'number' && k !== 'fontWeight' && k !== 'lineHeight' ? `${v}px` : String(v);
@@ -861,18 +860,19 @@ export const useTextLayout = (text: string, style: React.CSSProperties): TextLay
         i = j;
       }
       el.remove();
-      setLayout({ ready: true, width: box.width, height: box.height, baseline, xHeight, xMid, chars, words });
-      if (!done.current) {
-        done.current = true;
-        continueRender(handle);
-      }
+      setMeasured({ key, layout: { ready: true, width: box.width, height: box.height, baseline, xHeight, xMid, chars, words } });
+      pending = false;
+      continueRender(handle);
     });
     return () => {
-      alive = false;
+      if (pending) continueRender(handle);
+      pending = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, handle]);
-  return layout;
+  }, [key]);
+  // A reused line can have fewer boxes than the next frame's text.
+  if (measured?.key === key) return measured.layout;
+  return { ready: false, width: 0, height: 0, baseline: 0, xHeight: 0, xMid: 0, chars: [], words: [] };
 };
 
 const pick = <T,>(list: T[], index: number) => list[index < 0 ? list.length + index : index];
