@@ -1451,8 +1451,12 @@ async function download(url, file, capBytes) {
   } catch (e) { out.destroy(); try { fs.unlinkSync(file); } catch { /* gone */ } throw e; }
   return { bytes: n, sha256: hash.digest('hex'), head: Buffer.concat(head) };
 }
+// image2 can expand %02d anywhere in a path, including a parent folder. Read
+// individual stills literally and use -update 1 to write exactly the path we checked.
+const stillOptions = (file) => /%\d*d/.test(file) && /\.(jpe?g|png|webp)$/i.test(file)
+  ? ['-f', 'image2', '-pattern_type', 'none'] : [];
 export function probeFile(file) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+  const r = spawnSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', ...stillOptions(file), file], { encoding: 'utf8', maxBuffer: 8 << 20 });
   if (r.status !== 0) return null;
   const j = JSON.parse(r.stdout); const v = (j.streams || []).find((s) => s.codec_type === 'video');
   if (!v) return null;
@@ -1813,7 +1817,7 @@ export function gradeFilter(lookName, { accent = '#2f7d8c', splitHue = null, sta
 export const videoEncode = ({ scrub = false } = {}) => ['-c:v', 'libx264', '-crf', scrub ? '18' : '17', '-preset', 'medium', ...(scrub ? ['-g', '1', '-bf', '0'] : [])];
 /** Luma percentiles and saturation of a file (ffmpeg signalstats on a small copy): { lo, hi, avg, sat } in 0..1. */
 export function measure(file) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'info', '-i', file, '-vf', 'scale=320:-2,signalstats,metadata=mode=print', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'info', ...stillOptions(file), '-i', file, '-vf', 'scale=320:-2,signalstats,metadata=mode=print', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' });
   const g = (k) => Number((`${r.stderr}${r.stdout}`.match(new RegExp(`lavfi\\.signalstats\\.${k}=([\\d.]+)`)) || [])[1]);
   if (!Number.isFinite(g('YLOW'))) return null;
   const grid = frameGrid(file);
@@ -1878,7 +1882,7 @@ async function cmdGrade(args) {
     const argv = video
       ? [...(trim ? ['-ss', String(trim.start)] : []), '-i', file, ...(trim ? ['-t', String(trim.dur / speed)] : []), '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({ scrub: Boolean(args.scrub) }),
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]
-      : ['-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', out];
+      : [...stillOptions(file), '-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-update', '1', out];
     if (args['dry-run']) { console.log(`ffmpeg ${argv.map((a) => (/[\s;'[\]]/.test(a) ? `"${a}"` : a)).join(' ')}`); continue; }
     ff(argv, `grade ${path.basename(file)}`);
     graded.push({ file: out, video });
@@ -1891,7 +1895,7 @@ async function cmdGrade(args) {
 }
 /** Pixels of one frame (a still, or a clip at t seconds) as a small rgb24 grid at 16:9. */
 export function frameGrid(file, t = null, w = 96, h = 54) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...(t !== null ? ['-ss', String(t)] : []), '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...(t !== null ? ['-ss', String(t)] : []), ...stillOptions(file), '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
   return r.status === 0 ? r.stdout : Buffer.alloc(0);
 }
 /**
@@ -2279,13 +2283,13 @@ async function cmdPlate(args) {
   const soft = path.join(to, `${name}-soft.${video ? 'mp4' : 'jpg'}`);
   checkAssetOutputs([file], [out, soft]);
   if (video) ff(['-i', file, '-an', '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...videoEncode({}), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-y', out], `plate ${name}`);
-  else ff(['-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-y', out], `plate ${name}`);
+  else ff([...stillOptions(file), '-i', file, '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', '-frames:v', '1', '-q:v', '2', '-update', '1', out], `plate ${name}`);
   const inPublic = publicPath(out) !== null;
   const pub = publicPath(out) ?? `plates/${path.basename(out)}`;
   console.log(`Plate ${path.relative(process.cwd(), out)} · ${PLATES[name].grade.look}, warm light drained · crop ${crop.w}x${crop.h} at ${crop.x},${crop.y}`);
   if (!video) {
     const sigma = (PLATE_SOFT * width) / 1920 / 2;
-    ff(['-i', out, '-vf', `gblur=sigma=${f3(sigma)}:steps=3`, '-frames:v', '1', '-q:v', '3', '-y', soft], `plate ${name} soft`);
+    ff([...stillOptions(out), '-i', out, '-vf', `gblur=sigma=${f3(sigma)}:steps=3`, '-frames:v', '1', '-q:v', '3', '-update', '1', soft], `plate ${name} soft`);
     console.log(`      ${path.relative(process.cwd(), soft)} · blurred ${PLATE_SOFT} px at 1080p (frosted glass and the far depth)`);
     if (!inPublic) console.log(`  copy ${path.basename(out)} and ${path.basename(soft)} into public/plates (they are outside public/), then:`);
     console.log(`  use  <World kind="${name}" src={staticFile('${pub}')} soft={staticFile('${publicPath(soft) ?? `plates/${path.basename(soft)}`}')}>`);

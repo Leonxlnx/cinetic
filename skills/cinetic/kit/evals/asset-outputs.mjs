@@ -73,3 +73,31 @@ test('an existing grade can still be refreshed', (t) => {
     assert.ok(fs.statSync(path.join(dir, 'graded', 'source.natural.mp4')).size > 0);
   }
 });
+
+test('a numbered sibling cannot replace a literal still or receive its grade', (t) => {
+  const dir = fixture(t);
+  const photo = (name, color) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
+    `color=${color}:s=640x360`, '-frames:v', '1', '-update', '1', name], { cwd: dir });
+  photo('shot%02d.jpg', 'blue');
+  photo('shot01.jpg', 'red');
+  photo('shot01.natural.jpg', 'green');
+  const original = fs.readFileSync(path.join(dir, 'shot01.natural.jpg'));
+  const r = run(dir, 'grade', 'shot%02d.jpg', 'shot01.natural.jpg', '--out', '.', '--strength', '0');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'shot01.natural.jpg')), original);
+  const [red, , blue] = execFileSync('ffmpeg', ['-v', 'error', '-f', 'image2', '-pattern_type', 'none',
+    '-i', 'shot%02d.natural.jpg', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: dir });
+  assert.ok(blue > red);
+});
+
+test('the plate and its soft copy stay inside the requested folder', (t) => {
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, 'take01'));
+  const src = path.join(dir, 'take01', 'sky-soft.jpg');
+  execFileSync('ffmpeg', ['-v', 'error', '-i', 'source.mp4', '-frames:v', '1', src], { cwd: dir });
+  const before = fs.readFileSync(src);
+  const r = run(dir, 'plate', 'sky', '--from', src, '--to', 'take%02d');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(fs.readFileSync(src), before);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'take%02d')).sort(), ['sky-soft.jpg', 'sky.jpg']);
+});
