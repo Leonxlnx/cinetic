@@ -74,6 +74,36 @@ def bundle(archive):
             assert check.read(f"{SKILL.name}/{name}") == (SKILL / name).read_bytes()
 
 
+def adaptive_parts(st, scene, root):
+    """The cache key and actual exposures should use the same sample schedule."""
+    from fractions import Fraction
+
+    fps = Fraction(30000, 1001)
+    calls, draws = [], []
+    cache = root / "adaptive"
+
+    def samples(t):
+        calls.append(t)
+        return 1 + round(t * fps) % 3
+
+    def counted(t, i):
+        draws.append(i)
+        return scene(t, i)
+
+    for run, expected in (("cold", range(7, 24)), ("warm", ()), ("repair", range(13, 19))):
+        if run == "repair":
+            part, = cache.glob("*/13-19-*.mp4")
+            part.write_bytes(b"incomplete")
+        calls.clear()
+        draws.clear()
+        st.render(
+            counted, root / f"{run}.mp4", 2, 160, 90, fps, start=7, stop=24,
+            cache=cache, inputs=[__file__], samples=samples, chunk=6,
+        )
+        assert calls == [i / fps for i in range(7, 24)]
+        assert draws == [i for i in expected for _ in range(1 + i % 3)]
+
+
 def moving_subject(st, click, root):
     """Check mixed-width rows and the same contact before and after a moving balance."""
     from dataclasses import replace
@@ -565,6 +595,7 @@ def exercise(root, font):
         rgb[6:84, x : x + 7] = (32, 90, 245)
         return rgb
 
+    adaptive_parts(st, scene, root)
     picture = root / "picture.mp4"
     movie = root / "test.mp4"
     # Two frames in the last part exercise the x264 reordering delay at a join.
