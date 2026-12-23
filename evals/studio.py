@@ -759,7 +759,7 @@ def exercise(root, font):
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
     report_path = root / "study.json"
-    pace = root / "pace.json"
+    pace = root / "reports" / "draft" / "pace.json"
     cli("tempo.py", movie, "--out", pace, "--tail", ".35")
     measured = json.loads(pace.read_text(encoding="utf-8"))[0]
     assert measured["frames"] == 120 and len(measured["samples"]) == 18

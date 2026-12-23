@@ -141,6 +141,7 @@ def main():
                 print(f"  {note:7} {span['start']:5.1f}-{span['end']:5.1f}s  "
                       f"frames {span['first']}-{span['last']}  mean {span['mean_area']:.1%}")
     if a.out:
+        a.out.parent.mkdir(parents=True, exist_ok=True)
         with a.out.open("x", encoding="utf-8") as f:
             json.dump(data, f, indent=2, allow_nan=False)
     print("Inspect the flagged shots muted. A cue to look is not a quality score.")
