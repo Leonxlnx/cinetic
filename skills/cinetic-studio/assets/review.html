@@ -140,10 +140,19 @@ const lists={events:rows,cues:contacts,edit:sections,reads,script:words};
 const isRead=()=>tab==='reads'||tab==='script';
 const solo=q('solo'),stage=q('rehearsal');
 q('script').hidden=solo.hidden=!words.length;
+function fitWords(){
+ if(stage.hidden||!stage.textContent)return;
+ stage.style.fontSize='';
+ // Include wrapped lines as well as overlapping reads. A centred grid can overflow at both ends.
+ const range=document.createRange();range.selectNodeContents(stage);
+ const h=range.getBoundingClientRect().height;
+ if(h>stage.clientHeight)stage.style.fontSize=parseFloat(getComputedStyle(stage).fontSize)*stage.clientHeight*.94/h+'px';
+}
+new ResizeObserver(fitWords).observe(stage);
 function rehearse(){
  if(stage.hidden)return;
  const text=words.filter(([a,,,b])=>a<=cur&&cur<=b).map(v=>v[1]).join('\n');
- if(stage.textContent!==text)stage.textContent=text;
+ if(stage.textContent!==text){stage.textContent=text;fitWords()}
 }
 solo.onclick=()=>{stage.hidden=!stage.hidden;pressed('solo',!stage.hidden);rehearse()};
 stage.onclick=()=>toggle();
