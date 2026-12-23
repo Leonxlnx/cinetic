@@ -75,7 +75,7 @@ export const mixColor = (a: string, b: string, p: number) => {
 };
 
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
-const punctTail = (w: string) => w.match(/[.,!?:;…؟؛،]+$/)?.[0] ?? '';
+const punctTail = (w: string) => w.match(/[.,!?:;…؟؛،。，、！？：；．｡､]+[」』”’»]*$/u)?.[0] ?? '';
 
 export const Words: React.FC<WordsProps> = ({
   text,
@@ -107,7 +107,7 @@ export const Words: React.FC<WordsProps> = ({
   const lines = text.split('\n');
   let unitIndex = 0;
 
-  const unit = (content: string, key: string, isAccent: boolean) => {
+  const unit = (content: string, key: string, isAccent: boolean, charTail?: string) => {
     const i = unitIndex++;
     // a slide moves the line as one: every unit starts with the first, so the gaps never open and close
     const s = arrive === 'slide' ? (times?.[0] ?? start) : times && times[i] !== undefined ? times[i] : start + stagger(i, g);
@@ -172,7 +172,7 @@ export const Words: React.FC<WordsProps> = ({
       (leaveAt !== undefined && (leave === 'rise' || leave === 'fall') && frame >= leaveAt + stagger(i, g * 0.5) + leaveDur);
     const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : undefined;
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
-    const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
+    const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? charTail ?? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const inner = (
       <span
@@ -219,9 +219,17 @@ export const Words: React.FC<WordsProps> = ({
                   const isAccent = accents.has(accentKey(w));
                   const space = wi < words.length - 1 ? ' ' : '';
                   const cursive = hasCursiveLetter(w);
-                  const word = by === 'char' && !cursive
-                    ? <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{[...w].map((c, ci) => unit(c, `${wi}-${ci}`, isAccent))}</span>
-                    : unit(w, `${wi}`, isAccent);
+                  let word;
+                  if (by === 'char' && !cursive) {
+                    // Find the ending before splitting, so a closing quote stays with its mark.
+                    const chars = [...w];
+                    const end = chars.length - [...punctTail(w)].length;
+                    word = <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+                      {chars.map((c, ci) => unit(c, `${wi}-${ci}`, isAccent, ci >= end ? c : ''))}
+                    </span>;
+                  } else {
+                    word = unit(w, `${wi}`, isAccent);
+                  }
                   // Animated inline-blocks are neutral to the surrounding line. Embed the
                   // word in its own direction, leaving the space between runs outside.
                   return (
