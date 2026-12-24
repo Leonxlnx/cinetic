@@ -4,7 +4,7 @@ import { Composition, Freeze, registerRoot } from 'remotion';
 import { Words } from '../src/kit/type';
 
 const width = 212;
-const samples = ['一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。'];
+const samples = ['一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio'];
 
 const Row = ({ text }: { text: string }) => {
   const row = React.useRef<HTMLDivElement>(null);
@@ -32,4 +32,4 @@ const Width = () => <Freeze frame={50}>
   </div>
 </Freeze>;
 
-registerRoot(() => <Composition id="Width" component={Width} width={436} height={480} fps={30} durationInFrames={60} />);
+registerRoot(() => <Composition id="Width" component={Width} width={436} height={160 * samples.length} fps={30} durationInFrames={60} />);

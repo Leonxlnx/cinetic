@@ -187,6 +187,8 @@ export const Words: React.FC<WordsProps> = ({
           transformOrigin: arrive === 'flip' ? '50% 100%' : '50% 60%',
           whiteSpace: wrap ? 'pre-wrap' : 'pre',
           maxWidth: wrap ? width : undefined,
+          // A token wider than the entire box would otherwise be cut off by the rise mask.
+          overflowWrap: wrap ? 'anywhere' : undefined,
           lineBreak: wrap ? 'strict' : undefined,
           ...(tail ? accentRest : { color: bornColor, ...(isAccent ? accentStyle : null) }),
         }}
