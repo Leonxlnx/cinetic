@@ -13,18 +13,26 @@ fs.writeFileSync(entry, `
   import { Composition, registerRoot, useCurrentFrame } from 'remotion';
   import { TypeHead } from '../../src/kit/library/type/TypeHead';
   import { useTextLayout, useTextWidth } from '../../src/kit/type';
+  import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
+  const face = new FontFace('LayoutCheck', 'url(' + inter + ')', { weight: '100 900' });
+  document.fonts.add(face);
   // First reuse one component, then mount a fresh copy for each reference frame.
   const lines = ['AI', 'AI 字幕', 'AI 字幕', 'WW', 'ii'];
   const styles = [{}, { wordSpacing: 40 }, { wordSpacing: 40, direction: 'rtl' },
     { wordSpacing: 40, direction: 'rtl', textTransform: 'uppercase' },
     { font: '24px sans-serif' }, { font: '64px sans-serif' },
-    { font: '64px sans-serif', fontVariantCaps: 'small-caps' }];
+    { font: '64px sans-serif', fontVariantCaps: 'small-caps' },
+    { font: '600 52px monospace', fontFamily: 'LayoutCheck, monospace' },
+    { font: '600 52px monospace', fontFamily: 'LayoutCheck, monospace', whiteSpace: 'nowrap' }];
   const Boxes = ({ style }) => {
     const type = style.font ? style : { fontSize: 48, fontFamily: 'sans-serif', ...style };
-    const text = style.font ? 'ai 字幕' : 'ai אב';
+    const text = style.fontFamily ? 'ai  字幕' : style.font ? 'ai 字幕' : 'ai אב';
     const layout = useTextLayout(text, type);
     const width = useTextWidth(text, type);
+    if (style.fontFamily && layout.ready && face.status !== 'loaded') {
+      throw new Error('Measured the fallback before the selected font loaded');
+    }
     return <>
       {layout.words.map((word, i) => <div key={i} style={{
         position: 'absolute', left: word.x, width: word.width, height: 40, background: i ? 'red' : 'white',
@@ -52,7 +60,7 @@ execFileSync(process.execPath, ['node_modules/@remotion/cli/remotion-cli.js', 'r
   '--sequence', '--image-format=png', '--concurrency=1', '--log=error',
   ...(browser ? ['--browser-executable=' + browser] : [])], { stdio: 'inherit' });
 const files = fs.readdirSync(frames).filter((f) => f.endsWith('.png')).sort();
-assert.equal(files.length, 24);
+assert.equal(files.length, 28);
 const count = files.length / 2;
 const png = (i) => fs.readFileSync(path.join(frames, files[i]));
 for (let i = 0; i < count; i++) {
