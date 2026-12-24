@@ -24,11 +24,13 @@ export type Arrive =
 // travel out behind a mask that closes; 'blur' and 'scale' fade, and are not for statements (text never fades out).
 export type Leave = 'none' | 'cut' | 'rise' | 'fall' | 'blur' | 'scale';
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 type WordsProps = {
   text: string;
   /** Frame the build starts (relative to the Sequence). */
   start?: number;
-  /** Build unit. 'word' for statements, 'char' for one big word, 'line' for long copy. */
+  /** Build unit. 'word' for statements, 'char' for one grapheme at a time, 'line' for long copy. */
   by?: 'word' | 'char' | 'line';
   arrive?: Arrive;
   /** Frames between units (compressing stagger). */
@@ -221,11 +223,11 @@ export const Words: React.FC<WordsProps> = ({
                   const cursive = hasCursiveLetter(w);
                   let word;
                   if (by === 'char' && !cursive) {
-                    // Find the ending before splitting, so a closing quote stays with its mark.
-                    const chars = [...w];
-                    const end = chars.length - [...punctTail(w)].length;
+                    // Segment indices and the start of the punctuation suffix are both UTF-16 offsets.
+                    const end = w.length - punctTail(w).length;
                     word = <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
-                      {chars.map((c, ci) => unit(c, `${wi}-${ci}`, isAccent, ci >= end ? c : ''))}
+                      {Array.from(graphemes.segment(w), ({ segment, index }, ci) =>
+                        unit(segment, `${wi}-${ci}`, isAccent, index >= end ? segment : ''))}
                     </span>;
                   } else {
                     word = unit(w, `${wi}`, isAccent);
