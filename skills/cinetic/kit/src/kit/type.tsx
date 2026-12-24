@@ -170,12 +170,14 @@ export const Words: React.FC<WordsProps> = ({
       (arrive !== 'cut' && frame < s) ||
       (leaveAt !== undefined && leave === 'cut' && frame >= leaveAt) ||
       (leaveAt !== undefined && (leave === 'rise' || leave === 'fall') && frame >= leaveAt + stagger(i, g * 0.5) + leaveDur);
-    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : undefined;
+    // A single animated unit can span several visual lines without using another cue.
+    const wrap = width && by !== 'char';
+    // Inherit the line colour without removing the punctuation span. Joining text nodes can reflow a wrapped line.
+    const settledColor = wrap && born ? 'inherit' : undefined;
+    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : settledColor;
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
-    // A single animated unit can span several visual lines without using another cue.
-    const wrap = width && by !== 'char';
     const inner = (
       <span
         style={{

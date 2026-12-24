@@ -26,10 +26,20 @@ const Row = ({ text }: { text: string }) => {
   </div>;
 };
 
-const Width = () => <Freeze frame={50}>
-  <div style={{ background: 'white', color: '#111', font: '40px Arial, sans-serif' }}>
-    {samples.map(text => <Row key={text} text={text} />)}
-  </div>
-</Freeze>;
+const Width = () => {
+  const pair = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const [a, b] = Array.from(pair.current!.children, el => el.getBoundingClientRect().height);
+    if (!a || a !== b) throw new Error(`Height changed from ${a} to ${b} as the colour settled`);
+  }, []);
+  return <div style={{ width: 436, background: 'white', color: '#111', font: '40px Arial, sans-serif' }}>
+    <Freeze frame={50}>{samples.map(text => <Row key={text} text={text} />)}</Freeze>
+    <div ref={pair} style={{ display: 'flex', alignItems: 'start', gap: 12, fontSize: 36 }}>
+      {[22, 40].map(frame => <Freeze key={frame} frame={frame}>
+        <Words text="AI字幕." width={116} born="#05f" />
+      </Freeze>)}
+    </div>
+  </div>;
+};
 
-registerRoot(() => <Composition id="Width" component={Width} width={436} height={160 * samples.length} fps={30} durationInFrames={60} />);
+registerRoot(() => <Composition id="Width" component={Width} width={436} height={160 * samples.length + 90} fps={30} durationInFrames={60} />);
