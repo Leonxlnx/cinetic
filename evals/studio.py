@@ -277,6 +277,8 @@ def check_motion_tools(root, cli):
 
 
 def exercise(root, font):
+    from fractions import Fraction
+
     import numpy as np
 
     scripts = root / SKILL.name / "scripts"
@@ -599,6 +601,20 @@ def exercise(root, font):
         )
     )["packets"]
     assert sorted(p["pts"] for p in clocks) == [p["dts"] - clocks[0]["dts"] for p in clocks]
+
+    # Five frames at 60000/1001 fps take 83416 2/3 microseconds. Rounding
+    # each part independently used to move frame 65 one tick early.
+    fractional = root / "fractional.mp4"
+    rate = Fraction(60000, 1001)
+    st.render(scene, fractional, 2, 160, 90, rate, stop=100, chunk=5,
+              cache=root / "fractional-parts", inputs=[__file__])
+    timing = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "stream=time_base:packet=pts",
+        "-of", "json", fractional,
+    ]))
+    unit = Fraction(timing["streams"][0]["time_base"])
+    assert sorted(p["pts"] for p in timing["packets"]) == [round(i / rate / unit) for i in range(100)]
+
     times = np.arange(st.RATE * 2) / st.RATE
     stereo = 0.1 * np.sin(2 * np.pi * times[:, None] * np.array([[330.0, 440.0]]))
     click = root / "switch.wav"
