@@ -731,41 +731,44 @@ export const SlotLine: React.FC<{
  * (0 until then; the render waits). Place an object right after a word: a mark beside a name, an underline of the
  * exact length.
  */
-/** Resolves once the exact face of a style (its weight, slant and size) has loaded, not only the faces already in use. */
-const whenFace = (style: React.CSSProperties, text: string): Promise<unknown> => {
-  const size = typeof style.fontSize === 'number' ? `${style.fontSize}px` : style.fontSize ?? '16px';
-  const spec = `${style.fontStyle ?? 'normal'} ${style.fontWeight ?? 400} ${size} ${style.fontFamily ?? 'sans-serif'}`;
-  let load: Promise<unknown>;
+const measureLine = async (style: React.CSSProperties, text: string, read: (el: HTMLSpanElement, node: Text) => void) => {
+  const el = document.createElement('span');
+  for (const [k, v] of Object.entries(style)) (el.style as unknown as Record<string, string>)[k] = typeof v === 'number' && k !== 'fontWeight' && k !== 'lineHeight' ? `${v}px` : String(v);
+  Object.assign(el.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', top: '0', transform: 'none', whiteSpace: style.whiteSpace ?? 'pre', display: 'inline-block' });
+  const node = document.createTextNode(text || 'x');
+  el.appendChild(node);
+  document.body.appendChild(el);
   try {
-    load = document.fonts.load(spec, text || 'x');
-  } catch {
-    load = Promise.resolve();
+    // Force layout before reading fonts.ready so the browser requests the faces selected
+    // by the final CSS (including overrides of the font shorthand) and the actual glyphs.
+    el.getBoundingClientRect();
+    await document.fonts.ready;
+    if (!text) node.data = '';
+    read(el, node);
+  } finally {
+    el.remove();
   }
-  return load.catch(() => null).then(() => document.fonts.ready);
 };
+
+// A line and the marks positioned from its width must remeasure together.
+const textMeasureKey = (text: string, style: React.CSSProperties) => JSON.stringify([
+  text, Object.entries(style).filter(([name]) => name.startsWith('font')),
+  style.lineHeight, style.letterSpacing, style.wordSpacing, style.whiteSpace, style.direction, style.textTransform,
+]);
 
 export const useTextWidth = (text: string, style: React.CSSProperties) => {
   const [w, setW] = React.useState(0);
   const [first] = React.useState(() => delayRender('measure text'));
   const started = React.useRef(false);
-  const key = JSON.stringify([text, style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing, style.fontStyle]);
+  const key = textMeasureKey(text, style);
   React.useLayoutEffect(() => {
     let alive = true;
     // every new text or style holds the frame until it is measured, so a line that is re-used never shows a stale width
     const handle = started.current ? delayRender('measure text') : first;
     started.current = true;
-    whenFace(style, text).then(() => {
-      if (alive) {
-        const el = document.createElement('span');
-        Object.assign(el.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0' });
-        for (const [k, v] of Object.entries(style)) (el.style as unknown as Record<string, string>)[k] = typeof v === 'number' && k !== 'fontWeight' && k !== 'lineHeight' ? `${v}px` : String(v);
-        el.textContent = text;
-        document.body.appendChild(el);
-        setW(el.offsetWidth);
-        el.remove();
-      }
-      continueRender(handle);
-    });
+    measureLine(style, text, (el) => {
+      if (alive) setW(el.offsetWidth);
+    }).then(() => continueRender(handle));
     return () => {
       alive = false;
     };
@@ -806,25 +809,18 @@ const EMPTY_BOX: GlyphBox = { ...rect(0, 0, 0, 0), ink: rect(0, 0, 0, 0), baseli
  *   // on screen, for a line centred at (960, 540): x = 960 - L.width / 2 + dot.cx, y = 540 - L.height / 2 + dot.cy
  */
 export const useTextLayout = (text: string, style: React.CSSProperties): TextLayout => {
-  const [layout, setLayout] = React.useState<TextLayout>({ ready: false, width: 0, height: 0, baseline: 0, xHeight: 0, xMid: 0, chars: [], words: [] });
-  const [handle] = React.useState(() => delayRender('measure text layout'));
-  const done = React.useRef(false);
-  const key = JSON.stringify([text, style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing, style.fontStyle, style.lineHeight, style.fontVariationSettings, style.fontFeatureSettings]);
+  const [measured, setMeasured] = React.useState<{ key: string; layout: TextLayout }>();
+  const key = textMeasureKey(text, style);
   React.useLayoutEffect(() => {
-    let alive = true;
-    whenFace(style, text).then(() => {
-      if (!alive) return;
-      const el = document.createElement('div');
-      Object.assign(el.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', display: 'inline-block' });
-      for (const [k, v] of Object.entries(style)) (el.style as unknown as Record<string, string>)[k] = typeof v === 'number' && k !== 'fontWeight' && k !== 'lineHeight' ? `${v}px` : String(v);
-      Object.assign(el.style, { position: 'absolute', left: '-9999px', top: '0', transform: 'none', whiteSpace: 'pre', display: 'inline-block' });
-      const node = document.createTextNode(text);
+    const handle = delayRender('measure text layout');
+    let pending = true;
+    measureLine(style, text, (el, node) => {
+      if (!pending) return;
       const base = document.createElement('span');
       Object.assign(base.style, { display: 'inline-block', width: '0', height: '0', verticalAlign: 'baseline' });
       const ex = document.createElement('span');
       Object.assign(ex.style, { position: 'absolute', left: '0', top: '0', width: '1px', height: '1ex' });
-      el.append(node, base, ex);
-      document.body.appendChild(el);
+      el.append(base, ex);
       const box = el.getBoundingClientRect();
       const baseline = base.getBoundingClientRect().bottom - box.top;
       const xHeight = ex.getBoundingClientRect().height;
@@ -860,19 +856,19 @@ export const useTextLayout = (text: string, style: React.CSSProperties): TextLay
         words.push({ ...union(part), ink: union(part.map((c) => c.ink)), baseline, xMid });
         i = j;
       }
-      el.remove();
-      setLayout({ ready: true, width: box.width, height: box.height, baseline, xHeight, xMid, chars, words });
-      if (!done.current) {
-        done.current = true;
-        continueRender(handle);
-      }
+      setMeasured({ key, layout: { ready: true, width: box.width, height: box.height, baseline, xHeight, xMid, chars, words } });
+      pending = false;
+      continueRender(handle);
     });
     return () => {
-      alive = false;
+      if (pending) continueRender(handle);
+      pending = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, handle]);
-  return layout;
+  }, [key]);
+  // A reused line can have fewer boxes than the next frame's text.
+  if (measured?.key === key) return measured.layout;
+  return { ready: false, width: 0, height: 0, baseline: 0, xHeight: 0, xMid: 0, chars: [], words: [] };
 };
 
 const pick = <T,>(list: T[], index: number) => list[index < 0 ? list.length + index : index];
