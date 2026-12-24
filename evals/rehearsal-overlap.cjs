@@ -65,8 +65,8 @@ test('Words only refits on resize and restores the original size after an overla
   const size = () => stage.evaluate(el => getComputedStyle(el).fontSize);
   const original = await size();
   await page.locator('#list button').last().click();
-  for (const width of [390, 1440, 390]) {
-    await page.setViewportSize({ width, height: 844 });
+  for (const [width, height] of [[390, 844], [1440, 844], [2880, 500], [390, 844]]) {
+    await page.setViewportSize({ width, height });
     const margins = await stage.evaluate(async el => {
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       const range = document.createRange();
