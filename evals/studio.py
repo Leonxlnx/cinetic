@@ -452,6 +452,21 @@ def exercise(root, font):
     assert "<bogus>" not in content and r"\u003cbogus>" in content and str(root) not in content
     assert "/*SCRIPT_DATA*/" not in content
 
+    def shared_lines(first, second):
+        paths = [root / "first.json", root / "second.json"]
+        for path, text in zip(paths, (first, second)):
+            beat = dict(frame=0, kind="copy", label="Opening", readable=1, line=text)
+            path.write_text(json.dumps([beat]), encoding="utf-8")
+        comparison = review.rehearse(paths, 60, 30)
+        assert [film["script"]["lines"][0]["line"] for film in comparison["films"]] == [first, second]
+        return [match["phrase"] for match in comparison["shared"]]
+
+    # The decomposed hamza belongs to the letter. Ignore vowel marks only after composition.
+    send = "ا\u0654رسل هذا الملف"
+    assert shared_lines(send, "أَرْسِلْ هذا الملف") == ["أرسل هذا الملف"]
+    assert shared_lines(send, "ارسل هذا الملف") == []
+    assert shared_lines("漢字 と カ\u3099イト\u3099", "漢字、と、ガイド") == ["漢字 と ガイド"]
+
     print("Checking the offline catalog and the lettering tools")
     for name in ("listen.py", "sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
         assert "usage" in cli(name, "--help").lower()

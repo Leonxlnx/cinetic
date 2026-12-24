@@ -7,6 +7,7 @@ import re
 import statistics
 import subprocess
 import sys
+import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
@@ -469,7 +470,10 @@ def rehearse(plans, n, fps, *, names=None):
     for i, (path, label) in enumerate(zip(plans, labels)):
         report = edit_plan(path, n, fps, launch=True)
         for row in report.get("script", {}).get("lines", []):
-            phrase = re.findall(r"[^\W_]+", row["line"].casefold())
+            # Compose letters such as alef with hamza before stripping optional marks.
+            folded = unicodedata.normalize("NFC", row["line"].casefold())
+            folded = re.sub(r"[\u0640\u064b-\u065f\u0670\u200c\u200d]", "", folded)
+            phrase = re.findall(r"[^\W_]+", folded)
             if len(phrase) >= 3:
                 found.setdefault(" ".join(phrase), []).append([i, row["first"]])
         films.append(dict(name=label.strip(), **report))
