@@ -18,6 +18,7 @@ FILES = (
     "LICENSE.txt",
     "SKILL.md",
     "agents/openai.yaml",
+    "assets/effects.html",
     "assets/listen.html",
     "assets/pair.html",
     "assets/phrasing.html",
@@ -34,6 +35,7 @@ FILES = (
     "references/tools.md",
     "references/type-and-vfx.md",
     "scripts/canvas_movie.py",
+    "scripts/footage.py",
     "scripts/fx.py",
     "scripts/fx_preview.py",
     "scripts/graphic.py",
@@ -227,6 +229,9 @@ def check_motion_tools(root, cli):
     alpha[2:25, 30:65] = 1
     alpha[5:13, 35:59] = 0
     target = np.flipud(alpha)
+    dots = fx.Halftone(fx.Front.from_mask(alpha), cell=8)
+    assert not dots.at(0).any() and np.all(dots.at(1) == 1)
+    assert np.all(dots.at(.4, protect=alpha) <= dots.at(.5, protect=alpha))
     front = fx.Front.from_mask(alpha, cell=6, jitter=.19, seed=3)
     tr = fx.Transfer(alpha, target, bend=(3, -2), spread=1.5, seed=41)
     assert np.array_equal(tr.at(0), alpha) and np.array_equal(tr.at(1), target)
@@ -284,6 +289,14 @@ def check_motion_tools(root, cli):
     path = root / "moving shape.mp4"
     cli("fx_preview.py", "--width", "160", "--case", "front", "--movie", path)
     assert tempo.analyze(path, tail=.1)["frames"] == fx_preview.FRAMES
+    gallery = root / "print edge.html"
+    cli("fx_preview.py", "--width", "160", "--case", "halftone", "--html", gallery)
+    raw = gallery.read_text(encoding="utf-8").split('id="reel" type="application/json">')[1]
+    row, = json.loads(raw.partition("</script>")[0])
+    assert (row["name"], row["width"], row["height"]) == ("halftone", 160, 90)
+    assert len(row["poses"]) == fx_preview.FRAMES
+    assert row["poses"][0] == 0 and row["poses"][-1] // 16 == len(row["sheets"]) - 1
+    assert all(url.startswith("data:image/webp;base64,") for url in row["sheets"])
 
 
 def exercise(root, font):
@@ -291,6 +304,8 @@ def exercise(root, font):
 
     scripts = root / SKILL.name / "scripts"
     sys.path.insert(0, str(scripts))
+    import footage as ft
+    import graphic as gr
     import kinetic as kt
     import lettering as lt
     import listen
@@ -617,6 +632,19 @@ def exercise(root, font):
     selected = root / "selected.mp4"
     frozen = [(i, j, next((root / "cache").glob(f"*/{i}-{j}-*.mp4"))) for i, j, _ in parts]
     assert st.stitch(frozen, selected, fps=60) == 120
+    with ft.clip(selected, 2, 118, folder=root) as take:
+        assert all(take.index(n / 60) == n + 2 for n in range(116))
+        assert take.at(-.5) is take[2] and take.at(2) is take[117]
+        # Crossing an edit by timestamp still picks the right moving stripe.
+        stripe = gr.rgb(take.at(57 / 60))[47, 76]
+        assert stripe[0] < 110 and stripe[2] > 170
+        surface = sk.Surface(160, 90)
+        c = surface.getCanvas()
+        frame = take[96]
+        ft.fill(c, frame, sk.Path().addRect(sk.Rect.MakeWH(160, 90)))
+        assert np.array_equal(gr.rgb(frame), gr.rgb(surface.makeImageSnapshot()))
+        gr.cover(c, np.ones((1, 1)), 0xFF5511CC, (0, 0, 160, 90))
+        assert gr.rgb(surface.makeImageSnapshot())[45, 80].tolist() == [85, 17, 204]
     clocks = json.loads(
         subprocess.check_output(
             [

@@ -8,6 +8,7 @@
 | Keep the sentence continuous | [Open one slot](graphic-tools.md#make-an-opening), [rewrite two parts](graphic-tools.md#rewrite-a-line), [change the weight of a word](graphic-tools.md#let-pressure-change-one-word) |
 | Animate a stroke | [Fit a line of type](graphic-tools.md#let-the-line-follow-the-subject), [correct a curve](graphic-tools.md#revise-a-stroke-while-it-is-being-drawn), [print on a ribbon](graphic-tools.md#keep-artwork-and-lettering-on-one-surface), [paint](graphic-tools.md#draw-part-of-a-textured-stroke), [unroll](graphic-tools.md#unroll-a-painting-into-a-control) |
 | Carry a shape into a new image | [Match outlines](graphic-tools.md#give-a-stroke-another-job), [keep counters open](graphic-tools.md#keep-the-opening-inside-a-letter), [open a stroke](graphic-tools.md#fill-the-frame-from-a-stroke), [change two layers at one edge](graphic-tools.md#coordinate-a-crossing), [merge ink](graphic-tools.md#paint-moving-ink) |
+| Move a shot through lettering | [Hold the projection](tools.md#play-footage-through-type), [change the ink in print dots](effects.md#hold-the-edge-on-type) |
 | Arrange a group | [Protect the reading space](graphic-tools.md#move-a-collection-around-the-read) |
 | Check a transition | [Spot collisions and covered letters](graphic-tools.md#check-a-moving-line), [measure a join](graphic-tools.md#compare-both-sides-of-a-cut) |
 

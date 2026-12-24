@@ -60,8 +60,11 @@ def rgb(image):
             raise ValueError("Could not decode the picture.")
     mode = image.colorType()
     bgra = mode == sk.ColorType.kBGRA_8888_ColorType
-    if not bgra and mode != sk.ColorType.kRGBA_8888_ColorType:
-        raise ValueError("Supply an 8-bit RGBA or BGRA image in sRGB.")
+    if not bgra and mode not in (
+        sk.ColorType.kRGBA_8888_ColorType,
+        sk.ColorType.kRGB_888x_ColorType,
+    ):
+        raise ValueError("Supply an 8-bit RGBA, RGBX or BGRA image in sRGB.")
     pixels = np.asarray(image)
     if pixels.dtype != np.uint8 or pixels.shape != (image.height(), image.width(), 4):
         raise ValueError(
@@ -230,6 +233,8 @@ def cover(canvas, mask, paint, rect=None):
     is useful during an InkFlow or for transferring live samples into type.
     """
     a = _mask(mask)
+    if isinstance(paint, (int, np.integer)):
+        paint = sk.Paint(AntiAlias=True, Color=int(paint))
     x_min, t, x_max, b = (0, 0, a.shape[1], a.shape[0]) if rect is None else rect
     _check(x_min, t, x_max, b)
     if x_max <= x_min or b <= t:

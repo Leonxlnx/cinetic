@@ -13,6 +13,8 @@ Sketch the [story](motion-design.md#find-the-idea-people-can-retell), [movement 
 | Most of the sentence | [Open one gap](graphic-tools.md#make-an-opening), [change several groups](graphic-tools.md#rewrite-a-line) |
 | A stroke or silhouette | [Match its corners](graphic-tools.md#give-a-stroke-another-job), [let the ink run](graphic-tools.md#paint-moving-ink), [lift a fine trail](effects.md#leave-a-trail) |
 | A selected item | [Rearrange a collection around the words](graphic-tools.md#move-a-collection-around-the-read) |
+| An action in a recording | [Play it through a word](tools.md#play-footage-through-type), then let the same frame fill the screen. |
+| A sharp read during a color change | [Keep the dots clear of the type](effects.md#hold-the-edge-on-type) |
 | One moment of contact | [Drive layers with one edge](graphic-tools.md#coordinate-a-crossing), [test clearances](graphic-tools.md#check-a-moving-line), [match two shots](graphic-tools.md#compare-both-sides-of-a-cut), [review the join](tools.md#inspect-a-join) |
 
 ## Try the live studies

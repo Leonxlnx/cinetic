@@ -1,4 +1,4 @@
-"""Optional browser regression checks for the two standalone Studio pages.
+"""Optional browser regression checks for offline Studio pages.
 
 Run python evals/studio_browser.py with Playwright and local Chromium, or
 pass --channel chrome to use Chrome. The browser has no network access.
@@ -150,6 +150,59 @@ def phrasing(page, assets, font):
     print("Edited groups, A/B timing, Python and HTML export, audio playback passed.")
 
 
+def effects(page, assets):
+    """Check all nine original, embedded effects in the local frame player."""
+    import subprocess
+    import sys
+
+    outfile = assets.parent.parent / "all moves.html"
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            assets.parent / "scripts" / "fx_preview.py",
+            "--html",
+            outfile,
+            "--width",
+            "160",
+        ],
+        check=True,
+    )
+    page.goto(outfile.as_uri() + "#halftone/43")
+
+    def ready():
+        page.locator("#play:enabled").wait_for()
+
+    ready()
+    assert page.evaluate("[reel.length,current,frame,running]") == [9, 8, 43, False]
+    layouts(page)
+    for i in range(9):
+        page.keyboard.press(str(i + 1))
+        ready()
+        assert page.evaluate("current") == i
+        assert page.evaluate(
+            """()=>{
+                const sample=()=>{
+                    const a=ctx.getImageData(0,0,160,90).data
+                    let h=0
+                    for(let i=0;i<a.length;i+=20)h=(31*h+a[i])|0
+                    return h
+                }
+                const states=[]
+                for(let n=0;n<96;n++){show(n);states.push(sample())}
+                for(let n=95;n>=0;n-=9){show(n);if(states[n]!==sample())return false}
+                return new Set(states).size>10
+            }"""
+        )
+    page.locator("#steps button").nth(1).click()
+    page.keyboard.press("Shift+ArrowLeft")
+    assert page.evaluate("[frame,location.hash]") == [37, "#halftone/37"]
+    page.reload()
+    ready()
+    assert page.evaluate("[frame,current,running]") == [37, 8, False]
+    print("Nine motion tests, timeline, backwards seeks and frame links passed.")
+
+
 def export_canvas(browser, assets):
     """Prove the offline route, sample clock and the encoded interval."""
     import sys
@@ -252,7 +305,7 @@ def main():
     parser.add_argument(
         "--export",
         action="store_true",
-        help="Include the Canvas renderer (NumPy, OpenCV, FFmpeg).",
+        help="Include the effects player and Canvas renderer (NumPy, OpenCV, FFmpeg).",
     )
     args = parser.parse_args()
     if not __debug__:
@@ -281,6 +334,9 @@ def main():
             assert not failures, failures
             phrasing(page, assets, example_font(args.font))
             assert not failures, failures
+            if args.export:
+                effects(context.new_page(), assets)
+                assert not failures, failures
             context.close()
             if args.export:
                 export_canvas(browser, assets)

@@ -12,6 +12,7 @@ import json
 import math
 import subprocess as sp
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -26,7 +27,7 @@ def metadata(path, *, start=False):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts_time,duration_time,flags:stream=width,height:stream_side_data=rotation",
+            "packet=pts,duration,flags:stream=width,height,time_base:stream_side_data=rotation",
             "-of",
             "json",
             str(path),
@@ -42,15 +43,19 @@ def metadata(path, *, start=False):
     # A stream-copy trim can retain an earlier keyframe and its dependencies.
     # FFmpeg decodes that preroll but never presents packets flagged discard.
     packets = [p for p in m["packets"] if "D" not in p.get("flags", "")]
-    if not all("pts_time" in p for p in packets):
+    if not all("pts" in p for p in packets):
         raise ValueError("This video needs presentation timestamps on each picture.")
-    times = np.sort([float(p["pts_time"]) for p in packets])
-    if len(times) < 2 or np.any(np.diff(times) <= 0):
+    # Keep whole stream ticks until the origin has been subtracted. Subtracting
+    # already rounded seconds can move a trimmed 60 Hz take one picture early.
+    unit = float(Fraction(st["time_base"]))
+    ticks = np.sort(np.array([int(p["pts"]) for p in packets], dtype=np.int64))
+    if len(ticks) < 2 or unit <= 0 or np.any(np.diff(ticks) <= 0):
         raise ValueError("Need distinct ordered timestamps for at least two frames.")
-    last = max(packets, key=lambda p: float(p["pts_time"]))
-    tail = float(last.get("duration_time") or 0) or float(np.median(np.diff(times)))
-    result = ((w, h), times - times[0], float(times[-1] - times[0] + tail))
-    return (*result, float(times[0])) if start else result
+    last = max(packets, key=lambda p: int(p["pts"]))
+    tail = int(last.get("duration") or 0) or float(np.median(np.diff(ticks)))
+    times = (ticks - ticks[0]) * unit
+    result = ((w, h), times, float(times[-1] + tail * unit))
+    return (*result, float(ticks[0] * unit)) if start else result
 
 
 def read(path, size):

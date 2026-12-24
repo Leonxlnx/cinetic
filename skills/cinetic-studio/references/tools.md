@@ -514,6 +514,46 @@ def print_exchange(canvas, paint, seconds, frame):
 
 Run the width test on every frame, including the widest anticipatory gap. Clip only within the intended parent. For a translating subject, write its true projected width into the layout at each subframe. The layout accepts an array of different gaps. For right-to-left copy, pass already shaped runs in visual order. Keep connected scripts and ligatures together. Design the entire line in its target language.
 
+### Play footage through type
+
+Make one part of a recording visible inside a word. When the letters open, let the same action continue at full size. Use a short approved take and [find its frame numbers](tools.md#read-every-other-frame). With [footage.py](../scripts/footage.py) **first is inclusive, stop is exclusive**. The take follows the source presentation timestamps, including variable frame durations. Give the exposure a fractional mask position and the picture a single held time for the whole output frame.
+
+```python
+import footage as ft
+import graphic as g
+import lettering as lt
+import skia as sk
+import stage
+
+screen = (0, 0, 1920, 1080)
+word = lt.shape("fonts/Medium.ttf", "together").place(
+    333, 960, 540, align=.5, center_ink=True
+).path
+with ft.clip("team.mp4", 42, 108) as take:
+    def shot(seconds, frame):
+        surface = sk.Surface(1920, 1080)
+        canvas = surface.getCanvas()
+        canvas.clear(0xFF101218)
+        picture = take.at(frame / 60)
+        # One circular opening joins the lettering and the full frame.
+        path = sk.Path(word)
+        p = min(1., max(0., (seconds * 60 - 18) / 19))
+        if p > 0:
+            opening = sk.Path().addCircle(960, 540, 1110 * p * p * (3 - 2 * p))
+            path = sk.Op(path, opening, sk.PathOp.kUnion_PathOp)
+        ft.fill(canvas, picture, path, box=screen)
+        return g.rgb(surface.makeImageSnapshot())
+
+    stage.render(shot, "proof.mp4", 1, samples=3, threads=2)
+```
+
+This one-second example assumes a 60 fps source. Aim the opening at a meaningful point in the word. Use a union to preserve holes until the opening touches them. At full coverage compare the result against the same source frame with [seam](graphic-tools.md#compare-both-sides-of-a-cut). For an animated coverage mask use `g.cover(canvas, alpha, ft.paint(picture, screen))`.
+
+- **Fixed picture.** Reuse the same box. Normalized `focus` on the source meets `pin` in the box as far as the crop allows. `zoom=1` is minimum cover. Anything that moves outside the box is clipped by `fill`.
+- **Moving picture.** Omit the box to fit the picture to the changing ink bounds. Keep a fixed aspect ratio for the window if the crop should stay still.
+- **Timing.** `take[57]` is absolute source frame 57. `take.at(0)` gives the first frame of the trim. For an insert at frame 600 use `take.at((frame - 600) / fps)` while that take is on screen. Outside the trim it holds the nearest end. Keep the source audio on the edit timeline.
+- **Budget.** Use a trusted local opaque SDR movie with square pixels, FFmpeg and ffprobe. The temporary file takes four bytes per decoded pixel per frame, about 522 MiB here. Set `width=960` for lighter previews, `folder=...` for a scratch drive or `max_mib=...` to adjust the 1024 MiB limit per open take. Only the last requested image stays cached in memory. Exit the block to release the file.
+
 ### Let a line of type travel with the material
 
 Suppose a strip of paper feeds through a scanner. The printed name follows the paper until the ink separates. During the bend, keep a word rigid and derive its position from the actual curved edge. The distance is in output pixels. A short physical span responds to small turns. A span near the word width lets a whole word bank gently. Shape first, then move the ink with a single pose. This preserves kerning, connected letters and the thickness of the strokes.

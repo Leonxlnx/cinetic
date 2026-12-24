@@ -185,6 +185,61 @@ class Front:
         return _lerp(plate, ink, rim) if ink is not None else plate
 
 
+class Halftone:
+    """Let one color advance in dots, with a continuous edge across the read.
+
+    Call once with a 2D order field in any units or a full-resolution Front.
+    The fixed grid samples the mean arrival per cell. Advance both the paper
+    and the letters with the same mask. A protected area uses the exact
+    underlying order instead of dots. It still changes color.
+    """
+
+    def __init__(self, order, *, cell=12, spread=.14, softness=.001):
+        front = order if isinstance(order, Front) else Front(order)
+        cell = operator.index(cell)
+        _scalar(spread, softness)
+        h, w = self.shape = front.shape
+        if front.cell != 1 or not 2 <= cell <= max(h, w):
+            raise ValueError("Use a full-resolution order and a dot pitch from 2 to the longer side.")
+        if not 0 < spread <= 1 or not 0 <= softness <= spread:
+            raise ValueError("Use 0 < spread <= 1 and 0 <= softness <= spread.")
+        self.order = front.order.copy()
+        self.spread, self.softness = float(spread), float(softness)
+        # Work in the same full-resolution coordinate system at any seek.
+        # Edge cells can be truncated by the crop but never change pitch.
+        iy, ix = np.arange(h), np.arange(w)
+        y, x = iy[::cell], ix[::cell]
+        times = np.add.reduceat(np.add.reduceat(self.order, y, axis=0, dtype=np.float64),
+                                x, axis=1)
+        times /= np.outer(np.diff(np.r_[y, h]), np.diff(np.r_[x, w]))
+        cx = (ix % cell).astype(np.float32) - (cell - 1) * .5
+        cy = (iy % cell).astype(np.float32) - (cell - 1) * .5
+        radius = np.hypot(cy[:, None], cx)
+        # A one-pixel antialias ramp starts after radius zero at odd pitches.
+        span = (cell - 1) / math.sqrt(2) + 1
+        self.speed = span / spread
+        self.when = times.astype(np.float32)[np.ix_(iy // cell, ix // cell)]
+        self.when += (radius + .5 - span * .5) / self.speed
+
+    def at(self, t, *, protect=None):
+        """Return float32 coverage. A mask value 1 keeps the edge sharp there."""
+        _scalar(t)
+        if protect is not None:
+            protect = _plane(protect, self.shape)
+        if t <= 0 or t >= 1:
+            return np.full(self.shape, float(t >= 1), np.float32)
+        clock = (1 + self.spread) * t - .5 * self.spread
+        dots = (clock - self.when) * self.speed + .5
+        np.clip(dots, 0, 1, out=dots)
+        if protect is None:
+            return dots
+        if self.softness:
+            solid = np.clip((clock - self.order) / self.softness + .5, 0, 1)
+        else:
+            solid = (clock >= self.order).astype(np.float32)
+        return dots + protect * (solid - dots)
+
+
 def _gauss(a, sigma):
     # Keep a generous kernel in preview pixels, even for long spills.
     if sigma <= 0:

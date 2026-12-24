@@ -9,7 +9,8 @@ Commands below assume you have cloned the repository. When working on a film, us
 | Work | Where to start |
 | --- | --- |
 | Turn the words in a launch, explainer or title sequence into a visual action | [Graphic storytelling](../skills/cinetic-studio/references/motion-design.md) and [graphic.py](../skills/cinetic-studio/scripts/graphic.py) |
-| Turn a selection, contour or image into an active transition | [Eight effects](../skills/cinetic-studio/references/effects.md) |
+| Keep a filmed action in register while the lettering opens | [Play footage through type](../skills/cinetic-studio/references/tools.md#play-footage-through-type) |
+| Turn a selection, contour or image into an active transition | [Nine effects](../skills/cinetic-studio/references/effects.md) |
 | Find the slowest windows of a cut and compare two versions | [Pace review](../skills/cinetic-studio/references/effects.md#review-the-weak-seconds) |
 | Give an original launch its visual idea and direct the most demanding transitions | [Launch direction](../skills/cinetic-studio/references/launch.md) |
 | Anchor a group of words, let a phrase grow around a common baseline or change a value in place | [Kinetic lettering](../skills/cinetic-studio/scripts/kinetic.py) |
@@ -64,14 +65,15 @@ Use the same dependencies as for the color study. Choose a regular or medium san
 
 ## Run the effects toolbox
 
-An open brief gets a duration shaped by its material. The [effects toolbox](../skills/cinetic-studio/references/effects.md) includes eight operations on original test plates. Use a selection to advance the new image, transfer ink between two shapes or let several examples pass behind one stable line. Play the tests locally with NumPy, OpenCV and FFmpeg installed. These commands create new outputs in the current directory.
+An open brief gets a duration shaped by its material. The [effects toolbox](../skills/cinetic-studio/references/effects.md) includes nine operations on original test plates. Use a selection to advance the new image, transfer ink between two shapes or let several examples pass behind one stable line. Use NumPy and OpenCV for the offline effects player. Press a number to choose a move, then step through its three marked moments. For the MP4 add FFmpeg. These commands create new outputs in the current directory.
 
 ```sh
+python skills/cinetic-studio/scripts/fx_preview.py --html moves.html
 python skills/cinetic-studio/scripts/fx_preview.py --sheet FX.png --movie FX.mp4
 python skills/cinetic-studio/scripts/tempo.py rough.mp4 --out pace.json --tail 1.2
 ```
 
-The second command takes your rough cut. It identifies windows of low visual activity and a contrasting stretch. Watch each passage before deciding whether to tighten the edit. The measurements describe movement and leave artistic judgment to the editor.
+The last command takes your rough cut. It identifies windows of low visual activity and a contrasting stretch. Watch each passage before deciding whether to tighten the edit. The measurements describe movement and leave artistic judgment to the editor.
 
 ### More tools for launch films
 

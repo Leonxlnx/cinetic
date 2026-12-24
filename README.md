@@ -114,9 +114,10 @@ python skills/cinetic-studio/scripts/graphic_study.py --font "fonts/Medium.ttf" 
 python skills/cinetic-studio/scripts/launch_study.py --font "fonts/Medium.ttf" --sheet out/Threadway.png --movie out/Threadway.mp4
 ```
 
-For a tour of the compositing tools, run the effects preview.
+**Choose a transition.** Open `out/moves.html` after the first command. Press 9 for a halftone crossing. Step through its center with the arrow keys to see where the ink stays sharp.
 
 ```sh
+python skills/cinetic-studio/scripts/fx_preview.py --html out/moves.html
 python skills/cinetic-studio/scripts/fx_preview.py --sheet out/FX.png --movie out/FX.mp4
 python skills/cinetic-studio/scripts/tempo.py out/FX.mp4 --out out/pace.json --tail 1
 ```
