@@ -174,6 +174,8 @@ export const Words: React.FC<WordsProps> = ({
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
+    // A single animated unit can span several visual lines without using another cue.
+    const wrap = width && by !== 'char';
     const inner = (
       <span
         style={{
@@ -183,7 +185,9 @@ export const Words: React.FC<WordsProps> = ({
           filter: filter || undefined,
           opacity,
           transformOrigin: arrive === 'flip' ? '50% 100%' : '50% 60%',
-          whiteSpace: 'pre',
+          whiteSpace: wrap ? 'pre-wrap' : 'pre',
+          maxWidth: wrap ? width : undefined,
+          lineBreak: wrap ? 'strict' : undefined,
           ...(tail ? accentRest : { color: bornColor, ...(isAccent ? accentStyle : null) }),
         }}
       >
