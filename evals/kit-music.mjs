@@ -39,6 +39,9 @@ test('check compares the available music with its intended window in the rendere
   assert.equal(check(60, 'startFrom={0} endAt={120}'), '');
   assert.equal(check(60, 'endAt={144}'), ''); // the existing 400 ms tolerance
   assert.match(check(60, 'endAt={145}'), /needed until 2\.4 s/);
+  // The same window three frames later: the tolerance does not move with the entry.
+  assert.equal(check(60, 'enterAt={3} endAt={147}'), '');
+  assert.match(check(60, 'enterAt={3} endAt={148}'), /runs out/);
   assert.match(check(60, 'endAt={180}'), /runs out at 2\.0 s/);
   assert.equal(check(60, 'startFrom={0} enterAt={T.intro}'), '');
   assert.equal(check(60, 'startFrom={offset}'), '');

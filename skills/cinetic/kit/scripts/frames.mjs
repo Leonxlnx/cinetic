@@ -162,7 +162,8 @@ function musicRunsOut(sources, dur, fps) {
       const len = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', track], { encoding: 'utf8' }).stdout);
       if (!Number.isFinite(len)) continue;
       const until = enter + Math.max(0, len - Math.round(start * fps) / fps);
-      if (until < end - 0.4) out.push(`music: ${file} runs out at ${until.toFixed(1)} s but is needed until ${end.toFixed(1)} s (the track is ${len.toFixed(1)} s long and starts at ${start} s): choose a longer track or an earlier start (sfx.mjs fit)`);
+      // Whole microseconds: in seconds, a window that is exactly 400 ms short can look longer at a later entry.
+      if (Math.round((end - until) * 1e6) > 400_000) out.push(`music: ${file} runs out at ${until.toFixed(1)} s but is needed until ${end.toFixed(1)} s (the track is ${len.toFixed(1)} s long and starts at ${start} s): choose a longer track or an earlier start (sfx.mjs fit)`);
     }
   }
   return out;
