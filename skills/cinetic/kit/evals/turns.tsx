@@ -21,6 +21,7 @@ const panels = [
   ...corner.map(panel => ({ panel, frame: 4 })),
   ...corner.map(panel => ({ panel, frame: 19 })),
   { panel: <Iris {...props} x={45} y={80} ring="#00ff00" />, frame: 10 },
+  { panel: <Push {...props} dur={8} curve={t => t} smear={0} />, frame: 1 },
 ];
 
 const Turns = () => (

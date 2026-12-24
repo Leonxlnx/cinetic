@@ -12,7 +12,7 @@
 // Each takes the outgoing shot as `from`, the incoming as `to`, a start frame and a duration. Put them in a
 // Sequence that spans both shots, or render `from`/`to` yourself and use the progress helpers.
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, usePixelDensity, useVideoConfig } from 'remotion';
 import { at, clamp, ease, logScale, mix, rand, type Ease } from './motion';
 
 type TurnProps = { from: React.ReactNode; to: React.ReactNode; start: number; dur?: number; curve?: Ease };
@@ -160,6 +160,7 @@ export const Pixelate: React.FC<TurnProps & { max?: number }> = ({ from, to, sta
 export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'; smear?: number }> = ({ from, to, start, dur = 16, curve = ease.inOut, dir = 'left', smear = 18 }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
+  const density = usePixelDensity();
   const p = at(frame, start, dur, curve);
   if (p <= 0) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
@@ -168,7 +169,9 @@ export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'
   const horiz = dir === 'left' || dir === 'right';
   const sign = dir === 'left' || dir === 'up' ? -1 : 1;
   const size = horiz ? width : height;
-  const off = sign * p * size;
+  // Without smear the edges abut. Align them to an output pixel so neither edge blends with the backdrop.
+  const travel = p * size;
+  const off = sign * (smear === 0 ? Math.round(travel * density) / density : travel);
   const t = (o: number) => (horiz ? `translateX(${o}px)` : `translateY(${o}px)`);
   // directional blur: scale-stretch trick (cheap) along the axis plus a light blur
   const stretch = 1 + blur * 0.004;

@@ -10,7 +10,7 @@ const cli = path.join(path.dirname(createRequire(import.meta.url).resolve('@remo
 const browser = process.env.CINETIC_BROWSER ? [`--browser-executable=${process.env.CINETIC_BROWSER}`] : [];
 const dir = mkdtempSync(path.join(tmpdir(), 'turns-'));
 const file = path.join(dir, 'sheet.png');
-const panels = 13;
+const panels = 14;
 const bytes = panels * 180 * 320 * 3;
 let rgb;
 try {
@@ -41,3 +41,5 @@ for (const sign of [-1, 1]) {
   assert.equal(pixel(12, 45, 80 + sign * 35), blue, 'The opening stays centered at (45, 80)');
   assert.ok((pixel(12, 45, 80 + sign * 39) & 0x00ff00) > 0, 'The ring follows the opening');
 }
+// A 22.5px push must not expose the pink background between two opaque shots.
+assert.equal(pixel(13, 157, 160) & 0x00ff00, 0, 'No seam at a fractional offset');
