@@ -144,7 +144,10 @@ function drawStrip(box,film){
 }
 function notice(s=''){$('remarks').textContent=s;$('remarks').hidden=!s}
 function fit(){
- let limit=Math.min(face.clientWidth*.065,face.clientHeight*.65/Math.max(1,face.children.length));
+ const count=face.children.length;
+ // At 1.25 line height the type can take 81.25% of the screen. Share the rest across all gaps.
+ face.style.rowGap=Math.min(3,18/Math.max(1,count-1))+'%';
+ const limit=Math.min(face.clientWidth*.065,face.clientHeight*.65/Math.max(1,count));
  for(const item of face.children){
   item.style.fontSize=limit+'px';item.style.maxWidth='none';
   const w=item.getBoundingClientRect().width;

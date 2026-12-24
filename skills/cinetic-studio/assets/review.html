@@ -56,7 +56,7 @@ video[hidden],#ab[hidden]{display:none}
 #compareNote{color:var(--hint);font-size:12px;margin:6px 0 0}#compareNote:empty{display:none}
 #solo{color:var(--mint);font-size:13px;border:1px solid #406a64}
 #solo[aria-pressed=true]{background:var(--mint);color:#082925}
-#rehearsal{display:grid;position:absolute;inset:0;place-content:center;background:#101114;text-align:center;padding:5%;font-size:clamp(20px,3vw,54px);line-height:1.28;letter-spacing:-.03em;white-space:pre-line;overflow-wrap:anywhere;cursor:pointer}
+#rehearsal{display:grid;position:absolute;inset:0;place-content:center;background:#101114;text-align:center;padding:0 5%;font-size:clamp(20px,3vw,54px);line-height:1.28;letter-spacing:-.03em;white-space:pre-line;overflow-wrap:anywhere;cursor:pointer}
 #rehearsal[hidden]{display:none}
 #rehearsal:empty:after{content:"No editorial words";color:var(--hint);font-size:13px;letter-spacing:normal}
 #missing{z-index:2}
@@ -140,10 +140,26 @@ const lists={events:rows,cues:contacts,edit:sections,reads,script:words};
 const isRead=()=>tab==='reads'||tab==='script';
 const solo=q('solo'),stage=q('rehearsal');
 q('script').hidden=solo.hidden=!words.length;
+function fitWords(){
+ if(stage.hidden||!stage.textContent)return;
+ stage.style.fontSize='';
+ // A smaller size can remove whole rows of wrapped text. Measure again after each change.
+ const range=document.createRange();range.selectNodeContents(stage);
+ const height=stage.clientHeight;
+ if(range.getBoundingClientRect().height<=height)return;
+ let lo=0,hi=parseFloat(getComputedStyle(stage).fontSize);
+ for(let i=0;i<7;i++){
+  const size=(lo+hi)/2;
+  stage.style.fontSize=size+'px';
+  if(range.getBoundingClientRect().height<=height*.97)lo=size;else hi=size
+ }
+ stage.style.fontSize=lo+'px';
+}
+new ResizeObserver(fitWords).observe(stage);
 function rehearse(){
  if(stage.hidden)return;
  const text=words.filter(([a,,,b])=>a<=cur&&cur<=b).map(v=>v[1]).join('\n');
- if(stage.textContent!==text)stage.textContent=text;
+ if(stage.textContent!==text){stage.textContent=text;fitWords()}
 }
 solo.onclick=()=>{stage.hidden=!stage.hidden;pressed('solo',!stage.hidden);rehearse()};
 stage.onclick=()=>toggle();
