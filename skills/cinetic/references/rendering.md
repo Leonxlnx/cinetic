@@ -52,6 +52,10 @@ when a type or turn piece is placed more than twice, and when a words-led `BRIEF
 ending is measured from the film's `LOCKUP` or `T.lockup` frame when it has one ([kit.md](kit.md#10-project-layout-and-scripts)). It fails a file that is
   silent (under about -45 LUFS, or no sound at all) while the film's code plays cues or music: the sound insert failed;
   `--silent` for a film meant to be silent.
+  For a literal `<Music src="music/bed.mp3" enterAt={60} endAt={180} />`, `check` compares the available
+  recording with the interval from frame 60 to 180 at the rendered rate. `startFrom` is in seconds and defaults
+  to zero. Without `endAt`, the bed should last to the end of the picture. Check computed timings such as
+  `enterAt={T.land}` by ear: this source check skips expressions and spread props.
 - `mux` joins parts and lays one sound under them, cut to the picture's length (joining never lengthens the film); an
   mp4 passed as `--audio` is the sound source, not a picture part.
 

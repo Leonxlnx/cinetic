@@ -140,28 +140,30 @@ const loudness = (file) => {
   return { I: num(/I:\s+-?[\d.]+ LUFS/g), TP: num(/Peak:\s+-?[\d.]+ dBFS/g) };
 };
 
-/**
- * A bed that runs out before the film does is silence no render reports. Reads the film's <Music> tags (literal src,
- * startFrom and enterAt only) and compares the track's length with the film's.
- */
-function musicRunsOut(dur) {
-  const dir = path.join(process.cwd(), 'src', 'films', film);
+/** Music takes a source offset in seconds but schedules its entry and fade in film frames. */
+function musicRunsOut(sources, dur, fps) {
   const out = [];
-  if (!fs.existsSync(dir)) return out;
-  for (const f of fs.readdirSync(dir)) {
-    if (!/\.tsx?$/.test(f)) continue;
-    const src = fs.readFileSync(path.join(dir, f), 'utf8');
-    for (const m of src.matchAll(/<Music\b[\s\S]*?\/>/g)) {
-      const file = m[0].match(/src=["']([^"']+)["']/)?.[1];
-      const start = m[0].match(/startFrom=\{\s*([\d.]+)\s*\}/)?.[1];
-      if (!file || start === undefined) continue;
+  for (const { src } of sources) {
+    for (const [tag] of src.matchAll(/<Music\b[\s\S]*?\/>/g)) {
+      const file = tag.match(/\ssrc\s*=\s*["']([^"']+)["']/)?.[1];
+      if (!file || /\{\s*\.\.\./.test(tag)) continue;
+      // Use Music's defaults only for omitted props. Expressions like enterAt={T.land}
+      // cannot be timed here: don't turn an unknown entry or fade into a failed check.
+      const literal = (name, fallback) => {
+        const prop = new RegExp(String.raw`\s${name}\b(?:\s*=\s*\{\s*(\d*\.?\d+)\s*\})?`).exec(tag);
+        return prop ? Number(prop[1]) : fallback;
+      };
+      const start = literal('startFrom', 0);
+      const enter = literal('enterAt', 0) / fps;
+      const end = Math.min(dur, literal('endAt', dur * fps) / fps);
+      if (![start, enter, end].every(Number.isFinite) || enter >= end) continue;
       const track = path.join(process.cwd(), 'public', file);
       if (!fs.existsSync(track)) continue;
       const len = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', track], { encoding: 'utf8' }).stdout);
       if (!Number.isFinite(len)) continue;
-      const enter = Number(m[0].match(/enterAt=\{\s*([\d.]+)\s*\}/)?.[1] ?? 0) / 30;
-      const until = enter + len - Number(start);
-      if (until < dur - 0.4) out.push(`music: ${file} runs out at ${Math.max(0, until).toFixed(1)} s of the ${dur.toFixed(1)} s film (the track is ${len.toFixed(0)} s long and starts at ${start} s): start it earlier (sfx.mjs fit finds the start)`);
+      const until = enter + Math.max(0, len - Math.round(start * fps) / fps);
+      // Whole microseconds: in seconds, a window that is exactly 400 ms short can look longer at a later entry.
+      if (Math.round((end - until) * 1e6) > 400_000) out.push(`music: ${file} runs out at ${until.toFixed(1)} s but is needed until ${end.toFixed(1)} s (the track is ${len.toFixed(1)} s long and starts at ${start} s): choose a longer track or an earlier start (sfx.mjs fit)`);
     }
   }
   return out;
@@ -1072,7 +1074,7 @@ async function checkFilm(file, lockupS, format = 'launch', silentOk = false, loc
   if (isPreview && Number.isFinite(snd.TP) && snd.TP > -1) console.log('  (a preview is not limited: judge loudness and true peak on the muxed master)');
   if (!isPreview && Number.isFinite(snd.TP) && snd.TP > -1) fails.push(`sound: true peak ${snd.TP.toFixed(1)} dBTP clips; re-mux (frames.mjs mux) or lower the loudest cue`);
   if (!isPreview && Number.isFinite(snd.I) && (snd.I > -13 || snd.I < -20)) fails.push(`sound: ${snd.I.toFixed(1)} LUFS is off the -16 LUFS target`);
-  if (!loop) fails.push(...musicRunsOut(dur));
+  if (!loop) fails.push(...musicRunsOut(sources, mdata.duration, mdata.fps));
   // a film whose code plays sound but whose file is silent: the sound never reached the render
   const silentFile = !Number.isFinite(snd.I) || snd.I < -45;
   if (!loop && !silentOk && wantsSound && silentFile) fails.push(`silent: src/films/${film} plays sound (Cues, Music or Sfx) but ${path.basename(file)} is silent (${Number.isFinite(snd.I) ? `${snd.I.toFixed(1)} LUFS` : 'no audio stream'}): the sound insert failed (a part rendered --muted, parts joined without --audio, a file missing from public/sfx or public/music); render the sound (frames.mjs audio) and mux it, or pass --silent for a film meant to be silent`);
