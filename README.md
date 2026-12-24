@@ -14,9 +14,9 @@
   <a href="https://github.com/sponsors/Leonxlnx"><img src=".github/sponsor.svg" alt="Sponsor Leon Lin on GitHub"></a>
 </p>
 
-**Cinetic v3** is a motion design skill for coding agents. Give your agent a brief for a launch, a feature demo, a product update or an explainer. Cinetic Studio helps it write the script, animate the artwork, cut to music and check the export. You get the film **and the code to change it**.
+**Cinetic Studio** is a motion design skill for coding agents. Give your agent a brief for a launch, a feature demo, a product update or an explainer. Cinetic Studio helps it write the script, animate the artwork, cut to music and check the export. You get the film **and the code to change it**.
 
-This one-minute showcase was made with Studio. The clips are examples of films you can make.
+The one-minute film above introduced v3. In **Studio 3.1**, try [building a story inside a line of type](skills/cinetic-studio/references/motion-design.md). In a launch for a speech editor, the gap between “about” and “timing” can grow into the silence in a recording. The editor closes the gap. Then you hear the joke again.
 
 <p align="center">
   <a href="#install-studio">Install Studio</a> ·
@@ -27,13 +27,15 @@ This one-minute showcase was made with Studio. The clips are examples of films y
 
 ## Install Studio
 
-Choose one installation method. For the standalone skill, run this in your terminal.
+For the version in this checkout, copy [`skills/cinetic-studio`](skills/cinetic-studio) into your agent’s skills directory. Keep the folder name and contents intact.
+
+For the version on the default branch, run this in your terminal.
 
 ```sh
 npx skills add Leonxlnx/cinetic --skill cinetic-studio
 ```
 
-Or copy [`skills/cinetic-studio`](skills/cinetic-studio) into your agent’s skills directory. The [v3 download](https://github.com/Leonxlnx/cinetic/releases/tag/v3.0.0) contains the same folder as a ZIP and a `.skill` file. Pick one. Keep the folder name and contents intact.
+The [published downloads](https://github.com/Leonxlnx/cinetic/releases/latest) include a ZIP and a `.skill` file. Pick one installation method.
 
 ### Codex and Claude Code plugins
 
@@ -55,11 +57,13 @@ codex plugin add cinetic@cinetic
 
 ### Rendering locally
 
-**Tools** · The direction guides work with your renderer. The bundled local tools use Python 3.10+ and FFmpeg with libx264 and ffprobe. For the full set, run this in the film project’s Python environment.
+**Tools** · The direction guides work with your renderer. The bundled local tools use Python 3.10+ and FFmpeg with libx264 and ffprobe. For the drawing, audio and review tools, run this in the film project’s Python environment.
 
 ```sh
 python -m pip install numpy scipy skia-python uharfbuzz opencv-python-headless
 ```
+
+For [frame-by-frame Canvas export](skills/cinetic-studio/references/tools.md#export-a-canvas-by-frame), add Python Playwright and a local Chromium browser. Playing the interactive studies only needs a browser.
 
 [Setup details and first commands](docs/studio.md#start-small) · [Read the skill](skills/cinetic-studio/SKILL.md) · [Using your own renderer](skills/cinetic-studio/references/tools.md) · [What’s new](CHANGELOG.md)
 
@@ -85,6 +89,7 @@ Studio can start without a reference. If you have one, tell the agent which mome
 
 | Creative decision | What Studio gives the agent |
 | --- | --- |
+| How can the words change the picture? | [Graphic storytelling](skills/cinetic-studio/references/motion-design.md) with an [eight-second study](skills/cinetic-studio/scripts/graphic_study.py) you can edit locally |
 | What should move first? | [Launch direction](skills/cinetic-studio/references/launch.md) and a [timed script rehearsal](skills/cinetic-studio/references/tools.md#play-the-words-before-there-is-a-movie) |
 | What stays in place through a cut? | [Lettering and motion](skills/cinetic-studio/references/type-and-vfx.md) with measured baselines, outlines and spacing |
 | How can one shot become another? | [Eight compositing effects](skills/cinetic-studio/references/effects.md) with runnable examples, masks and timing |
@@ -93,7 +98,23 @@ Studio can start without a reference. If you have one, tell the agent which mome
 
 ### See the effects in motion
 
-From a checkout, render a silent test and a contact sheet with the optional dependencies installed. These commands write to `out/` in the current directory.
+**Four studies you can play immediately.** Open [studies.html](skills/cinetic-studio/assets/studies.html) locally in your browser. Watch a picture fit into a sentence, a digit change with the sky and a missing word turn into an Undo arrow. In **Stagger**, change one timing control and see a word turn into a wave. [Step through the cuts](docs/studio.md#open-a-study) or hide the type and see what the drawings tell you on their own.
+
+**How do you search for a sound?** Open [Phrasing](skills/cinetic-studio/assets/phrasing.html) to try your own words, font and recording. Drag a word to its cue. Compare two timings on the same beat. Save a playable HTML shot or take the Python animation into your film.
+
+**Which blue looks lighter?** Watch a word split into two identical samples. The colors behind them switch places. Render the [study](docs/studio.md#animate-a-question) from a checkout with the local tools above. Substitute your path to a sans font. Outputs go to `out/` in the current directory.
+
+```sh
+python skills/cinetic-studio/scripts/graphic_study.py --font "fonts/Medium.ttf" --sheet out/Blue.png --movie out/Blue.mp4
+```
+
+**What did we decide?** In [Threadway](docs/studio.md#follow-a-decision), one line of conversation becomes a decision, a link to the original message and a follow-up assigned to Sam. Try the 14-second launch with your own font.
+
+```sh
+python skills/cinetic-studio/scripts/launch_study.py --font "fonts/Medium.ttf" --sheet out/Threadway.png --movie out/Threadway.mp4
+```
+
+For a tour of the compositing tools, run the effects preview.
 
 ```sh
 python skills/cinetic-studio/scripts/fx_preview.py --sheet out/FX.png --movie out/FX.mp4
@@ -104,7 +125,7 @@ Try `tempo.py` on a rough cut next. Play the quietest passage against the busies
 
 ## Contributing
 
-Run `python evals/studio.py` to test an isolated copy of Studio, including the compositor, lettering, audio comparisons, encoding and export review. Add `--pack cinetic-studio.zip` to save the tested folder at a new path. CI also checks the existing Remotion kit. [Development notes](docs/studio-previews.md) cover the seven previews. [Release checks](docs/release/README.md) explain how to build and verify the downloads locally.
+Run `python evals/studio.py` to test an isolated copy of Studio, including the compositor, lettering, audio comparisons, encoding and export review. Add `--pack cinetic-studio.zip` to save the tested folder at a new path. CI also checks the existing Remotion kit. [Field tests](docs/studio-previews.md#studio-31-field-tests) cover four rough cuts and a way to try a fresh brief. [Release checks](docs/release/README.md) explain how to build and verify the downloads locally.
 
 ## License
 

@@ -20,20 +20,30 @@ FILES = (
     "agents/openai.yaml",
     "assets/listen.html",
     "assets/pair.html",
+    "assets/phrasing.html",
     "assets/review.html",
     "assets/script.html",
+    "assets/sequence.html",
+    "assets/studies.html",
     "references/catalog.json",
     "references/directing.md",
     "references/effects.md",
+    "references/graphic-tools.md",
     "references/launch.md",
+    "references/motion-design.md",
     "references/tools.md",
     "references/type-and-vfx.md",
+    "scripts/canvas_movie.py",
     "scripts/fx.py",
     "scripts/fx_preview.py",
+    "scripts/graphic.py",
+    "scripts/graphic_study.py",
     "scripts/kinetic.py",
+    "scripts/launch_study.py",
     "scripts/lettering.py",
     "scripts/listen.py",
     "scripts/motion.py",
+    "scripts/reflow.py",
     "scripts/review.py",
     "scripts/rhythm.py",
     "scripts/sound.py",
@@ -285,6 +295,7 @@ def exercise(root, font):
     import lettering as lt
     import listen
     import motion
+    import reflow
     import review
     import rhythm
     import skia as sk
@@ -297,6 +308,27 @@ def exercise(root, font):
         )
 
     check_motion_tools(root, cli)
+    print("Checking a collection against a protected line")
+    mask = np.ones((270, 480), dtype=bool)
+    mask[96:174, 90:390] = False
+    dest = reflow.sites(mask, 12, radius=18, gap=4)
+    start = np.array([(x, y) for y in (18, 252) for x in range(40, 480, 80)])
+    order = reflow.assign(start, dest, pins=[(0, 8)])
+    path = reflow.Routes(start, dest[order], protect=(100, 106, 380, 164), pad=24)
+    assert np.array_equal(path.at(1)[0], dest[8])
+    assert not reflow.encounters(dest, dest, 18)
+    for t in np.linspace(0, 1, 100):
+        p = path.at(t)
+        assert np.all(np.any(np.abs(p - [240, 135]) >= [158, 47], axis=1))
+    print("Drawing the silent graphic study from the extracted skill")
+    board = root / "comparison sheet.png"
+    cli("graphic_study.py", "--font", font, "--sheet", board)
+    assert board.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    print("Drawing the launch from the extracted skill")
+    launch = root / "launch sheet.png"
+    cli("launch_study.py", "--font", font, "--sheet", launch)
+    film = sk.Image.MakeFromEncoded(launch.read_bytes())
+    assert film and (film.width(), film.height()) == (1296, 736)
     print("Checking shaped title motion, matched pixels and script intervals")
     line = kt.title(font, "Take it or leave it", size=118)
     groups = kt.Phrase(line, ["Take it", "or", "leave it"])
@@ -582,6 +614,9 @@ def exercise(root, font):
         revision="timestamps",
     )
     assert [b - a for a, b, _ in parts] == [59, 59, 2]
+    selected = root / "selected.mp4"
+    frozen = [(i, j, next((root / "cache").glob(f"*/{i}-{j}-*.mp4"))) for i, j, _ in parts]
+    assert st.stitch(frozen, selected, fps=60) == 120
     clocks = json.loads(
         subprocess.check_output(
             [
@@ -620,7 +655,8 @@ def exercise(root, font):
     assert tuned.contact()["peak_ms"] == 0 and take.hit_ms == 3
     dry[1920, :] = dry[1200, :]
     assert st.contact(dry, 0.025)["status"] == "multiple"
-    st.finish(picture, movie, 2, 60, stereo, [tuned])
+    info = st.finish(picture, movie, 2, 60, stereo, [tuned])
+    assert info["true_peak_dbtp"] == listen.meter(movie)["peak"] <= -1.
     levels = st.audition([(movie, 0.05), (movie, 0.40)], root / "listen.wav", seconds=1.4)
     assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
     assert abs(levels[1]["at_s"] - 1.9) < 1e-6
@@ -743,8 +779,8 @@ def exercise(root, font):
     # The first line holds beyond the end of the second. Its final
     # pictures arrive last in decode order, in the first sheet row.
     letters = json.loads(json.dumps(plan))
-    letters[0].update(readable=0, read_until=120, line="Hold")
-    letters[1].update(readable=59, read_until=60, line="Slide")
+    letters[0].update(readable=0, read_until=120, line="Hold", lead="type", join=[0, 7, 100])
+    letters[1].update(readable=59, read_until=60, line="Slide", lead="image", join=[58, 59, 60])
     lines_path = root / "overlap.json"
     lines_path.write_text(json.dumps(letters), encoding="utf-8")
     mapped = review.edit_plan(lines_path, 120, 60, launch=True)
@@ -756,6 +792,12 @@ def exercise(root, font):
     assert s["frames_in_reading_order"] == [0, 0, 59, 119, 119, 58, 59, 59, 59, 60]
     tile = (words_dir / s["file"]).read_bytes()
     assert tile.startswith(b"\x89PNG") and int.from_bytes(tile[20:24], "big") == 188
+    seam = next(row for row in sheets if "join_rows" in row)
+    assert seam["join_rows"] == [0, 1] and seam["cols"] == 7
+    assert seam["frames_in_reading_order"] == [
+        0, 3, 6, 7, 8, 54, 100, 58, 58, 58, 59, 60, 60, 60
+    ]
+    assert (words_dir / seam["file"]).read_bytes().startswith(b"\x89PNG")
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
     report_path = root / "study.json"
@@ -781,9 +823,14 @@ def exercise(root, font):
     assert study._ink_box(sample_box, [.45, .35, .66, .7], "dark")["touches_region"]
     sheets = root / "step inside"
     cli("study.py", movie, "--every", "2", "--span", "7", "37", "--panel", "all",
-        "--region", ".1", ".1", ".9", ".9", "--ink", "dark", "--out", sheets)
+        "--region", ".1", ".1", ".9", ".9", "--ink", "dark", "--html", "--out", sheets)
     study_bytes = (sheets / "sequence.json").read_bytes()
     record = json.loads(study_bytes)[0]
+    page = (sheets / "index.html").read_text("utf-8")
+    assert '"__SEQUENCE__"' not in page and str(root) not in page
+    payload = re.search(r'<script type="application/json" id="sources">(.+?)</script>', page)
+    assert payload and json.loads(payload[1]) == [record]
+    assert abs(record["stop_time"] - 37 / 60) < .00001
     assert list(record["views"]) == ["tl", "tr", "bl", "br"]
     assert record["first"] == 7 and record["stop"] == 37
     assert abs(record["times"][0] - 7 / 60) < .00001
@@ -792,7 +839,17 @@ def exercise(root, font):
         assert part["frames"] == list(range(7, 37, 2)) and part["extra"][-1] == 36
         assert not set(part["frames"]) & set(part["extra"])
         assert len(part["ink"]) == len(part["motion"]) == 30
-        for sheet in part["sheets"] + part["checks"]:
+        w, h = record["preview"]
+        assert part["cell"] == [max(136, w) + 4, h + 20]
+        zones = part["zones"]
+        assert len(zones["inside"]) == len(zones["outside"]) == 30
+        assert zones["inside"][0] == zones["outside"][0] == 0
+        assert all(7 < frame < 37 for frame in zones["frames"].values())
+        assert list(zones["closeups"]) == list(zones["frames"])
+        for j, (left, top, stride) in enumerate(zones["closeups"].values()):
+            assert 2 * left + 3 * w + 8 == max(136, 3 * w + 8) + 4
+            assert top == j * (h + 20) and stride == w + 4
+        for sheet in part["sheets"] + part["checks"] + zones["sheets"]:
             assert (sheets / sheet).read_bytes().startswith(b"\x89PNG")
     try:
         study.sequence([movie], sheets, 1)

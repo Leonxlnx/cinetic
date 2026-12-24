@@ -86,6 +86,33 @@ move = fx.Transfer(alpha_a, alpha_b, count=4400, bend=(32, -24),
 plate = fx.matte(ground, foreground, move.at(t, sigma=1.35))
 ```
 
+### Leave a trail
+
+Choose one physical consequence of the action. A dragged word can leave thin streaks behind the actual strokes. A whispered syllable might shed a little of its ink as it falls silent. Keep the settled title sharp. Isolate a padded crop and reuse the same samples through the shot.
+
+```python
+import numpy as np
+import fx
+
+def weather(alpha):
+    # alpha is a padded, local 0..1 mask. Set this up once.
+    random = np.random.default_rng(128)
+    lengths = 6 + 86 * random.random(alpha.shape[0])**3
+    behind = fx.wake(alpha, lengths, direction=1)
+    xy = fx.ink_points(alpha, 4000, seed=3)
+    drift = random.uniform([-10, -52], [10, -4], xy.shape)
+
+    def lift(t):
+        grains = fx.deposit(xy + t*drift, alpha.shape, weight=4*t*(1-t))
+        return 1 - np.exp(-grains)
+
+    return np.maximum(behind - alpha, 0), lift
+```
+
+`wake` uses one distance per row, measured in pixels for a fall to 1/e. A single distance also works. A rightward move trails to the left. For upward motion set `axis="y", direction=-1` and use one distance per column. Travel with the moving outline and ramp the effect down as speed falls.
+
+`ink_points` returns fractional pixel indices (x, y). The center of the upper left pixel is (0, 0). `deposit` distributes them over neighboring pixels in a (height, width) crop. Overlaps can exceed one. The example compresses that density to coverage. Use one nonnegative weight or a weight per point. Make room for drift, including any blur. Use [graphic.cover](graphic-tools.md#paint-moving-ink) for colored ink or `fx.matte` for two image plates. Check the compressed preview for flicker and lost fine detail.
+
 ### Focus
 
 For a new word group, give its last position to the typesetter first. Bring in the grouped ink on the established baseline. Keep the rest of the line sharp. For a larger change in depth, finish the focus shift on a selection as something nearer passes out of frame. Keep the incoming layer absent until its start frame. At zero it is already visible. For a run crossing another element, [check the actual ink](type-and-vfx.md#protect-a-line-while-something-crosses-it).

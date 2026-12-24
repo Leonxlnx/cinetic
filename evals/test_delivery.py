@@ -75,12 +75,26 @@ class LaunchStudyTests(unittest.TestCase):
     def test_release_manifest(self):
         # The media files live on a separate branch. Their names and hashes
         # are part of the checkout and can be validated without a download.
-        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text("utf-8"))
-        media = release.manifest_for("v" + plugin["version"])
+        # The README showcase belongs to the v3 launch even in newer checkouts.
+        media = release.manifest_for("v3.0.0")
+        self.assertEqual(len(media), 4)
         self.assertEqual(len(set(media.values())), len(media))
         readme = (ROOT / "README.md").read_text("utf-8")
         for filename in media:
             self.assertIn("/media/" + filename, readme)
+
+    def test_current_notes_and_package(self):
+        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text("utf-8"))
+        tag = "v" + plugin["version"]
+        self.assertTrue(release.notes_for(tag).strip())
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()):
+            dist = Path(temp) / "build"
+            release.assemble(tag, dist)
+            archive = dist / "assets" / "cinetic-studio.zip"
+            self.assertEqual(archive.read_bytes(), archive.with_suffix(".skill").read_bytes())
+            with ZipFile(archive) as packed:
+                self.assertEqual(set(packed.namelist()), {"cinetic-studio/" + s for s in FILES})
+                self.assertEqual(len(packed.namelist()), len(FILES))
 
 
 class ReleaseTests(unittest.TestCase):

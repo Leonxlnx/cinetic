@@ -8,6 +8,34 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+## [3.1.0] - Unreleased
+
+**Studio 3.1 brings the story into the lettering.** A question can turn into a live comparison. A gap between words can open into the pause you are about to edit. The same words can carry the result back out of the interface.
+
+### Added
+
+- Open `assets/studies.html` in the installed folder for four interactive motion studies. Play them offline, step through a transition or isolate the lettering and artwork. Vary the delay in Stagger to see nine identical jumps become one wave.
+- Export any of the four studies or your own local Canvas drawing to a still or silent MP4 with `canvas_movie.py`. The optional Playwright exporter accepts frame ranges, respects shot boundaries, tests a backwards seek and can combine several samples per frame.
+- Rehearse one line in `assets/phrasing.html` with your own font and recording. Drag groups against the waveform, compare two timings, save a silent HTML shot with transparent lettering masks or copy the Python animation. In `kinetic.Phrase.read`, the optional `move` duration lets a line make room independently of the arriving ink.
+- A guide to graphic storytelling covers writing for movement, readable phrasing through fast changes, depth through occlusion and directing several features as one story.
+- The optional `graphic.py` tools open space inside a shaped line, carry type along a curve or on a bending illustration, expose moving lettering independently of the background, track the focus through uneven accents, join ink, animate a shared edge and deform vector lettering locally.
+- With `Ribbon.prepare`, the tip can reveal a painting in drawing order through a crossing. Use `Bend` to straighten the very same stroke into a timeline while keeping a chosen point under the pen.
+- Use `graphic_study.py --ink` with your own font and `--sheet` to compare full ink bleed with `bridge`, which preserves fine strokes while two shapes meet.
+- Keep part of a line while several words change with `Rewrite`. Let a word change weight without disturbing its baseline or the gaps to its neighbors with `emphasize`. Match points on two contours with `Morph`. Build a trail or a spray from real ink with `fx.wake`, `fx.ink_points` and `fx.deposit`.
+- Arrange a collection around a protected line with `reflow.py`. Keep chosen items in the right places, bend their routes around the words and check for collisions between frames.
+- Render the eight-second color study with `python skills/cinetic-studio/scripts/graphic_study.py --font "fonts/Medium.ttf" --sheet out/study.png --movie out/study.mp4` from a checkout. Supply the path to your own sans font and use fresh output paths. The study is silent.
+- Follow a decision through a fourteen-second silent launch with `launch_study.py`. The words leave two illustrated portraits, open their source and rearrange into a task. Render a contact sheet or a 60 fps MP4 with your own sans font.
+- Fit a frame inside painted ink with `lettering.ink_window`. Resolve overlapping paths before matching the outside and inside of a letter with `graphic.outlines(resolve=True)`.
+- `study.py --every 2 --region .22 .4 .78 .6` compares movement inside a reading area with movement around it. It also checks the frames between regular samples. Add `--html` to play the sheets offline, measure a hold and inspect the strongest change in either area.
+- The review player loops the approach, contact and result of a transition across edits. Inspect neighboring frames and compare the intended contact to the largest picture change. An optional `lead` per beat helps spot runs of headings, interfaces or objects.
+- `graphic.contacts` finds pairs of filled paths that share pixels or come too close. `graphic.visibility` checks the uncovered fraction of a word. `graphic.seam` compares the same moment on both sides of a cut and can save the difference alongside the two frames.
+
+### Changed
+
+- `stage.finish` checks decoded AAC true peak. When the codec raises a peak above the chosen ceiling, the mixer trims from original PCM, copies the picture and reports the measured result.
+- Software launches and open motion design briefs begin with the relationship between the words, visual action and result. Explicit walkthroughs keep the steps. Photographic and physical ads keep the subject and lighting in charge.
+- The standalone download and both plugins include the same Studio skill. Existing Cinetic 2 projects retain their Remotion workflow.
+
 ## [3.0.0]
 
 **Cinetic v3 brings motion design to coding agents.** Start with a brief. Studio helps the agent plan a sequence, animate the artwork, time it to music and check the export. You get a movie and an editable project.
@@ -578,6 +606,7 @@ First version: a skill for directing, building and rendering launch films, produ
 - Evals: three briefs (a feature loop, a launch teaser and a logo sting), each with objective checks (size, duration, 60 fps and BT.709 tags, plus true peak on the two with sound and loudness on the teaser) and visual ones, used to compare runs with and without the skill.
 
 [Unreleased]: https://github.com/Leonxlnx/cinetic/compare/v3.0.0...HEAD
+[3.1.0]: https://github.com/Leonxlnx/cinetic/compare/v3.0.0...HEAD
 [3.0.0]: https://github.com/Leonxlnx/cinetic/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/Leonxlnx/cinetic/compare/v1.5.1...v2.0.0
 [1.5.1]: https://github.com/Leonxlnx/cinetic/compare/v1.5.0...v1.5.1
