@@ -1417,7 +1417,8 @@ if (cmd === 'sheet') {
   const count = Math.max(1, Math.min(36, Math.ceil(dur * fps)));
   const cols = count <= 12 ? Math.min(4, count) : 6;
   const rows = Math.ceil(count / cols);
-  run('ffmpeg', ['-v', 'error', '-y', '-ss', at, '-t', String(dur), '-i', src, '-vf', `fps=${fps}:eof_action=pass,scale=${cols === 6 ? 320 : 480}:-2,tile=${cols}x${rows}:padding=2`, '-frames:v', '1', '-q:v', '4', '-threads', '2', out]);
+  // An empty seek can otherwise report success while leaving an older strip in place.
+  run('ffmpeg', ['-v', 'error', '-abort_on', 'empty_output', '-y', '-ss', at, '-t', String(dur), '-i', src, '-vf', `fps=${fps}:eof_action=pass,scale=${cols === 6 ? 320 : 480}:-2,tile=${cols}x${rows}:padding=2`, '-frames:v', '1', '-q:v', '4', '-threads', '2', out]);
   console.log(`strip: ${out}`);
 } else {
   const head = fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n');

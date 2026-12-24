@@ -11,6 +11,22 @@ FRAMES = Path(__file__).resolve().parents[1] / "skills/cinetic/kit/scripts/frame
 
 @unittest.skipUnless(shutil.which("node"), "requires Node.js")
 class Strip(unittest.TestCase):
+    def test_empty_interval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            movie = Path(tmp) / "short.mp4"
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:s=90x160:r=24:d=1",
+                str(movie),
+            ], check=True)
+            strip = Path(tmp) / "strip.png"
+            cmd = ["node", str(FRAMES), "strip", str(movie), "--out", str(strip), "--dur", "0.5"]
+            subprocess.run([*cmd, "--at", "0.5"], check=True, capture_output=True)
+            before = strip.read_bytes()
+            self.assertTrue(before.startswith(b"\x89PNG"))
+            result = subprocess.run([*cmd, "--at", "2"], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(strip.read_bytes(), before)
+
     def test_tail(self):
         with tempfile.TemporaryDirectory() as tmp:
             movie = Path(tmp) / "last half second.mp4"
