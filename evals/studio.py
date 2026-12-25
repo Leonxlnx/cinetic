@@ -769,6 +769,14 @@ def exercise(root, font):
     assert sample["frames"] == 120 and sample["scale_runs"] is None
     assert len(sample["samples"]) == 19
 
+    # Keep changes exactly 0.6 s apart (0.8 to 1.4), but skip the next one at 1.9.
+    def flashes(t, frame):
+        return np.full((48, 64, 3), 255 if 8 <= frame < 14 or frame == 19 else 0, np.uint8)
+
+    cuts = root / "cuts.mp4"
+    st.render(flashes, cuts, 2, 64, 48, 10)
+    assert study.study(cuts, tracking="off")["changes"] == [8, 14]
+
     # Examine an isolated dark value and an empty field at a fixed exposure.
     sample_box = np.full((100, 160, 3), 255, np.uint8)
     band = [.35, .35, .66, .72]
