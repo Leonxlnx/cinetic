@@ -241,10 +241,11 @@ def study(path, tracking="auto"):
     for a, b in itertools.pairwise(shared):
         if times[b["first"]] - times[a["last"]] <= 1.5 and (a["ratio"] < 1) != (b["ratio"] < 1):
             turns.append([a["last"], b["first"]])
+    # Compare at ffprobe timestamp precision so 1.4 - 0.8 counts as a full 0.6 s.
     shortlist = []
     for s in sorted(samples, key=lambda item: -item["area"]):
         j = s["frame"]
-        if s["area"] < 0.015 or any(abs(times[j] - times[f]) < 0.6 for f in shortlist):
+        if s["area"] < 0.015 or any(round(abs(times[j] - times[f]), 6) < 0.6 for f in shortlist):
             continue
         shortlist.append(j)
         if len(shortlist) == 8:
