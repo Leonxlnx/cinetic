@@ -632,6 +632,10 @@ def exercise(root, font):
     assert p.at(.999) == p.at(1) == 0
     assert abs(p.at(1.5) - (20 * np.log10(.1 / 2**.5) + 50) / 30) < .001
     assert rhythm.pressure(opposed, (0, 230)).at(1.5) < 1e-10  # Very small onset leak, then release.
+    # With a 33 ms window, bin 33 is exactly 1000 Hz. Only the lower edge includes it.
+    assert rhythm.pressure(pure, (1000, 1010), window_ms=33).at(.5) > .8
+    with np.testing.assert_raises_regex(ValueError, "No FFT bin"):
+        rhythm.pressure(pure, (990, 1000), window_ms=33)
     for z in (.6, 1., 1.65):
         spring = p.flex(8, z)
         v = spring.at([2.4, .87, 1.5, 5.2])

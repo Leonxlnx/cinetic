@@ -82,7 +82,7 @@ def pressure(samples, band, *, floor_db=-50, top_db=-20, window_ms=30,
             and 0 <= release_ms <= 5000 and math.isfinite(start)):
         raise ValueError("Check band edges, dB thresholds, window, response and time origin.")
     n = round(48 * window_ms)
-    freq = np.fft.rfftfreq(n, 1 / 48000)
+    freq = np.arange(n // 2 + 1, dtype=float) * 48000 / n
     mask = (freq >= low) & ((freq < high) | (high == 24000))
     if not mask.any():
         raise ValueError("No FFT bin in this band. Increase the window or widen the band.")
