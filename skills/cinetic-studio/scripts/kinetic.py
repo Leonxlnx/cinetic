@@ -60,9 +60,8 @@ def alternates(file, lines, *, prefix="", size=88, frame=(1920, 1080), center=(.
     if len(choices) < 2 or not all(isinstance(s, str) and s.strip() and
                                    s == s.strip() and len(s.splitlines()) == 1 for s in choices):
         raise ValueError("Provide at least two single lines, without surrounding whitespace.")
-    if prefix and (prefix.strip() != prefix or
-                   any(s != prefix and not s.startswith(prefix + " ") for s in choices)):
-        raise ValueError("Use a shared prefix ending at a word boundary before a replacement.")
+    if prefix and (prefix.strip() != prefix or any(not s.startswith(prefix) for s in choices)):
+        raise ValueError("Use a shared prefix without surrounding whitespace.")
     w, h = frame
     cx, cy = center
     _check(w, h, cx, cy, margin, size, tracking)
@@ -73,6 +72,7 @@ def alternates(file, lines, *, prefix="", size=88, frame=(1920, 1080), center=(.
     layouts = [lt.shape(file, text, tracking=tracking, axes=axes) for text in choices]
     probes = [line.place(px, 0, 0) for line in layouts]
     if prefix:
+        # select rejects prefixes that split a shaping cluster, even without a space.
         marks = [p.select(prefix) for p in probes]
         # Context-dependent shaping and mixed directions can change the origin.
         a = marks[0]
