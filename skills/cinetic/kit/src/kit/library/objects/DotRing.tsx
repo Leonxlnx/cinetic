@@ -94,7 +94,7 @@ export const DotRing: React.FC<{
       els.push(<path key={`l${k}`} d={arcPath(cx, cy, R, a1 - 0.034, a1)} stroke={light} strokeOpacity={(1 - k / 30) * 0.9} strokeWidth={stroke} fill="none" />);
     }
   }
-  const typed = label && t >= 26 ? label.slice(0, Math.min(label.length, t - 25)) : '';
+  const typed = label && t >= 26 ? Array.from(label).slice(0, t - 25).join('') : '';
   return (
     <AbsoluteFill>
       <svg width={W} height={H} style={{ position: 'absolute', inset: 0 }}>

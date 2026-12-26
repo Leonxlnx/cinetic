@@ -5,6 +5,7 @@ import { typingTimes, useTyped } from '../src/kit/type';
 import { CaretFollow } from '../src/kit/library/type/CaretFollow';
 import { headColour, TypeHead } from '../src/kit/library/type/TypeHead';
 import { CaretCam, caretTimes } from '../src/kit/library/camera/CaretCam';
+import { DotRing } from '../src/kit/library/objects/DotRing';
 import { HandleGather } from '../src/kit/library/ui/HandleGather';
 import { StickyType } from '../src/kit/library/ui/StickyType';
 import { InkTyped, lookDark } from '../src/kit/library/ui/_shared';
@@ -42,13 +43,13 @@ const Check = ({ expected }: { expected: string }) => {
   );
 };
 
-// These three pieces set their own pace. Freeze each on the first visible character.
+// Freeze each piece on its first key. DotRing reserves space for the hidden suffix.
 const cameraKeys = caretTimes(text, 0);
 const FirstKey = () => {
   const row = React.useRef<HTMLDivElement>(null);
   const L = lookDark();
   React.useLayoutEffect(() => {
-    const shown = Array.from(row.current!.children, (cell) => cell.textContent);
+    const shown = Array.from(row.current!.children, (cell) => (cell as HTMLElement).innerText);
     if (shown.some((s) => s !== '𠮷')) throw new Error(`Incomplete first character: ${JSON.stringify(shown)}`);
     if (cameraKeys.join() !== caretTimes('吉野 AI', 0).join()) throw new Error('CaretCam added a keystroke');
   }, []);
@@ -56,6 +57,7 @@ const FirstKey = () => {
     <div ref={row} style={{ position: 'absolute', inset: 0, clipPath: 'inset(340px 0 0)' }}>
       <div><Freeze frame={cameraKeys[0]}><CaretCam text={text} at={0} x={116} y={380} w={180} wideSize={24} /></Freeze></div>
       <div><Freeze frame={3}><StickyType L={L} text={text} at={0} x={300} y={380} size={24} color={L.accent} /></Freeze></div>
+      <div><Freeze frame={26}><DotRing label="𠮷" x={431} y={384} radius={0.08} /></Freeze></div>
       <div><Freeze frame={2}><HandleGather L={L} text={text} at={0} x={550} y={380} size={24} /></Freeze></div>
     </div>
   );
