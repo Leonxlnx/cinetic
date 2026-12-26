@@ -480,6 +480,9 @@ def render(
                 "-i",
                 "pipe:0",
                 "-an",
+                # FFmpeg can infer 120 fps from 120000/1001 raw input. Set the output rate too.
+                "-r",
+                str(fps),
                 "-filter_threads",
                 "2",
                 "-vf",
