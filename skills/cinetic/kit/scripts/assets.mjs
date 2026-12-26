@@ -1230,7 +1230,45 @@ function listLocal(paths) {
   }
   return out;
 }
+// Use one video track for both extraction and packet times. A shorter proxy
+// can precede the default track. Exclude cover art and break ties by area.
+function sheetVideo(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'V', '-show_entries',
+    'stream=index,width,height,duration:stream_disposition=default:format=duration', '-of', 'json', file], { encoding: 'utf8' });
+  if (r.status !== 0) return { stream: 'V:0', duration: 2 };
+  const { streams = [], format } = JSON.parse(r.stdout);
+  const [video] = streams.sort((a, b) =>
+    (b.disposition?.default ?? 0) - (a.disposition?.default ?? 0) || b.width * b.height - a.width * a.height);
+  return { stream: String(video?.index ?? 'V:0'), duration: Number(format?.duration || video?.duration) || 2 };
+}
+// Read packets only after an empty seek. A long audio tail or variable frame spacing
+// makes duration and average fps unreliable. Packets can arrive out of order.
+function lastPicture(file, stream) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', stream, '-show_entries',
+    'packet=pts_time,flags:format=start_time', '-of', 'json=compact=1', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+  if (r.status !== 0) return null;
+  const { packets, format } = JSON.parse(r.stdout);
+  let end = -Infinity;
+  for (const p of packets || []) {
+    if (!p.flags?.includes('D') && Number.isFinite(Number(p.pts_time))) end = Math.max(end, Number(p.pts_time));
+  }
+  if (!Number.isFinite(end)) return null;
+  // Seek by absolute PTS and label the cell relative to the start of the file.
+  return { pts: end, time: Math.max(0, end - (Number(format?.start_time) || 0)) };
+}
 async function cmdSheet(args) {
+  let dir;
+  const framePath = (k, j) => {
+    dir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'cinetic-sheet-'));
+    return path.join(dir, `${k}-${j}.png`);
+  };
+  try {
+    return await renderSheet(args, framePath);
+  } finally {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+async function renderSheet(args, framePath) {
   if (!ffmpegOk()) throw new Error('sheet needs ffmpeg on the PATH');
   if (!args._.length) throw new Usage('sheet needs a results file from search, or image/video files or folders');
   const fromResults = args._.length === 1 && /\.json$/i.test(args._[0]);
@@ -1264,10 +1302,22 @@ async function cmdSheet(args) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const dur = probeFile(f)?.duration || 2;
-      return scanTimes(dur, scan).map((t, j) => {
-        const tmp = path.join(os.tmpdir(), `cinetic-sheet-${process.pid}-${k}-${j}.png`);
-        try { ff(['-ss', t.toFixed(2), '-i', f, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame'); } catch { return { file: null, label: '' }; }
+      const { stream, duration } = sheetVideo(f);
+      let last;
+      return scanTimes(duration, scan).map((t, j) => {
+        const tmp = framePath(k, j);
+        const sample = (...seek) => ff([...seek, '-i', f, '-map', `0:${stream}`, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
+        try {
+          sample('-ss', t.toFixed(2));
+          // A seek beyond the last picture can succeed without writing a PNG.
+          if (!fs.existsSync(tmp)) {
+            if (last === undefined) last = lastPicture(f, stream);
+            if (last === null) return { file: null, label: '' };
+            t = last.time;
+            sample('-seek_timestamp', '1', '-ss', last.pts.toFixed(6));
+          }
+        } catch { return { file: null, label: '' }; }
+        if (!fs.statSync(tmp, { throwIfNoEntry: false })?.size) return { file: null, label: '' };
         return { file: tmp, label: `${k + 1} ${path.basename(f).slice(0, 28)} ${t.toFixed(1)}s` };
       });
     });
