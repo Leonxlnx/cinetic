@@ -8,9 +8,11 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
-## [3.1.0] - Unreleased
+## [3.1.0] - 2026-12-26
 
-**Studio 3.1 brings the story into the lettering.** A question can turn into a live comparison. A gap between words can open into the pause you are about to edit. The same words can carry the result back out of the interface.
+**Cinetic Studio 3.1** lets you put a video inside a word, animate text along a path and time words to a recording. Open <code>assets/phrasing.html</code> in your installed copy to try the timing editor.
+
+[Watch the update](https://raw.githubusercontent.com/Leonxlnx/cinetic/media/cinetic-v3.1-launch.mp4) · [Install Studio](https://github.com/Leonxlnx/cinetic#install-studio) · [Get the film project](https://github.com/Leonxlnx/cinetic/releases/download/v3.1.0/Cinetic-3.1-Source.zip)
 
 ### Added
 
@@ -607,8 +609,8 @@ First version: a skill for directing, building and rendering launch films, produ
 - Guides: timing grid, motion tokens, camera, transitions, product UI, concept and story, copy and type, brand and color, sound, finishing, the Remotion and HyperFrames engines, 16 Chromium rendering traps, and 80 generated-look tells with fixes. `assets/TREATMENT.md` is the Step 1 template.
 - Evals: three briefs (a feature loop, a launch teaser and a logo sting), each with objective checks (size, duration, 60 fps and BT.709 tags, plus true peak on the two with sound and loudness on the teaser) and visual ones, used to compare runs with and without the skill.
 
-[Unreleased]: https://github.com/Leonxlnx/cinetic/compare/v3.0.0...HEAD
-[3.1.0]: https://github.com/Leonxlnx/cinetic/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/Leonxlnx/cinetic/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Leonxlnx/cinetic/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Leonxlnx/cinetic/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/Leonxlnx/cinetic/compare/v1.5.1...v2.0.0
 [1.5.1]: https://github.com/Leonxlnx/cinetic/compare/v1.5.0...v1.5.1

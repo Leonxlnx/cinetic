@@ -24,9 +24,16 @@ Both downloads are identical ZIP archives. Their file list is explicit and each 
 
 To exercise the offline player and the Canvas exporter, run `python evals/studio_browser.py --export` with [the optional browser dependencies](../studio.md#check-the-standalone-pages). These checks use a local browser and temporary projects.
 
-## Verify the original v3 launch film
+## Verify the 3.1 update film
 
-The 3.1 package contains the source for the new studies. It has no separate release media manifest. Keep draft movies, fonts, recordings and reference clips outside the package.
+Use the [3.1 media manifest](v3.1.0.sha256) and the files on the media branch for the film, preview, WebVTT captions and credits. The editable film project is a separate release asset. Keep the installation archive small by leaving footage and recordings outside it.
+
+```sh
+python evals/release.py --tag v3.1.0 --media ../release-media --out dist/complete-31
+(cd dist/complete-31/assets && sha256sum --check SHA256SUMS.txt)
+```
+
+## Verify the original v3 launch film
 
 To reproduce the **3.0.0** media check, run the following from a separate checkout of the original `v3.0.0` tag. Supply a directory containing the four files named in [the v3 media manifest](v3.0.0.sha256). Use the exact bytes, including LF line endings for captions and credits.
 

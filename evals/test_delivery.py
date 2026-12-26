@@ -75,13 +75,14 @@ class LaunchStudyTests(unittest.TestCase):
     def test_release_manifest(self):
         # The media files live on a separate branch. Their names and hashes
         # are part of the checkout and can be validated without a download.
-        # The README showcase belongs to the v3 launch even in newer checkouts.
-        media = release.manifest_for("v3.0.0")
-        self.assertEqual(len(media), 4)
-        self.assertEqual(len(set(media.values())), len(media))
         readme = (ROOT / "README.md").read_text("utf-8")
-        for filename in media:
-            self.assertIn("/media/" + filename, readme)
+        for tag in ("v3.0.0", "v3.1.0"):
+            with self.subTest(tag=tag):
+                media = release.manifest_for(tag)
+                self.assertEqual(len(media), 4)
+                self.assertEqual(len(set(media.values())), len(media))
+                for filename in media:
+                    self.assertIn("/media/" + filename, readme)
 
     def test_current_notes_and_package(self):
         plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text("utf-8"))
