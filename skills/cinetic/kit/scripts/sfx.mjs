@@ -80,6 +80,9 @@ function measureTrack(file) {
     const s = score(l0) * (1 - fr) + score(l0 + 1) * fr + 0.5 * (score(Math.round(lag * 2)) + score(Math.round(lag * 4)));
     if (s > best) { best = s; bestLag = bpm; }
   }
+  if (!(best > 0) || !(bestLag > 0)) {
+    throw new Error(`${path.basename(file)}: no measurable pulse (silent, steady or too short for tempo analysis)`);
+  }
   let bpm = bestLag;
   while (bpm < 85) bpm *= 2;
   while (bpm > 170) bpm /= 2;
