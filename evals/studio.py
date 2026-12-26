@@ -277,6 +277,8 @@ def check_motion_tools(root, cli):
 
 
 def exercise(root, font):
+    from fractions import Fraction
+
     import numpy as np
 
     scripts = root / SKILL.name / "scripts"
@@ -567,6 +569,18 @@ def exercise(root, font):
 
     picture = root / "picture.mp4"
     movie = root / "test.mp4"
+
+    # Raw input at 120000/1001 can be guessed as 120 fps even on a continuous encode.
+    fast = root / "high-rate.mp4"
+    rate = Fraction(120000, 1001)
+    st.render(scene, fast, 1, 160, 90, rate, stop=18)
+    probe = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "stream=time_base:packet=pts",
+        "-of", "json", fast,
+    ]))
+    tick = Fraction(probe["streams"][0]["time_base"])
+    assert sorted(p["pts"] * tick for p in probe["packets"]) == [i / rate for i in range(18)]
+
     # Two frames in the last part exercise the x264 reordering delay at a join.
     parts = st.render(
         scene,
