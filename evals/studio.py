@@ -299,6 +299,37 @@ def check_motion_tools(root, cli):
     assert all(url.startswith("data:image/webp;base64,") for url in row["sheets"])
 
 
+def check_sound_duration(root, cli):
+    """The library and beat grid follow the selected recording, not a longer picture."""
+    library = root / "duration-library.json"
+    for extension in ("wav", "mka", "m4a", "mp4"):
+        recording = root / f"duration.{extension}"
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-n"]
+        if extension == "mp4":
+            cmd += ["-f", "lavfi", "-i", "color=blue:size=100x100:rate=10:duration=2"]
+        cmd += ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1"]
+        if extension == "mp4":
+            cmd += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-threads:v", "1"]
+        cmd += ["-c:a", "aac" if extension in ("m4a", "mp4") else "pcm_s16le", str(recording)]
+        subprocess.run(cmd, check=True)
+        if extension == "mka":
+            probe = json.loads(subprocess.check_output([
+                "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                "stream=duration:format=duration", "-of", "json", str(recording),
+            ]))
+            assert probe["streams"][0].get("duration") in (None, "N/A")
+            assert float(probe["format"]["duration"]) == 1
+        before = hashlib.sha256(recording.read_bytes()).hexdigest()
+        cli("sound.py", "add", "music", extension, "--library", library,
+            "--file", recording, "--credit", "Generated sine", "--terms", "Generated locally",
+            "--bpm", "120", "--zero", "0")
+        grid = cli("sound.py", "grid", "music", extension, "--library", library, "--seconds", "3")
+        assert len(grid.splitlines()) == 2 and grid.splitlines()[-1].endswith("frame 30"), grid
+        book = json.loads(library.read_bytes())
+        assert book["music"][extension]["duration"] == 1
+        assert hashlib.sha256(recording.read_bytes()).hexdigest() == before
+
+
 def exercise(root, font):
     import numpy as np
 
@@ -322,6 +353,7 @@ def exercise(root, font):
             [sys.executable, "-X", "utf8", "-B", scripts / script, *args], cwd=root, encoding="utf-8"
         )
 
+    check_sound_duration(root, cli)
     check_motion_tools(root, cli)
     print("Checking a collection against a protected line")
     mask = np.ones((270, 480), dtype=bool)
