@@ -1234,12 +1234,22 @@ function listLocal(paths) {
 // can precede the default track. Exclude cover art and break ties by area.
 function sheetVideo(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'V', '-show_entries',
-    'stream=index,width,height,duration:stream_disposition=default:format=duration', '-of', 'json', file], { encoding: 'utf8' });
-  if (r.status !== 0) return { stream: 'V:0', duration: 2 };
+    'stream=index,width,height,start_time,duration:stream_disposition=default:stream_tags=DURATION:format=start_time,duration', '-of', 'json', file], { encoding: 'utf8' });
+  if (r.status !== 0) return { stream: 'V:0', start: 0, duration: 2 };
   const { streams = [], format } = JSON.parse(r.stdout);
   const [video] = streams.sort((a, b) =>
     (b.disposition?.default ?? 0) - (a.disposition?.default ?? 0) || b.width * b.height - a.width * a.height);
-  return { stream: String(video?.index ?? 'V:0'), duration: Number(format?.duration || video?.duration) || 2 };
+  // Seek relative to the file start, but spread the cells over the selected picture track.
+  const start = Math.max(0, Number(video?.start_time) - Number(format?.start_time) || 0);
+  let duration = Number(video?.duration);
+  // FFmpeg's WebM muxer writes the end timestamp in DURATION, including any leading gap.
+  const tag = video?.tags?.DURATION;
+  if (!duration && /^\d+:\d\d:\d\d(?:\.\d+)?$/.test(tag)) {
+    const [h, m, s] = tag.split(':').map(Number);
+    duration = h * 3600 + m * 60 + s - (Number(video.start_time) || 0);
+  }
+  if (!(duration > 0)) duration = Number(format?.duration) - start;
+  return { stream: String(video?.index ?? 'V:0'), start, duration: duration > 0 ? duration : 2 };
 }
 // Read packets only after an empty seek. A long audio tail or variable frame spacing
 // makes duration and average fps unreliable. Packets can arrive out of order.
@@ -1302,9 +1312,10 @@ async function renderSheet(args, framePath) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const { stream, duration } = sheetVideo(f);
+      const { stream, start, duration } = sheetVideo(f);
       let last;
-      return scanTimes(duration, scan).map((t, j) => {
+      return scanTimes(duration, scan).map((offset, j) => {
+        let t = start + offset;
         const tmp = framePath(k, j);
         const sample = (...seek) => ff([...seek, '-i', f, '-map', `0:${stream}`, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
         try {

@@ -40,13 +40,41 @@ class AssetSheetTests(unittest.TestCase):
                     self.assertEqual(list(scratch.iterdir()), [keep])
                     self.assertEqual(keep.read_bytes(), b"keep")
 
+    def test_scan_follows_the_picture_interval(self):
+        # The three seconds of video may start late or end before the audio.
+        source = ("color=red:s=90x160:r=10:d=3,"
+                  "drawbox=color=lime:t=fill:enable='between(n,10,19)',"
+                  "drawbox=color=blue:t=fill:enable='gte(n,20)'")
+        for ext, codec, delay, length in (("mp4", "libx264", 0, 12),
+                                          ("mp4", "libx264", 5, 8),
+                                          ("webm", "libvpx-vp9", 2, 12)):
+            with self.subTest(ext=ext, delay=delay), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                clip = root / f"clip.{ext}"
+                subprocess.run([
+                    "ffmpeg", "-v", "error", "-itsoffset", str(delay), "-f", "lavfi", "-i", source,
+                    "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=mono:d={length}",
+                    "-fps_mode", "passthrough", "-c:v", codec, "-threads", "1", clip,
+                ], check=True)
+                subprocess.run([
+                    "node", ASSETS, "sheet", clip, "--scan", "3", "--cell", "160",
+                ], cwd=root, check=True, stdout=subprocess.PIPE)
+                # Read one row through all three cell centres, clear of the labels.
+                row = subprocess.check_output([
+                    "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=iw:1:0:57",
+                    "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+                ])
+                for channel, x in enumerate((92, 264, 436)):
+                    rgb = row[3 * x:3 * x + 3]
+                    self.assertGreater(rgb[channel], max(rgb[:channel] + rgb[channel + 1:]) + 100)
+
     def test_empty_seek_uses_the_last_picture(self):
         # At 1 fps the final seek is at 2.7 s, past the last picture at 2 s.
         slow = "color=red:s=160x90:r=1:d=3,drawbox=color=lime:t=fill:enable='eq(n,2)'"
-        # Pictures at 0, 8.5, 9 and 9.9 s, with audio continuing to 15 s.
+        # Pictures at 0, 8.5, 9 and 9.5 s. The 9.7 s seek still needs a retry.
         # Estimating the last frame from the average rate would seek to 7.5 s.
-        sparse = ("color=red:s=160x90:r=10:d=10,drawbox=color=lime:t=fill:enable='eq(n,99)',"
-                  "select='eq(n,0)+eq(n,85)+eq(n,90)+eq(n,99)'")
+        sparse = ("color=red:s=160x90:r=2:d=10,drawbox=color=lime:t=fill:enable='eq(n,19)',"
+                  "select='eq(n,0)+eq(n,17)+eq(n,18)+eq(n,19)'")
         tail = ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=15", "-fps_mode", "vfr"]
         # A one-frame proxy precedes the default portrait track. Seeking to the
         # proxy's last timestamp (0 s) would repeat the red opening picture.
