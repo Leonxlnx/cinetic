@@ -828,6 +828,17 @@ def exercise(root, font):
     assert (words_dir / seam["file"]).read_bytes().startswith(b"\x89PNG")
     assert report["audio"]["channels"] == 2 and report["audio"]["rate"] == "48000"
     assert (root / "test.review" / "index.html").stat().st_size > 10000
+    rotated = root / "rotated.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-display_rotation", "90",
+        "-i", str(movie), "-c", "copy", "-movflags", "+faststart", str(rotated),
+    ], check=True)
+    cli("review.py", rotated, "--fps", "60", "--seconds", "2", "--size", "90x160",
+        "--frame", "10", "--out", "rotated.review")
+    rotated_report = json.loads(
+        (root / "rotated.review" / "report.json").read_text(encoding="utf-8")
+    )
+    assert rotated_report["dimensions"] == [90, 160] and not rotated_report["errors"]
     report_path = root / "study.json"
     pace = root / "pace.json"
     cli("tempo.py", movie, "--out", pace, "--tail", ".35")
