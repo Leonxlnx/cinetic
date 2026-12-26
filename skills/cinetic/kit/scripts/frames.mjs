@@ -1101,34 +1101,6 @@ async function checkFilm(file, lockupS, format = 'launch', silentOk = false, loc
   if (!fails.length) console.log('  (passing is necessary, not sufficient: check cannot see a hold with nothing to read, a join that carries a token instead of the subject, a repeated layout, a second full demo, faint or blurred text used as texture, or a weak idea; score the sheet with the rubric)');
 }
 
-/**
- * sheet --safe: a thin outline of the 8 % safe margin in every cell, drawn by ffmpeg over the finished sheet. The cells are
- * found the way Sheet.tsx lays them out (the grid that shows the film's aspect biggest in 1920x1080).
- */
-function safeMargins(out, props, scale) {
-  const src = fs.existsSync('src/films.ts') ? fs.readFileSync('src/films.ts', 'utf8') : '';
-  const entry = src.match(new RegExp(`['"]?${film}['"]?\\s*:\\s*\\{[^}]*\\}`))?.[0] ?? '';
-  const FW = Number(entry.match(/width:\s*(\d+)/)?.[1] ?? 1920);
-  const FH = Number(entry.match(/height:\s*(\d+)/)?.[1] ?? 1080);
-  const cols = props.cols ?? 6;
-  const count = props.frames ? props.frames.length : cols * cols;
-  let best = { c: cols, r: Math.ceil(count / cols), s: 0 };
-  for (let c = 1; c <= count; c++) {
-    const r = Math.ceil(count / c);
-    const s = Math.min(1920 / (c * FW), 1080 / (r * FH));
-    if (s > best.s) best = { c, r, s };
-  }
-  const w = FW * best.s * scale, h = FH * best.s * scale;
-  const boxes = [];
-  for (let i = 0; i < count; i++) {
-    const x = (i % best.c) * w, y = Math.floor(i / best.c) * h;
-    boxes.push(`drawbox=x=${Math.round(x + w * 0.08)}:y=${Math.round(y + h * 0.08)}:w=${Math.round(w * 0.84)}:h=${Math.round(h * 0.84)}:color=0x00e5ff@0.8:t=1`);
-  }
-  const tmp = out.replace(/(\.\w+)$/, '.safe$1');
-  run('ffmpeg', ['-v', 'error', '-y', '-i', out, '-vf', boxes.join(','), '-frames:v', '1', '-update', '1', tmp]);
-  fs.renameSync(tmp, out);
-}
-
 /** Print the master's length, size and loudness. */
 const report = (file) => {
   const { I, TP } = loudness(file);
@@ -1138,8 +1110,9 @@ const report = (file) => {
 /** One still of frozen frames of a film (props: film, cols, frames or from/to), written to `out`. */
 const sheet = (props, out, scale = 1, safe = false) => {
   ensureDir(out);
+  // One output pixel at either scale. The sheet knows each cell's actual size and position.
+  if (safe) props = { ...props, safeStroke: 1 / scale };
   remotion(['still', 'src/index.ts', 'Sheet', out, `--props=${JSON.stringify(props)}`, '--frame=0', `--scale=${scale}`, ...gl, '--log=error']);
-  if (safe) safeMargins(out, props, scale);
   console.log(`sheet: ${out}`);
 };
 
