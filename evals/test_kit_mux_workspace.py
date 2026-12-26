@@ -1,4 +1,4 @@
-"""Concurrent mux jobs must not share an intermediate picture or concat list."""
+"""Concurrent exports must not share an intermediate picture or concat list."""
 
 from itertools import product
 from pathlib import Path
@@ -43,3 +43,26 @@ class MuxWorkspace(unittest.TestCase):
                     self.assertEqual(set(root.rglob("*")), before)
                     for path in paths:
                         self.assertEqual(path.read_bytes(), b"another job")
+
+    def test_final_does_not_reuse_another_render(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            raw = root / "out" / ".final-raw.mp4"
+            raw.parent.mkdir()
+            raw.write_bytes(b"another render")
+            # Stand in for Remotion's render step. The mux still uses real FFmpeg.
+            cli = root / "node_modules" / "@remotion" / "cli"
+            cli.mkdir(parents=True)
+            (cli / "package.json").write_text("{}", encoding="utf-8")
+            (cli / "remotion-cli.js").write_text(
+                "require('node:fs').copyFileSync('render.mp4', process.argv[5]);", encoding="utf-8")
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=32x48:r=10:d=1",
+                "-f", "lavfi", "-i", "sine=duration=1", "-c:v", "libx264", "-c:a", "aac",
+                "render.mp4",
+            ], cwd=root, check=True, capture_output=True, timeout=30)
+            result = subprocess.run(["node", FRAMES, "final"], cwd=root, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertGreater((root / "out/main.mp4").stat().st_size, 0)
+            self.assertEqual(set(raw.parent.iterdir()), {raw, root / "out/main.mp4"})
+            self.assertEqual(raw.read_bytes(), b"another render")

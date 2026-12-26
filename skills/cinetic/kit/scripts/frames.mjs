@@ -106,6 +106,15 @@ const run = (bin, a) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 const remotion = (a) => run(process.execPath, [cli(), ...a, ...browser, ...timeout]);
+
+// Each export owns its intermediate files, even when several films share an output folder.
+const masterTemp = (out) => {
+  const temp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.cinetic-master-'));
+  // run() exits on a failed render or encode, so a finally block would miss that path.
+  process.once('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+  return temp;
+};
+
 const ensureDir = (p) => fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true });
 
 /** Start time (s) of the first video stream: an encoder delay or edit list shifts it from 0. */
@@ -1265,12 +1274,11 @@ if (cmd === 'sheet') {
   remotion(['render', 'src/index.ts', film, out, '--codec=wav', '--scale=0.1', ...gl, ...conc, '--log=error']);
   console.log(`audio: ${out}`);
 } else if (cmd === 'final') {
-  const raw = 'out/.final-raw.mp4';
-  ensureDir(raw);
-  remotion(['render', 'src/index.ts', film, raw, '--scale=1', ...gl, ...conc, '--log=error']);
   const out = opt('out', `out/${film}.mp4`);
+  ensureDir(out);
+  const raw = path.join(masterTemp(out), 'raw.mp4');
+  remotion(['render', 'src/index.ts', film, raw, '--scale=1', ...gl, ...conc, '--log=error']);
   loudMux(raw, raw, out);
-  fs.rmSync(raw);
   report(out);
 } else if (cmd === 'mux') {
   // an mp4 given as the sound source (--audio out/preview.mp4) is not a picture part
@@ -1284,10 +1292,7 @@ if (cmd === 'sheet') {
   ensureDir(out);
   let video = parts[0];
   if (silent || parts.length > 1) {
-    // Concurrent aspect variants can share an output folder. Keep both files private
-    // to this mux, including cleanup when run() exits on an FFmpeg error.
-    const temp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.cinetic-mux-'));
-    process.once('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+    const temp = masterTemp(out);
     const list = path.join(temp, 'parts.txt');
     fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).split(path.sep).join('/').replace(/'/g, "'\\''")}'`).join('\n'));
     const concat = ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list];
