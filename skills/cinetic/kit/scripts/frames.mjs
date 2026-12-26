@@ -1307,11 +1307,21 @@ if (cmd === 'sheet') {
   const parts = args.slice(1).filter((a) => a.endsWith('.mp4') && a !== opt('out'));
   const out = opt('out', `out/${film}.mp4`);
   if (parts.length < 2) throw new Error('join needs two or more parts');
+  for (const part of parts) {
+    if (!fs.statSync(part).isFile()) throw new Error(`join needs a video file: ${part}`);
+    fs.accessSync(part, fs.constants.R_OK);
+  }
   ensureDir(out);
-  const list = path.resolve('out', '.join.txt');
-  fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/')}'`).join('\n'));
-  run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out]);
-  fs.rmSync(list);
+  const temp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.cinetic-join-'));
+  const list = path.join(temp, 'parts.txt');
+  let result;
+  try {
+    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+    result = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit', shell: false });
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+  if (result.status !== 0) process.exit(result.status ?? 1);
   console.log(`joined: ${out}`);
 } else if (cmd === 'check') {
   const format = opt('format', 'launch');
