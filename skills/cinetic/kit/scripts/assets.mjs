@@ -1235,12 +1235,13 @@ function listLocal(paths) {
 function sheetVideo(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'V', '-show_entries',
     'stream=index,width,height,start_time,duration:stream_disposition=default:stream_tags=DURATION:format=start_time,duration', '-of', 'json', file], { encoding: 'utf8' });
-  if (r.status !== 0) return { stream: 'V:0', start: 0, duration: 2 };
+  if (r.status !== 0) return { stream: 'V:0', origin: 0, start: 0, duration: 2 };
   const { streams = [], format } = JSON.parse(r.stdout);
   const [video] = streams.sort((a, b) =>
     (b.disposition?.default ?? 0) - (a.disposition?.default ?? 0) || b.width * b.height - a.width * a.height);
   // Seek relative to the file start, but spread the cells over the selected picture track.
-  const start = Math.max(0, Number(video?.start_time) - Number(format?.start_time) || 0);
+  const origin = Number(format?.start_time) || 0;
+  const start = Math.max(0, Number(video?.start_time) - origin || 0);
   let duration = Number(video?.duration);
   // FFmpeg's WebM muxer writes the end timestamp in DURATION, including any leading gap.
   const tag = video?.tags?.DURATION;
@@ -1249,22 +1250,21 @@ function sheetVideo(file) {
     duration = h * 3600 + m * 60 + s - (Number(video.start_time) || 0);
   }
   if (!(duration > 0)) duration = Number(format?.duration) - start;
-  return { stream: String(video?.index ?? 'V:0'), start, duration: duration > 0 ? duration : 2 };
+  return { stream: String(video?.index ?? 'V:0'), origin, start, duration: duration > 0 ? duration : 2 };
 }
 // Read packets only after an empty seek. A long audio tail or variable frame spacing
 // makes duration and average fps unreliable. Packets can arrive out of order.
-function lastPicture(file, stream) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', stream, '-show_entries',
-    'packet=pts_time,flags:format=start_time', '-of', 'json=compact=1', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+function lastPicture(file, stream, interval) {
+  const seek = interval ? ['-read_intervals', interval] : [];
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', stream, ...seek, '-show_entries',
+    'packet=pts_time,flags', '-of', 'json=compact=1', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
   if (r.status !== 0) return null;
-  const { packets, format } = JSON.parse(r.stdout);
+  const { packets } = JSON.parse(r.stdout);
   let end = -Infinity;
   for (const p of packets || []) {
     if (!p.flags?.includes('D') && Number.isFinite(Number(p.pts_time))) end = Math.max(end, Number(p.pts_time));
   }
-  if (!Number.isFinite(end)) return null;
-  // Seek by absolute PTS and label the cell relative to the start of the file.
-  return { pts: end, time: Math.max(0, end - (Number(format?.start_time) || 0)) };
+  return Number.isFinite(end) ? end : null;
 }
 async function cmdSheet(args) {
   let dir;
@@ -1312,7 +1312,7 @@ async function renderSheet(args, framePath) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const { stream, start, duration } = sheetVideo(f);
+      const { stream, origin, start, duration } = sheetVideo(f);
       let last;
       return scanTimes(duration, scan).map((offset, j) => {
         let t = start + offset;
@@ -1322,10 +1322,15 @@ async function renderSheet(args, framePath) {
           sample('-ss', t.toFixed(2));
           // A seek beyond the last picture can succeed without writing a PNG.
           if (!fs.existsSync(tmp)) {
-            if (last === undefined) last = lastPicture(f, stream);
+            if (last === undefined) {
+              // Start at the preceding keyframe so a long clip's packet list fits in memory.
+              // Give ffprobe an explicit end and retry without seeking if the index fails.
+              const interval = `${(origin + t).toFixed(6)}%${(origin + start + duration).toFixed(6)}`;
+              last = lastPicture(f, stream, interval) ?? lastPicture(f, stream);
+            }
             if (last === null) return { file: null, label: '' };
-            t = last.time;
-            sample('-seek_timestamp', '1', '-ss', last.pts.toFixed(6));
+            t = Math.max(0, last - origin);
+            sample('-seek_timestamp', '1', '-ss', last.toFixed(6));
           }
         } catch { return { file: null, label: '' }; }
         if (!fs.statSync(tmp, { throwIfNoEntry: false })?.size) return { file: null, label: '' };

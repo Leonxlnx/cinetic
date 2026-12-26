@@ -87,13 +87,34 @@ class AssetSheetTests(unittest.TestCase):
                     "ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, *extra,
                     "-c:v", "libx264", "-bf", "0", root / "clip.mp4",
                 ], check=True)
-                result = subprocess.run([
-                    "node", ASSETS, "sheet", "clip.mp4", "--scan", "3", "--cell", "160",
-                ], cwd=root, check=True, stdout=subprocess.PIPE)
-                self.assertIn(b"3 cells (0 missing)", result.stdout)
-                # Centre of the third cell, clear of the labels and gutters.
-                r, g, b = subprocess.check_output([
-                    "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=1:1:436:57",
-                    "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
-                ])
-                self.assertGreater(g, max(r, b) + 100)
+                self.assert_last_picture_is_green(root)
+
+    def test_long_clip_with_a_held_last_picture(self):
+        # Loop ten seconds without re-encoding. The packet list for 50 min at
+        # 60 fps exceeds 8 MiB. Hold the final green picture for two seconds
+        # and start the file at 1 h so the probe needs absolute timestamps.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                "color=red:s=64x36:r=60:d=10,drawbox=color=lime:t=fill:enable='eq(n,599)'",
+                "-c:v", "libx264", "-preset", "ultrafast", "-g", "120", root / "unit.mp4",
+            ], check=True)
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-stream_loop", "299", "-i", root / "unit.mp4",
+                "-c:v", "copy", "-bsf:v", "setts=duration='if(eq(N,179999),120*DURATION,DURATION)'",
+                "-output_ts_offset", "3600", root / "clip.mp4",
+            ], check=True)
+            self.assert_last_picture_is_green(root)
+
+    def assert_last_picture_is_green(self, root):
+        result = subprocess.run([
+            "node", ASSETS, "sheet", "clip.mp4", "--scan", "3", "--cell", "160",
+        ], cwd=root, check=True, stdout=subprocess.PIPE)
+        self.assertIn(b"3 cells (0 missing)", result.stdout)
+        # Centre of the third cell, clear of the labels and gutters.
+        r, g, b = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=1:1:436:57",
+            "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+        ])
+        self.assertGreater(g, max(r, b) + 100)
