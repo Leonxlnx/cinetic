@@ -4,7 +4,7 @@ import { Composition, Freeze, registerRoot } from 'remotion';
 import { Words } from '../src/kit/type';
 
 const width = 212;
-const samples = ['一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio'];
+const samples = ['一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。'];
 
 const Row = ({ text }: { text: string }) => {
   const row = React.useRef<HTMLDivElement>(null);
@@ -14,8 +14,23 @@ const Row = ({ text }: { text: string }) => {
       const range = document.createRange();
       range.selectNodeContents(cell);
       const ink = range.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
+      // An emergency break before the closing quote strands it at the start of a row.
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let previous: number | undefined;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (let i = 0; i < node.textContent!.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const y = range.getBoundingClientRect().top;
+          if (node.textContent![i] === '」' && previous !== undefined && y - previous > lineHeight / 2) {
+            throw new Error('Closing quote wrapped on its own in ' + text);
+          }
+          previous = y;
+        }
+      }
       if (cell.textContent !== text || ink.left < box.left - 1 || ink.right > box.right + 1 ||
-          ink.height < parseFloat(getComputedStyle(cell).lineHeight) * 1.5) {
+          ink.height < lineHeight * 1.5) {
         throw new Error(`Expected ${text} to wrap inside ${width}px, got ${ink.width} × ${ink.height}`);
       }
     }

@@ -178,6 +178,11 @@ export const Words: React.FC<WordsProps> = ({
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
+    const body = tail ? content.slice(0, -tail.length) : content;
+    // A leading name has the full width available. If it still needs a break, keep
+    // its closing bracket with the last letter. Leave later names free to move intact.
+    const name = wrap && content.match(/^\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}(?!\p{P})/u)?.[0];
+    const copy = name ? <><span style={{ wordBreak: 'break-all' }}>{name}</span>{body.slice(name.length)}</> : body;
     const inner = (
       <span
         style={{
@@ -197,11 +202,11 @@ export const Words: React.FC<WordsProps> = ({
       >
         {tail ? (
           <>
-            {content.length > tail.length && <span style={{ color: accentColor ?? bornColor }}>{content.slice(0, -tail.length)}</span>}
+            {body && <span style={{ color: accentColor ?? bornColor }}>{copy}</span>}
             <span style={style?.color ? { color: style.color } : undefined}>{tail}</span>
           </>
         ) : (
-          content
+          copy
         )}
       </span>
     );
