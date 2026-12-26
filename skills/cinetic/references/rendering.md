@@ -79,8 +79,8 @@ ending is measured from the film's `LOCKUP` or `T.lockup` frame when it has one 
   node scripts/frames.mjs mux out/part-a.mp4 out/part-b.mp4      # out/main.mp4
   ```
   `audio` still steps through every frame (about as long as a half-size preview, ~0.3-0.5 s a frame on a CPU): give it
-  its own job. `mux` joins the parts without re-encoding, lays the sound on the picture's own start time (encoders shift the first
-  frame by a few ms; joined parts with their own sound drift and click at every seam), and sets the loudness to -16 LUFS
+  its own job. `mux` joins the parts without re-encoding and starts the soundtrack with the first picture, normalizing each input's
+  time origin. Joined parts with their own sound can drift and click at every seam. It sets the loudness to -16 LUFS
   with true peaks under -1.5 dBTP. It prints the master's loudness. Split on a scene's first frame, and size parts by
   measured speed: time the first part and keep each one under ~70 % of any per-job limit (150-250 frames on a CPU
 alone). Under a shared CPU queue (several agents or jobs taking turns on one machine) a part of 100-140 frames is the
