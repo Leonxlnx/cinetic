@@ -5,6 +5,7 @@ The grid estimates pulse, not the first beat of a bar. Listen and confirm the ph
 import argparse
 import csv
 import html
+import json
 import math
 import os
 import subprocess as sp
@@ -30,7 +31,7 @@ def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
     if seconds is not None:
         cmd += ["-t", str(seconds)]
     # Preserve mono level. Use the louder decoded channel for stereo, avoiding phase cancellation.
-    n = sp.check_output(
+    probe = sp.check_output(
         [
             "ffprobe",
             "-v",
@@ -40,13 +41,14 @@ def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
             "-show_entries",
             "stream=channels",
             "-of",
-            "csv=p=0",
+            "json",
             str(Path(src).resolve()),
         ]
-    ).strip()
-    if not n:
+    )
+    streams = json.loads(probe)["streams"]
+    if not streams:
         raise ValueError("No audio stream.")
-    channels = 1 if n == b"1" else 2
+    channels = 1 if streams[0].get("channels") == 1 else 2
     raw = sp.check_output(
         cmd + ["-vn", "-map", "0:a:0", "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "-"]
     )
