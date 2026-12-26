@@ -170,10 +170,19 @@ export const Words: React.FC<WordsProps> = ({
       (arrive !== 'cut' && frame < s) ||
       (leaveAt !== undefined && leave === 'cut' && frame >= leaveAt) ||
       (leaveAt !== undefined && (leave === 'rise' || leave === 'fall') && frame >= leaveAt + stagger(i, g * 0.5) + leaveDur);
-    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : undefined;
+    // A single animated unit can span several visual lines without using another cue.
+    const wrap = width && by !== 'char';
+    // Inherit the line colour without removing the punctuation span. Joining text nodes can reflow a wrapped line.
+    const settledColor = wrap && born ? 'inherit' : undefined;
+    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : settledColor;
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
+    const body = tail ? content.slice(0, -tail.length) : content;
+    // A leading name has the full width available. If it still needs a break, keep
+    // its closing bracket with the last letter. Leave later names free to move intact.
+    const name = wrap && content.match(/^\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}(?!\p{P})/u)?.[0];
+    const copy = name ? <><span style={{ wordBreak: 'break-all' }}>{name}</span>{body.slice(name.length)}</> : body;
     const inner = (
       <span
         style={{
@@ -183,17 +192,21 @@ export const Words: React.FC<WordsProps> = ({
           filter: filter || undefined,
           opacity,
           transformOrigin: arrive === 'flip' ? '50% 100%' : '50% 60%',
-          whiteSpace: 'pre',
+          whiteSpace: wrap ? 'pre-wrap' : 'pre',
+          maxWidth: wrap ? width : undefined,
+          // A token wider than the entire box would otherwise be cut off by the rise mask.
+          overflowWrap: wrap ? 'anywhere' : undefined,
+          lineBreak: wrap ? 'strict' : undefined,
           ...(tail ? accentRest : { color: bornColor, ...(isAccent ? accentStyle : null) }),
         }}
       >
         {tail ? (
           <>
-            {content.length > tail.length && <span style={{ color: accentColor ?? bornColor }}>{content.slice(0, -tail.length)}</span>}
+            {body && <span style={{ color: accentColor ?? bornColor }}>{copy}</span>}
             <span style={style?.color ? { color: style.color } : undefined}>{tail}</span>
           </>
         ) : (
-          content
+          copy
         )}
       </span>
     );
