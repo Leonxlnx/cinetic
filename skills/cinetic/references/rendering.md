@@ -16,6 +16,8 @@ Treat the user's machine with care.
 | every join, from the final | `node scripts/frames.mjs joins --file out/main.mp4` (same joins, cut from the rendered file: what ships) | ffmpeg only, seconds to a minute |
 | final | `node scripts/frames.mjs final` (picture + sound + loudness in one pass) | ~0.5-2.5 s per frame on software GL (textures, blurs and photos are the slow ones) |
 
+A strip fits up to 36 pictures. If `--dur` × `--fps` exceeds 36, it samples the full interval at a lower rate. Use shorter strips to see every frame.
+
 Read every sheet and strip you make (they are images): that is how you see the film. A sheet of many frames is a
 preview: small cells hide small faults, so a full-size still (`still --frame N --full`) or a join image is the proof of a
 frame. Each cell of a sheet or join image keeps its own SVG ids (gradients, masks, clips, filters), so a cell draws
