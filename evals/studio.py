@@ -671,6 +671,16 @@ def exercise(root, font):
     layer = entry["effects"]
     assert abs(layer["lufs"] - listen.meter(foley)["lufs"]) < .35
     assert len(layer["wave"]) == len(entry["wave"]) == 120
+
+    # Three bars reproduce the window sizes of 198.64 s and 276.48 s recordings.
+    # The middle window is unpadded. Check the cutoff and both neighbouring bins.
+    for hop in (4656, 6480):
+        step = listen.RATE / (2 * hop)
+        for hz in (2500 - step, 2500, 2500 + step):
+            tone = np.sin(2 * np.pi * hz * times[:3 * hop]).astype("f")
+            treble = listen._waveform(tone[:, None], 3)[1][2]
+            assert (treble > 127) == (hz >= 2500), (hop, hz, treble)
+
     cmd = ["ffmpeg", "-v", "error", "-i"]
     opts = ["-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"]
     assert subprocess.check_output(cmd + [movie] + opts) == subprocess.check_output(
