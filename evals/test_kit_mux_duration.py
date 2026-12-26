@@ -22,28 +22,30 @@ def pictures(path):
 @unittest.skipUnless(all(shutil.which(tool) for tool in ("node", "ffmpeg", "ffprobe")),
                      "requires Node and FFmpeg")
 class MuxDuration(unittest.TestCase):
-    def test_music_ends_before_or_after_the_picture(self):
+    def test_short_matching_and_long_soundtracks(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             video = root / "picture.mp4"
-            ffmpeg("-f", "lavfi", "-i", "testsrc2=size=90x160:rate=30:duration=2",
-                   "-c:v", "libx264", "-threads:v", "1", video)
+            # 100 frames at 30 fps span exactly 160,000 samples at 48 kHz.
+            ffmpeg("-f", "lavfi", "-i", "testsrc2=size=90x160:rate=30", "-frames:v", "100",
+                   "-c:v", "libx264", "-threads:v", "1", "-bf", "3", video)
             expected = pictures(video)
-            self.assertEqual(len(expected), 60 * 90 * 160)
-            for duration in (0.5, 3):
-                with self.subTest(music_seconds=duration):
-                    audio = root / f"music-{duration}.wav"
-                    master = root / f"master-{duration}.mp4"
-                    ffmpeg("-f", "lavfi", "-i", f"sine=frequency=880:sample_rate=48000:duration={duration}", audio)
+            self.assertEqual(len(expected), 100 * 90 * 160)
+            for samples in (24_000, 160_000, 192_000):
+                with self.subTest(samples=samples):
+                    audio = root / f"sound-{samples}.wav"
+                    master = root / f"master-{samples}.mp4"
+                    ffmpeg("-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000",
+                           "-af", f"atrim=end_sample={samples}", audio)
                     subprocess.run(["node", FRAMES, "mux", video, "--audio", audio, "--out", master],
                                    cwd=root, check=True, capture_output=True, timeout=30)
                     actual = pictures(master)
-                    self.assertEqual(len(actual) // (90 * 160), 60)
+                    self.assertEqual(len(actual) // (90 * 160), 100)
                     self.assertTrue(actual == expected, "decoded frames changed during mux")
                     pcm = ffmpeg("-i", master, "-map", "0:a:0", "-ac", "1", "-ar", "48000", "-f", "s16le", "-")
                     # Allow one AAC frame of padding on decode.
-                    self.assertAlmostEqual(len(pcm) // 2, 2 * 48000, delta=1024)
-                    # At 1.0–1.5 s the short track is silent and the long one still plays.
+                    self.assertAlmostEqual(len(pcm) // 2, 160_000, delta=1024)
+                    # At 1.0–1.5 s only the short track should be silent.
                     half_second = 48000  # bytes at 48 kHz, mono, 16-bit
                     self.assertTrue(any(pcm[:half_second]))
-                    self.assertEqual(any(pcm[2 * half_second:3 * half_second]), duration > 2)
+                    self.assertEqual(any(pcm[2 * half_second:3 * half_second]), samples > 24_000)

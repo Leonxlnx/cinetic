@@ -124,13 +124,13 @@ const loudMux = (video, audioSrc, out) => {
   const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
   const I = parseFloat(((m.stderr || '').match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop()?.match(/-?[\d.]+/)?.[0] ?? '-16');
   const gain = Number.isFinite(I) ? Math.max(-20, Math.min(20, -16 - I)) : 0;
-  // Pad short soundtracks with silence so -shortest always stops at the end of the picture.
+  // Pad short soundtracks with silence through the last picture.
   const af = `volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.74:attack=1:release=60:level=false,aresample=48000,apad`;
-  // the sound is cut to the picture's length: joining parts with sound never lengthens the film (AAC priming and
-  // -shortest alone leave up to a tenth of a second of sound past the last frame)
+  // With -t, -shortest can drop the last reordered video packets even when the audio is long enough.
+  // Only rely on -shortest to stop the padded audio when the picture duration is unknown.
   const vd = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout);
-  const len = Number.isFinite(vd) && vd > 0 ? ['-t', vd.toFixed(4)] : [];
-  run('ffmpeg', ['-v', 'error', '-y', '-i', video, ...a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', '-shortest', ...len, '-movflags', '+faststart', out]);
+  const len = Number.isFinite(vd) && vd > 0 ? ['-t', vd.toFixed(4)] : ['-shortest'];
+  run('ffmpeg', ['-v', 'error', '-y', '-i', video, ...a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', ...len, '-movflags', '+faststart', out]);
 };
 
 /** Loudness and true peak of a file's sound: { I, TP } (LUFS, dBTP). */
