@@ -1282,25 +1282,24 @@ if (cmd === 'sheet') {
   const silent = !opt('audio') && !fs.existsSync(audio);
   if (!silent && !fs.existsSync(audio)) throw new Error(`no ${audio}: run node scripts/frames.mjs audio first`);
   ensureDir(out);
-  if (silent) {
-    const list = path.resolve(path.dirname(path.resolve(out)), '.join.txt');
-    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/')}'`).join('\n'));
-    run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', out]);
-    fs.rmSync(list);
-    console.log(`silent: ${out} (no --audio and no ${audio}: the parts joined without sound)`);
-    process.exit(0);
-  }
   let video = parts[0];
-  if (parts.length > 1) {
-    fs.mkdirSync('out', { recursive: true });
-    const list = path.resolve('out', '.join.txt');
-    video = 'out/.joined.mp4';
-    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/')}'`).join('\n'));
-    run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-an', video]);
-    fs.rmSync(list);
+  if (silent || parts.length > 1) {
+    // Concurrent aspect variants can share an output folder. Keep both files private
+    // to this mux, including cleanup when run() exits on an FFmpeg error.
+    const temp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.cinetic-mux-'));
+    process.once('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+    const list = path.join(temp, 'parts.txt');
+    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).split(path.sep).join('/').replace(/'/g, "'\\''")}'`).join('\n'));
+    const concat = ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list];
+    if (silent) {
+      run('ffmpeg', [...concat, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', out]);
+      console.log(`silent: ${out} (no --audio and no ${audio}: the parts joined without sound)`);
+      process.exit(0);
+    }
+    video = path.join(temp, 'joined.mp4');
+    run('ffmpeg', [...concat, '-c', 'copy', '-an', video]);
   }
   loudMux(video, audio, out);
-  if (video !== parts[0]) fs.rmSync(video);
   report(out);
 } else if (cmd === 'join') {
   console.log('note: join copies the parts as they are; for a master with sound use render --muted parts + audio + mux');

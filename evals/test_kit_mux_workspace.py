@@ -1,0 +1,45 @@
+"""Concurrent mux jobs must not share an intermediate picture or concat list."""
+
+from itertools import product
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+FRAMES = Path(__file__).resolve().parents[1] / "skills/cinetic/kit/scripts/frames.mjs"
+
+
+@unittest.skipUnless(all(shutil.which(tool) for tool in ("node", "ffmpeg", "ffprobe")),
+                     "requires Node and FFmpeg")
+class MuxWorkspace(unittest.TestCase):
+    def test_mux_leaves_other_jobs_files_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "out").mkdir()
+            (root / "exports").mkdir()
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=32x48:r=10:d=0.5",
+                "-f", "lavfi", "-i", "sine=duration=1", "-map", "0:v", "-c:v", "libx264",
+                "part.mp4", "-map", "1:a", "sound.wav",
+            ], cwd=root, check=True, capture_output=True, timeout=30)
+
+            # Model a second invocation holding these files without racing two processes in CI.
+            paths = [root / name for name in ("out/.join.txt", "out/.joined.mp4", "exports/.join.txt")]
+            for audio, success in product(([], ["--audio", "sound.wav"]), (True, False)):
+                with self.subTest(audio=audio, success=success):
+                    for path in paths:
+                        path.write_bytes(b"another job")
+                    before = set(root.rglob("*"))
+                    target = root / "exports" / ("master.mp4" if success else "bad.invalid")
+                    result = subprocess.run([
+                        "node", FRAMES, "mux", "part.mp4", "part.mp4", *audio, "--out", target,
+                    ], cwd=root, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    if success:
+                        self.assertGreater(target.stat().st_size, 0)
+                        target.unlink()
+                    self.assertEqual(set(root.rglob("*")), before)
+                    for path in paths:
+                        self.assertEqual(path.read_bytes(), b"another job")
