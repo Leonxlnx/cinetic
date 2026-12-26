@@ -52,8 +52,8 @@ when a type or turn piece is placed more than twice, and when a words-led `BRIEF
 ending is measured from the film's `LOCKUP` or `T.lockup` frame when it has one ([kit.md](kit.md#10-project-layout-and-scripts)). It fails a file that is
   silent (under about -45 LUFS, or no sound at all) while the film's code plays cues or music: the sound insert failed;
   `--silent` for a film meant to be silent.
-- `mux` joins parts and lays one sound under them, cut to the picture's length (joining never lengthens the film); an
-  mp4 passed as `--audio` is the sound source, not a picture part.
+- `mux` joins the picture parts and fits one soundtrack to their full length. It pads short tracks with silence and
+  trims longer tracks at the end of the picture. An mp4 passed as `--audio` supplies only the sound.
 
 ## Safety
 
