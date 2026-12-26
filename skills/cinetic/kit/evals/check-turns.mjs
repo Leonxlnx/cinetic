@@ -10,7 +10,7 @@ const cli = path.join(path.dirname(createRequire(import.meta.url).resolve('@remo
 const browser = process.env.CINETIC_BROWSER ? [`--browser-executable=${process.env.CINETIC_BROWSER}`] : [];
 const dir = mkdtempSync(path.join(tmpdir(), 'turns-'));
 const file = path.join(dir, 'sheet.png');
-const panels = 14;
+const panels = 15;
 const bytes = panels * 180 * 320 * 3;
 let rgb;
 try {
@@ -42,4 +42,7 @@ for (const sign of [-1, 1]) {
   assert.ok((pixel(12, 45, 80 + sign * 39) & 0x00ff00) > 0, 'The ring follows the opening');
 }
 // A 22.5px push must not expose the pink background between two opaque shots.
-assert.equal(pixel(13, 157, 160) & 0x00ff00, 0, 'No seam at a fractional offset');
+assert.equal(pixel(13, 157, 160), blue, 'Keep the 22.5px push rounded to 23px');
+// In the first sheet cell the boundary is at 240 * (1 - 5/17) = 169.41px.
+assert.equal(pixel(14, 168, 160), red, 'Outgoing picture reaches the sheet seam');
+assert.equal(pixel(14, 169, 160), blue, 'Incoming picture meets it without a pink line');
