@@ -639,6 +639,14 @@ def exercise(root, font):
         assert np.allclose(v, [spring.at(i) for i in [2.4, .87, 1.5, 5.2]])
 
     print("Checking matched-level playback against a shared picture")
+    # Three bars reproduce the window sizes of 198.64 s and 276.48 s recordings.
+    # The middle window has no padding. Most of a tone's power stays in its own bin.
+    for hop in (4656, 6480):
+        for hz in (2500 - st.RATE / (2 * hop), 2500):
+            tone = np.sin(2 * np.pi * hz * times[:3 * hop]).astype("f")
+            treble = listen._waveform(tone[:, None], 3)[1][2]
+            assert (treble > 127) == (hz == 2500)
+
     cues = root / "listen.json"
     cues.write_text(json.dumps([
         {"frame": 90, "action": "Second", "note": "Keep </script> as text."},

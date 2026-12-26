@@ -116,11 +116,16 @@ def trace(file, duration, channels):
     # Hann windows with 50% overlap, pooled on a uniform grid. Use both
     # channels for the spectrum, including panned or decorrelated material.
     bins = max(120, min(2048, round(duration * 48)))
+    return _waveform(x, bins), fold
+
+
+def _waveform(x, bins):
     hop = math.ceil(len(x) / bins)
     centers = ((np.arange(bins) + .5) * len(x) / bins).astype(int)
     x = np.pad(x, ((hop, hop), (0, 0)))
     window = np.hanning(hop * 2).astype("f")
-    hz = np.fft.rfftfreq(len(window), 1 / RATE)
+    # Multiply before dividing so a bin at exactly 2500 Hz stays in the treble band.
+    hz = np.arange(hop + 1, dtype=float) * RATE / len(window)
     signals = np.lib.stride_tricks.sliding_window_view(x, len(window), axis=0)
     peak, bas, air = [], [], []
     for group in range(0, bins, 64):
@@ -132,7 +137,7 @@ def trace(file, duration, channels):
         bas.extend(spec[:, hz < 180].sum(1) / total)
         air.extend(spec[:, hz >= 2500].sum(1) / total)
     bars = np.stack((peak, bas, air), axis=-1)
-    return (np.clip(bars, 0, 1) * 255).round().astype("uint8").tolist(), fold
+    return (np.clip(bars, 0, 1) * 255).round().astype("uint8").tolist()
 
 
 def cues(points, fps, duration):
