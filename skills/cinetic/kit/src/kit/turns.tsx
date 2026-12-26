@@ -12,7 +12,8 @@
 // Each takes the outgoing shot as `from`, the incoming as `to`, a start frame and a duration. Put them in a
 // Sequence that spans both shots, or render `from`/`to` yourself and use the progress helpers.
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { SheetScale } from './sheetScale';
+import { AbsoluteFill, useCurrentFrame, usePixelDensity, useVideoConfig } from 'remotion';
 import { at, clamp, ease, logScale, mix, rand, type Ease } from './motion';
 
 type TurnProps = { from: React.ReactNode; to: React.ReactNode; start: number; dur?: number; curve?: Ease };
@@ -24,28 +25,38 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
   start,
   dur = 22,
   curve = ease.inOut,
-  x = 960,
-  y = 540,
+  x: originX,
+  y: originY,
   shape = 'circle',
   ring,
 }) => {
   const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
   const uid = `iris${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const p = at(frame, start, dur, curve);
   if (p <= 0) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
-  const maxR = Math.hypot(Math.max(x, 1920 - x), Math.max(y, 1080 - y));
+  const x = originX ?? width / 2;
+  const y = originY ?? height / 2;
+  const dx = Math.max(x, width - x);
+  const dy = Math.max(y, height - y);
+  const diagonal = Math.hypot(dx, dy);
+  // The rounded opening grows more slowly vertically. Let its corners travel beyond the frame.
+  const aspect = 0.62;
+  const maxR = shape === 'rounded' ? Math.max(diagonal, dy / aspect) : diagonal;
   // Log-space growth so the opening feels even at every size.
   const r = logScale(4, maxR * 1.05, p);
+  const zoom = `scale(${mix(p, 1.18, 1)})`;
+  const opening = { transform: zoom, transformOrigin: `${x}px ${y}px` };
   let clip: string;
   if (shape === 'circle') clip = `circle(${r}px at ${x}px ${y}px)`;
-  else if (shape === 'rounded') clip = `inset(${Math.max(0, y - r * 0.62)}px ${Math.max(0, 1920 - x - r)}px ${Math.max(0, 1080 - y - r * 0.62)}px ${Math.max(0, x - r)}px round ${r * 0.18}px)`;
+  else if (shape === 'rounded') clip = `inset(${y - r * aspect}px ${width - x - r}px ${height - y - r * aspect}px ${x - r}px round ${r * 0.18}px)`;
   else clip = 'none';
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ transform: `scale(${mix(p, 1, 1.12)})`, filter: `blur(${mix(p, 0, 6)}px)` }}>{from}</AbsoluteFill>
       {shape === 'circle' || shape === 'rounded' ? (
-        <AbsoluteFill style={{ clipPath: clip, transform: `scale(${mix(p, 1.18, 1)})` }}>{to}</AbsoluteFill>
+        <AbsoluteFill style={{ clipPath: clip, ...opening }}>{to}</AbsoluteFill>
       ) : (
         <AbsoluteFill>
           <svg width="0" height="0" style={{ position: 'absolute' }}>
@@ -55,11 +66,11 @@ export const Iris: React.FC<TurnProps & { x?: number; y?: number; shape?: 'circl
               </clipPath>
             </defs>
           </svg>
-          <AbsoluteFill style={{ clipPath: `url(#${uid})`, transform: `scale(${mix(p, 1.18, 1)})` }}>{to}</AbsoluteFill>
+          <AbsoluteFill style={{ clipPath: `url(#${uid})`, ...opening }}>{to}</AbsoluteFill>
         </AbsoluteFill>
       )}
       {ring && shape === 'circle' && (
-        <div style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', boxShadow: `0 0 0 ${mix(p, 6, 2)}px ${ring}`, opacity: 1 - p }} />
+        <div style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', transform: zoom, boxShadow: `0 0 0 ${mix(p, 6, 2)}px ${ring}`, opacity: 1 - p }} />
       )}
     </AbsoluteFill>
   );
@@ -149,6 +160,8 @@ export const Pixelate: React.FC<TurnProps & { max?: number }> = ({ from, to, sta
 /** Both shots travel as one strip. dir: where the old shot goes. Smear (blur along the move) on the fastest frames. */
 export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'; smear?: number }> = ({ from, to, start, dur = 16, curve = ease.inOut, dir = 'left', smear = 18 }) => {
   const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const density = usePixelDensity() * React.useContext(SheetScale);
   const p = at(frame, start, dur, curve);
   if (p <= 0) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
@@ -156,8 +169,12 @@ export const Push: React.FC<TurnProps & { dir?: 'left' | 'right' | 'up' | 'down'
   const blur = Math.min(smear, v * smear * dur * 0.5);
   const horiz = dir === 'left' || dir === 'right';
   const sign = dir === 'left' || dir === 'up' ? -1 : 1;
-  const size = horiz ? 1920 : 1080;
-  const off = sign * p * size;
+  const size = horiz ? width : height;
+  // Without smear the shots abut. Round the position of the incoming edge,
+  // since the cell itself can span a fractional number of output pixels.
+  const travel = p * size;
+  const base = sign < 0 ? size : 0;
+  const off = sign * (smear === 0 ? base + Math.round((travel - base) * density) / density : travel);
   const t = (o: number) => (horiz ? `translateX(${o}px)` : `translateY(${o}px)`);
   // directional blur: scale-stretch trick (cheap) along the axis plus a light blur
   const stretch = 1 + blur * 0.004;

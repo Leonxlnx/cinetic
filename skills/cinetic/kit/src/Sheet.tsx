@@ -3,14 +3,15 @@
 import React from 'react';
 import { AbsoluteFill, continueRender, delayRender, Freeze, Sequence, useCurrentFrame } from 'remotion';
 import { FILMS } from './films';
+import { SheetScale } from './kit/sheetScale';
 
 /**
  * The film's own size and length for everything inside it: a piece that reads useVideoConfig (a turn covering the frame,
  * a line centred in it) lays itself out for the film, not for the sheet or the join image around it.
  */
-const FilmSize: React.FC<{ F: (typeof FILMS)[string]; children: React.ReactNode }> = ({ F, children }) => (
+const FilmSize: React.FC<{ F: (typeof FILMS)[string]; scale: number; children: React.ReactNode }> = ({ F, children, scale }) => (
   <Sequence layout="none" width={F.width ?? 1920} height={F.height ?? 1080} durationInFrames={F.duration}>
-    {children}
+    <SheetScale.Provider value={scale}>{children}</SheetScale.Provider>
   </Sequence>
 );
 
@@ -111,7 +112,7 @@ export const Sheet: React.FC<{ film?: string; from?: number; to?: number; frames
           <div style={{ width: FW, height: FH, transform: `scale(${best.s})`, transformOrigin: '0 0', position: 'relative' }}>
             <Scoped cell={`c${i}`}>
               <Freeze frame={fr}>
-                <FilmSize F={F}>
+                <FilmSize F={F} scale={best.s}>
                   <F.component />
                 </FilmSize>
               </Freeze>
@@ -176,7 +177,7 @@ export const Joins: React.FC<JoinsProps> = (props) => {
             <div style={{ width: FW, height: FH, transform: `scale(${s})`, transformOrigin: '0 0', position: 'relative' }}>
               <Scoped cell={`c${k}`}>
                 <Freeze frame={f}>
-                  <FilmSize F={F}>
+                  <FilmSize F={F} scale={s}>
                     <F.component />
                   </FilmSize>
                 </Freeze>
