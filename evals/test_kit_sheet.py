@@ -39,3 +39,22 @@ class AssetSheetTests(unittest.TestCase):
                         self.assertIn(b"sheet: ffmpeg failed", result.stderr)
                     self.assertEqual(list(scratch.iterdir()), [keep])
                     self.assertEqual(keep.read_bytes(), b"keep")
+
+    def test_scan_includes_the_last_picture_of_a_low_rate_clip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            # The last requested time is 2.7 s. The last picture starts at 2 s.
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                "color=red:s=160x90:r=1:d=3,drawbox=color=lime:t=fill:enable='eq(n,2)'",
+                "-c:v", "libx264", root / "slow.mp4",
+            ], check=True)
+            subprocess.run([
+                "node", ASSETS, "sheet", "slow.mp4", "--scan", "3", "--cell", "160",
+            ], cwd=root, check=True, stdout=subprocess.PIPE)
+            # Centre of the third cell, clear of the labels and gutters.
+            r, g, b = subprocess.check_output([
+                "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=1:1:436:57",
+                "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+            ])
+            self.assertGreater(g, max(r, b) + 100)
