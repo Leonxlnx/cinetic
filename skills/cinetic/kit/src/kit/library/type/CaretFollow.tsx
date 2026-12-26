@@ -77,7 +77,7 @@ export const CaretFollow: React.FC<{
   }
   const speed = Math.abs(left - prev);
   const smear = caretAt(frame) > fill * width ? Math.min(24, speed * 0.06) : 0;
-  const n = nAt(frame);
+  const shown = Array.from(text).slice(0, nAt(frame)).join('');
   const words = text.split(' ');
   const accentChar = accentFrom === undefined ? Infinity : words.slice(0, accentFrom).join(' ').length + (accentFrom > 0 ? 1 : 0);
   const caretX = caretAt(frame);
@@ -89,8 +89,8 @@ export const CaretFollow: React.FC<{
       <SmearFilter id={id} x={smear} />
       <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${left}px, ${top}px)`, filter: smear > 0.4 ? `url(#${id})` : undefined }}>
         <span style={{ ...style, position: 'absolute', left: 0, top: 0, whiteSpace: 'pre', color }}>
-          {text.slice(0, Math.min(n, accentChar))}
-          {n > accentChar && <span style={{ color: accent }}>{text.slice(accentChar, n)}</span>}
+          {shown.slice(0, accentChar)}
+          {shown.length > accentChar && <span style={{ color: accent }}>{shown.slice(accentChar)}</span>}
         </span>
         {caretOn && <div style={{ position: 'absolute', left: caretX + fs * 0.06, top: g.baseline - fs * 0.78, width: Math.max(3, fs * 0.05), height: fs * 0.92, background: caretColor ?? color }} />}
       </div>

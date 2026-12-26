@@ -33,16 +33,17 @@ export const StickyType: React.FC<{
   const frame = useUiFrame();
   const size = sizeIn ?? Math.min(W, H) * 0.03;
   const style: React.CSSProperties = { fontFamily: L.font, fontSize: size, fontWeight: 560, letterSpacing: '-0.01em' };
-  const shownAt = (f: number) => clamp(Math.floor((f - (start + 3) + 1) * 1.3), 0, text.length);
-  const n = shownAt(frame);
-  const twNow = useTextWidth(text.slice(0, n) || ' ', style);
-  const twLag = useTextWidth(text.slice(0, shownAt(frame - 2)) || ' ', style);
+  const chars = Array.from(text);
+  const shownAt = (f: number) => chars.slice(0, Math.max(0, Math.floor((f - (start + 3) + 1) * 1.3))).join('');
+  const shown = shownAt(frame);
+  const twNow = useTextWidth(shown || ' ', style);
+  const twLag = useTextWidth(shownAt(frame - 2) || ' ', style);
   if (frame < start) return null;
   const h = size * 1.9;
   const pad = size * 0.55;
   const pop = at(frame, start, 2, ease.out);
   // the label's width chases the typed text: between where the text was two frames ago and where it is now
-  const w = Math.max(h, mix(0.6, n ? twLag : 0, n ? twNow : 0) + pad * 2);
+  const w = Math.max(h, mix(0.6, shown ? twLag : 0, shown ? twNow : 0) + pad * 2);
   const draw = to ? at(frame, start + 2, 5, ease.linear) : 0;
   const ax = to ? to.x : x;
   const ay = to && to.y > y ? y + h / 2 : y - h / 2;
@@ -55,7 +56,7 @@ export const StickyType: React.FC<{
         </svg>
       )}
       <div style={{ position: 'absolute', left: x, top: y - h / 2, width: w, height: h, borderRadius: h * 0.18, background: color, transform: `scale(${mix(pop, 0.6, 1)})`, transformOrigin: 'left center', opacity: clamp(pop * 2), boxShadow: '0 1px 1px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.08)', overflow: 'hidden', display: 'flex', alignItems: 'center', paddingLeft: pad, boxSizing: 'border-box', whiteSpace: 'pre', color: ink ?? L.ink, ...style }}>
-        {text.slice(0, n)}
+        {shown}
       </div>
     </>
   );

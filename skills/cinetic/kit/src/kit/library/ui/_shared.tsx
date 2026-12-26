@@ -341,7 +341,7 @@ export const InkTyped: React.FC<{ text: string; times: number[]; color: string; 
   const frame = useUiFrame();
   return (
     <>
-      {text.split('').map((c, i) =>
+      {Array.from(text).map((c, i) =>
         frame >= times[i] ? (
           <span key={i} style={{ color: mixColor(born, color, at(frame, times[i], cool, ease.linear)) }}>
             {c}

@@ -52,7 +52,7 @@ const HandleGatherInner: React.FC<{
     <>
       {fill > 0 && <div style={{ position: 'absolute', left: x - bw / 2, top: y - bh / 2, width: bw, height: bh, background: mixColor(L.ground, c, 0.14), opacity: fill }} />}
       <div style={{ position: 'absolute', left: x - tw / 2, top: y - bh / 2, height: bh, display: 'flex', alignItems: 'center', whiteSpace: 'pre', ...style }}>
-        {text.split('').map((ch, i) => {
+        {Array.from(text).map((ch, i) => {
           const t0 = start + 2 + i;
           if (frame < t0) return null;
           return (

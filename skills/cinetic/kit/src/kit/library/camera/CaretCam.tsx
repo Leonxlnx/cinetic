@@ -13,12 +13,13 @@ import { useTextLayout } from '../../type';
 
 /** The frame each character of `text` appears on, from `at`, a character every 1-3 frames (`rate` on average), seeded. */
 export const caretTimes = (text: string, at: number, rate = 2, seed = 7) => {
+  const chars = Array.from(text);
   const out: number[] = [];
   let t = at;
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < chars.length; i++) {
     const r = rand(seed * 131 + i * 17);
     const step = Math.max(1, Math.round(rate * (r < 0.3 ? 0.5 : r < 0.8 ? 1 : 1.5)));
-    t += step + (text[i - 1] === ' ' ? 1 : 0);
+    t += step + (chars[i - 1] === ' ' ? 1 : 0);
     out.push(t);
   }
   return out;
@@ -72,7 +73,8 @@ export const CaretCam: React.FC<{
   const cy = y ?? H / 2;
   const times = React.useMemo(() => caretTimes(text, at, rate, seed), [text, at, rate, seed]);
   const shown = times.filter((t) => frame >= t).length;
-  const typed = text.slice(0, shown);
+  const chars = Array.from(text);
+  const typed = chars.slice(0, shown).join('');
   const zin = inAt ?? at + 20;
   const zout = outAt ?? (times[times.length - 1] ?? at) - 4;
   const macro = frame >= zin && frame < zout;
@@ -82,7 +84,7 @@ export const CaretCam: React.FC<{
   const caretX = (n: number) => (n <= 0 || !L.chars.length ? 0 : L.chars[Math.min(n, L.chars.length) - 1].x + L.chars[Math.min(n, L.chars.length) - 1].width);
 
   // the camera holds through a word and catches the caret at each word start (and at the cut in)
-  const starts = [zin, ...times.filter((t, i) => t > zin && i > 0 && text[i - 1] === ' ')];
+  const starts = [zin, ...times.filter((t, i) => t > zin && i > 0 && chars[i - 1] === ' ')];
   let k = 0;
   for (let i = 0; i < starts.length; i++) if (frame >= starts[i]) k = i;
   const tgt = (i: number) => caretX(times.filter((t) => t <= starts[i]).length);
