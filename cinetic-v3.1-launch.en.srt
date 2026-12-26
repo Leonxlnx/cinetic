@@ -1,0 +1,32 @@
+1
+00:00:00,110 --> 00:00:02,425
+Here’s what’s new in Cinetic 3.1.
+
+2
+00:00:02,660 --> 00:00:05,160
+Put a video inside a word.
+
+3
+00:00:13,055 --> 00:00:14,555
+Cut to the beat.
+
+4
+00:00:23,852 --> 00:00:26,157
+And with the new timing editor,
+
+5
+00:00:26,307 --> 00:00:29,177
+you can line up each word with your voice.
+
+6
+00:00:29,727 --> 00:00:31,681
+Make it move.
+
+7
+00:00:34,430 --> 00:00:35,946
+You get the finished video
+
+8
+00:00:35,966 --> 00:00:37,640
+and the code that made it.
+
