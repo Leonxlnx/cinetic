@@ -271,8 +271,10 @@ def _closest(a, b, r, gap, i, j):
     sq = np.sum(v * v, axis=1)
     t = np.divide(-np.sum(v * delta, axis=1), sq, out=np.zeros_like(sq), where=sq > 0)
     t = np.clip(t, 0.0, 1.0)
-    space = np.hypot(*(delta + t[:, None] * v).T) - (r[i] + r[j])
+    distance = np.hypot(*(delta + t[:, None] * v).T)
+    radii = r[i] + r[j]
+    # Compare center distances before subtracting nearly equal lengths.
     return [
-        Encounter((int(i[k]), int(j[k])), float(t[k]), float(space[k]))
-        for k in np.flatnonzero(space <= gap)
+        Encounter((int(i[k]), int(j[k])), float(t[k]), float(distance[k] - radii[k]))
+        for k in np.flatnonzero(distance <= radii + gap)
     ]

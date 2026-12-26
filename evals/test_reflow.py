@@ -78,6 +78,17 @@ class Fields(unittest.TestCase):
             reflow.encounters(a, a, 0, gap=2), [reflow.Encounter((1, 2), 0.0, 2**0.5)]
         )
 
+    def test_swept_encounter_at_fractional_gap(self):
+        a = [[0, 0], [-5, 20.1]]
+        b = [[0, 0], [5, 20.1]]
+        self.assertFalse(reflow.encounters(a, b, 10, gap=0.099))
+        hits = reflow.encounters(a, b, 10, gap=0.1)
+        self.assertEqual(len(hits), 1)
+        hit = hits[0]
+        self.assertEqual(hit.pair, (0, 1))
+        self.assertEqual(hit.phase, 0.5)
+        self.assertAlmostEqual(hit.clearance, 0.1)
+
     def test_route_uses_distance_and_supports_holds(self):
         a = np.array([[2.0, 8.0], [1.0, 2.0], [2.0, 6.0], [0.0, 1.0]])
         b = np.array([[8.0, 8.0], [2.0, 2.0], [8.0, 6.0], [0.0, 1.0]])
