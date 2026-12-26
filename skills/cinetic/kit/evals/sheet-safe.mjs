@@ -6,10 +6,8 @@ import path from 'node:path';
 
 fs.mkdirSync('out', { recursive: true });
 const dir = fs.mkdtempSync(path.resolve('out', 'sheet-safe-'));
-fs.mkdirSync(path.join(dir, 'src'));
-for (const file of ['package.json', 'tsconfig.json', 'src/index.ts', 'src/Root.tsx', 'src/Sheet.tsx']) {
-  fs.copyFileSync(file, path.join(dir, file));
-}
+// Use the same kit files and local imports as a newly scaffolded film.
+execFileSync(process.execPath, ['scripts/new-film.mjs', dir, '--no-install']);
 // Each run has a new project root, so its webpack cache cannot be reused by the next run.
 fs.writeFileSync(path.join(dir, 'remotion.config.ts'), `
   import { Config } from '@remotion/cli/config';
@@ -26,7 +24,7 @@ console.log(`Sheet fixtures: ${dir}`);
 const sibling = path.join(dir, 'proof.safe.png');
 fs.writeFileSync(sibling, 'keep me');
 for (const half of [false, true]) {
-  execFileSync(process.execPath, [path.resolve('scripts/frames.mjs'), 'sheet', '--film', 'tall',
+  execFileSync(process.execPath, ['scripts/frames.mjs', 'sheet', '--film', 'tall',
     '--frames', '0,30,60', '--safe', '--out', 'proof.png', ...(half ? ['--half'] : [])],
     { cwd: dir, stdio: 'inherit' });
   const rgb = execFileSync('ffmpeg', ['-v', 'error', '-i', 'proof.png', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
