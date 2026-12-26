@@ -66,11 +66,12 @@ def rate(v):
 def check_picture(file, v, fps, duration):
     """Reject variable pacing before assigning the same cues to every copy."""
     cmd = ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
-           "-select_streams", str(v["index"]), "-show_entries", "packet=pts_time",
+           "-select_streams", str(v["index"]), "-show_entries", "packet=pts_time,flags",
            "-of", "json", str(file)]
     packets = json.loads(sp.check_output(cmd))["packets"]
     try:
-        times = sorted(float(p["pts_time"]) for p in packets)
+        # Stream-copy trims can keep preroll for decoding, but cues follow displayed frames.
+        times = sorted(float(p["pts_time"]) for p in packets if "D" not in p.get("flags", ""))
     except (ValueError, KeyError) as err:
         raise ValueError("The picture needs presentation timestamps.") from err
     if len(times) != round(duration * fps) or any(
