@@ -1230,6 +1230,21 @@ function listLocal(paths) {
   }
   return out;
 }
+// Probe only after an empty seek. A long audio tail or variable frame spacing
+// makes duration and average fps unreliable. Packets can arrive out of order.
+function lastPicture(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'V:0', '-show_entries',
+    'packet=pts_time,flags:format=start_time', '-of', 'json=compact=1', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+  if (r.status !== 0) return null;
+  const { packets, format } = JSON.parse(r.stdout);
+  let end = -Infinity;
+  for (const p of packets || []) {
+    if (!p.flags?.includes('D') && Number.isFinite(Number(p.pts_time))) end = Math.max(end, Number(p.pts_time));
+  }
+  if (!Number.isFinite(end)) return null;
+  // Seek by absolute PTS and label the cell relative to the start of the file.
+  return { pts: end, time: Math.max(0, end - (Number(format?.start_time) || 0)) };
+}
 async function cmdSheet(args) {
   let dir;
   const framePath = (k, j) => {
@@ -1276,19 +1291,19 @@ async function renderSheet(args, framePath) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const { duration, frames, fps } = probeFile(f) || {};
-      const dur = duration || 2;
+      const dur = probeFile(f)?.duration || 2;
+      let last;
       return scanTimes(dur, scan).map((t, j) => {
         const tmp = framePath(k, j);
-        const sample = () => ff(['-ss', t.toFixed(2), '-i', f, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
+        const sample = (...seek) => ff([...seek, '-i', f, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
         try {
-          sample();
-          // A seek beyond the last picture can succeed without a PNG. Only retry
-          // empty seeks: average fps cannot predict where a variable-rate clip ends.
-          if (!fs.existsSync(tmp) && fps) {
-            const last = frames ? (frames - 1) / fps : dur - 1 / fps;
-            t = Math.max(0, Math.floor(Math.min(t, last) * 100) / 100);
-            sample();
+          sample('-ss', t.toFixed(2));
+          // A seek beyond the last picture can succeed without writing a PNG.
+          if (!fs.existsSync(tmp)) {
+            if (last === undefined) last = lastPicture(f);
+            if (last === null) return { file: null, label: '' };
+            t = last.time;
+            sample('-seek_timestamp', '1', '-ss', last.pts.toFixed(6));
           }
         } catch { return { file: null, label: '' }; }
         if (!fs.statSync(tmp, { throwIfNoEntry: false })?.size) return { file: null, label: '' };
