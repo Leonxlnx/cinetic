@@ -81,6 +81,15 @@ const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 // starts its own cue, with the opening quote in an earlier one.
 const quotedName = /((?:[\p{Ps}“]|^)[\p{Script=Latin}\p{M}\p{Nd}]+(?:[. -][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u;
 
+// A word cue can end before the closing quote in 用“USB-C Pro”.
+// Let the name move first, then keep internal separators off the start of a row.
+const wrapName = (text: string) =>
+  text.split(/((?<=\S)“|[\p{Script=Latin}\p{Nd}]\p{M}*[.-](?=[\p{Script=Latin}\p{Nd}]))/u).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    if (piece === '“') return <React.Fragment key={i}><wbr />“</React.Fragment>;
+    return <span key={i} style={{ whiteSpace: 'nowrap' }}>{piece}</span>;
+  });
+
 // A bracketed product name should move to the next line intact if it fits.
 // Allow internal breaks if the closing bracket or its punctuation would start a line.
 const fitName = (el: HTMLSpanElement | null) => {
@@ -210,16 +219,14 @@ export const Words: React.FC<WordsProps> = ({
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
-    const copy = wrap && /[\p{Pe}”]/u.test(body)
+    const copy = wrap && /[\p{Pe}”.-]/u.test(body)
       ? body.split(quotedName).map((part, i, parts) => {
-          if (i % 2 === 0) return part;
+          if (i % 2 === 0) return wrapName(part);
           // Move Wi-Fi as a whole. A longer name like Wi-Fi 7 can break at the space.
-          // A period or hyphen stays with the preceding letter and its marks.
           const name = (
             <span key={i} ref={(el) => fitName(el)}
               style={part.includes('-') && !part.includes(' ') ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
-              {part.split(/([^\p{M}]\p{M}*[.-])/u).map((piece, j) =>
-                j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{piece}</span> : piece)}
+              {wrapName(part)}
             </span>
           );
           // Curly quotes can bind to the surrounding Han characters. Let the whole name move first.

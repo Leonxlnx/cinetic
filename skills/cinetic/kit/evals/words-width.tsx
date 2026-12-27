@@ -8,7 +8,7 @@ const rowHeight = 184;
 const samples = [
   '一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。',
   '開始「OpenAPI」剪輯', '先試用「AI」', '「OpenAPI」（新版）',
-  '试试“AI Assistant”，然后继续',
+  '试试“AI Assistant”，然后继续', '用“ZipDrive-X Max”',
   '试试“H.264”，然后继续', '使用“Wi-Fi”版本', '“StudioPro3.1”完成',
   '「OpenAPI」，下一步', '《VideoX》，下一步', '使用“FFmpeg”版本', '试试“Studio”，然后继续',
 ];
@@ -31,18 +31,21 @@ const Row = ({ text }: { text: string }) => {
         for (let i = 0; i < node.textContent!.length; i++) {
           range.setStart(node, i);
           range.setEnd(node, i + 1);
-          const y = range.getBoundingClientRect().top;
+          const glyph = range.getBoundingClientRect();
           const ch = node.textContent![i];
-          if ((/[」》，”.-]/u.test(ch) || shortName) && previous !== undefined && y - previous > lineHeight / 2) {
+          // A preserved space at a soft wrap can hang outside the line box.
+          if (ch !== ' ' && (glyph.left < box.left - 1 || glyph.right > box.right + 1)) {
+            throw new Error('Character outside the title box in ' + text);
+          }
+          if ((/[」》，”.-]/u.test(ch) || shortName) && previous !== undefined && glyph.top - previous > lineHeight / 2) {
             throw new Error('Unexpected break inside the name in ' + text);
           }
           if ((ch === '「' && text.endsWith('「AI」')) || (ch === '“' && /“(?:FFmpeg|Wi-Fi)”/u.test(text))) shortName = true;
           if (ch === '”') shortName = false;
-          previous = y;
+          previous = glyph.top;
         }
       }
-      if (cell.textContent !== text || ink.left < box.left - 1 || ink.right > box.right + 1 ||
-          ink.height < lineHeight * 1.5) {
+      if (cell.textContent !== text || ink.height < lineHeight * 1.5) {
         throw new Error(`Expected ${text} to wrap inside ${width}px, got ${ink.width} × ${ink.height}`);
       }
     }
