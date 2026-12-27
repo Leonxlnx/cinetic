@@ -150,6 +150,79 @@ def phrasing(page, assets, font):
     print("Edited groups, A/B timing, Python and HTML export, audio playback passed.")
 
 
+def rehearsal(page, assets, *, movie):
+    """Keep overlapping captions inside both the plan and the movie preview."""
+    import json
+    import subprocess
+    import sys
+
+    work = assets.parent.parent / ("movie review" if movie else "plan")
+    work.mkdir()
+    beats = [
+        dict(frame=i * 10, readable=i * 10, read_until=180, kind="product",
+             label="Feature", line=f"功能 {i + 1}")
+        for i in range(12)
+    ]
+    beats[1]["line"] = "عرض AI!"
+    (work / "edit.json").write_text(json.dumps(beats), encoding="utf-8")
+    args = ["--plan", "edit.json", "--fps", "60", "--seconds", "4"]
+    if movie:
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=60:d=4",
+            "-c:v", "libx264", "-colorspace", "bt709", "-color_primaries", "bt709",
+            "-color_trc", "bt709", "film.mp4",
+        ], cwd=work, check=True)
+        args = ["film.mp4", "--silent", "--edit", "edit.json", "--launch", "--width", "64"]
+    review = assets.parent / "scripts" / "review.py"
+    subprocess.run(
+        [sys.executable, "-B", review, *args, "--html", "--out", "proof"],
+        cwd=work, check=True, stdout=subprocess.DEVNULL,
+    )
+    page.goto((work / "proof" / "index.html").as_uri())
+    if movie:
+        page.locator("#script").click()
+        page.locator("#solo").click()
+    stage = page.locator("#rehearsal" if movie else "#face")
+    rows = page.locator("#list button" if movie else "#lines button")
+
+    def check(count):
+        text, margin, size = stage.evaluate("""async el => {
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const box = el.getBoundingClientRect(), ink = range.getBoundingClientRect()
+            const margin = Math.min(ink.top-box.top, box.bottom-ink.bottom,
+                                    ink.left-box.left, box.right-ink.right)
+            return [el.textContent, margin, getComputedStyle(el.firstElementChild || el).fontSize]
+        }""")
+        assert text == ("\n" if movie else "").join(b["line"] for b in beats[:count])
+        assert margin >= -1, (page.title(), page.viewport_size, count, margin)
+        return size
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    rows.first.click()
+    original = check(1)
+    rows.nth(1).click()
+    check(2)
+    # The Arabic line below the Chinese one ends on the left, even after Latin text.
+    assert stage.evaluate("""el => {
+        const node = (el.lastElementChild || el).lastChild
+        const range = document.createRange()
+        function x(i) {
+            range.setStart(node, i)
+            range.setEnd(node, i + 1)
+            return range.getBoundingClientRect().left
+        }
+        return x(node.length - 1) < x(node.data.lastIndexOf("A"))
+    }""")
+    rows.last.click()
+    for w, h in ((390, 844), (1440, 844), (2880, 500), (390, 844)):
+        page.set_viewport_size({"width": w, "height": h})
+        check(12)
+    rows.first.click()
+    assert check(1) == original
+
+
 def effects(page, assets):
     """Check all nine original, embedded effects in the local frame player."""
     import subprocess
@@ -334,7 +407,11 @@ def main():
             assert not failures, failures
             phrasing(page, assets, example_font(args.font))
             assert not failures, failures
+            rehearsal(context.new_page(), assets, movie=False)
+            assert not failures, failures
             if args.export:
+                rehearsal(context.new_page(), assets, movie=True)
+                assert not failures, failures
                 effects(context.new_page(), assets)
                 assert not failures, failures
             context.close()
