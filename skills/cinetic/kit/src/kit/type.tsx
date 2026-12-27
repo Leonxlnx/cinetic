@@ -77,6 +77,9 @@ const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
 const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
+// Include dotted versions and hyphenated names, plus one trailing CJK mark.
+const quotedName = /([\p{Ps}“][\p{Script=Latin}\p{M}\p{Nd}]+(?:[.-][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u;
+
 // A bracketed product name should move to the next line intact if it fits.
 // Allow internal breaks if the closing bracket or its punctuation would start a line.
 const fitName = (el: HTMLSpanElement | null) => {
@@ -84,7 +87,8 @@ const fitName = (el: HTMLSpanElement | null) => {
   const fit = () => {
     el.style.wordBreak = '';
     // Keep the last letter, the bracket and any following Chinese punctuation together.
-    const text = el.firstChild as Text;
+    // A separator may have its own span. The closing mark is in the final text node.
+    const text = el.lastChild as Text;
     const bracket = text.data.search(/[\p{Pe}”]/u);
     const end = document.createRange();
     end.setStart(text, bracket - 1);
@@ -205,11 +209,18 @@ export const Words: React.FC<WordsProps> = ({
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
-    // Include one trailing CJK punctuation mark. An opening bracket starts a new group.
     const copy = wrap && /[\p{Pe}”]/u.test(body)
-      ? body.split(/([\p{Ps}“][\p{Script=Latin}\p{M}\p{Nd}]+[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u).map((part, i, parts) => {
+      ? body.split(quotedName).map((part, i, parts) => {
           if (i % 2 === 0) return part;
-          const name = <span key={i} ref={(el) => fitName(el)}>{part}</span>;
+          // Move a name like Wi-Fi as a whole before breaking at the hyphen.
+          // A period or hyphen stays with the preceding letter and its marks.
+          const name = (
+            <span key={i} ref={(el) => fitName(el)}
+              style={part.includes('-') ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
+              {part.split(/([^\p{M}]\p{M}*[.-])/u).map((piece, j) =>
+                j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{piece}</span> : piece)}
+            </span>
+          );
           // Curly quotes can bind to the surrounding Han characters. Let the whole name move first.
           if (!part.startsWith('“')) return name;
           return <React.Fragment key={i}><wbr />{name}{parts[i + 1] && <wbr />}</React.Fragment>;

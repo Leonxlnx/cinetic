@@ -7,6 +7,7 @@ const width = 212;
 const samples = [
   '一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。',
   '開始「OpenAPI」剪輯', '先試用「AI」', '「OpenAPI」（新版）',
+  '试试“H.264”，然后继续', '使用“Wi-Fi”版本', '“StudioPro3.1”完成',
   '「OpenAPI」，下一步', '《VideoX》，下一步', '使用“FFmpeg”版本', '试试“Studio”，然后继续',
 ];
 
@@ -19,7 +20,7 @@ const Row = ({ text }: { text: string }) => {
       range.selectNodeContents(cell);
       const ink = range.getBoundingClientRect();
       const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
-      // A closing quote or comma should not start a row.
+      // Keep closing punctuation and separators in product names off the start of a row.
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       let previous: number | undefined;
       // A short name should move to the next line intact instead of breaking to fill the first.
@@ -30,10 +31,10 @@ const Row = ({ text }: { text: string }) => {
           range.setEnd(node, i + 1);
           const y = range.getBoundingClientRect().top;
           const ch = node.textContent![i];
-          if ((/[」》，”]/u.test(ch) || shortName) && previous !== undefined && y - previous > lineHeight / 2) {
+          if ((/[」》，”.-]/u.test(ch) || shortName) && previous !== undefined && y - previous > lineHeight / 2) {
             throw new Error('Unexpected break inside the name in ' + text);
           }
-          if ((ch === '「' && text.endsWith('「AI」')) || (ch === '“' && text.includes('FFmpeg'))) shortName = true;
+          if ((ch === '「' && text.endsWith('「AI」')) || (ch === '“' && /“(?:FFmpeg|Wi-Fi)”/u.test(text))) shortName = true;
           if (ch === '”') shortName = false;
           previous = y;
         }
