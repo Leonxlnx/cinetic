@@ -1,5 +1,6 @@
 """The picture sets the length of a muxed master."""
 
+from array import array
 from pathlib import Path
 import shutil
 import subprocess
@@ -31,12 +32,14 @@ class MuxDuration(unittest.TestCase):
                    "-c:v", "libx264", "-threads:v", "1", "-bf", "3", video)
             expected = pictures(video)
             self.assertEqual(len(expected), 100 * 90 * 160)
+            peaks = {}
             for samples in (24_000, 160_000, 192_000):
                 with self.subTest(samples=samples):
                     audio = root / f"sound-{samples}.wav"
                     master = root / f"master-{samples}.mp4"
+                    # The loud ending of the long track starts after the last picture.
                     ffmpeg("-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000",
-                           "-af", f"atrim=end_sample={samples}", audio)
+                           "-af", f"atrim=end_sample={samples},volume=6:enable='gte(t,3.4)'", audio)
                     subprocess.run(["node", FRAMES, "mux", video, "--audio", audio, "--out", master],
                                    cwd=root, check=True, capture_output=True, timeout=30)
                     actual = pictures(master)
@@ -49,3 +52,6 @@ class MuxDuration(unittest.TestCase):
                     half_second = 48000  # bytes at 48 kHz, mono, 16-bit
                     self.assertTrue(any(pcm[:half_second]))
                     self.assertEqual(any(pcm[2 * half_second:3 * half_second]), samples > 24_000)
+                    peaks[samples] = max(array("h", pcm[2 * half_second:3 * half_second]))
+            # Audio beyond the cut must not turn down the same tone inside the film.
+            self.assertAlmostEqual(peaks[192_000], peaks[160_000], delta=0.02 * peaks[160_000])
