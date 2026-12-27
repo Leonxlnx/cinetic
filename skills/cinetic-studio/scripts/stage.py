@@ -502,6 +502,9 @@ def render(
                 "fast",
                 "-crf",
                 str(crf),
+                # Keep sub-millisecond edit durations when a part is joined by FFmpeg.
+                "-movie_timescale",
+                "1000000",
                 "-movflags",
                 "+faststart",
                 str(tmpfile),
