@@ -1838,10 +1838,13 @@ export function hasHueSat() { if (HUESAT === null) HUESAT = /\bhuesaturation\b/.
 // and the soft plate is encoded from the first output without reopening the source.
 function checkAssetOutputs(inputs, outputs) {
   const probes = new Map();
-  const key = (file) => {
+  const existing = (file) => {
     const st = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
-    if (st) return `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
-    if (outputs.length < 2) return null; // No other pending output can claim this name.
+    return st && `${st.dev}:${st.ino}`; // includes hard links and follows symlinks
+  };
+  const key = (file) => {
+    const found = existing(file);
+    if (found || outputs.length < 2) return found;
     // A link may point at another job's output before that file exists.
     const dir = path.dirname(file);
     if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
@@ -1859,7 +1862,12 @@ function checkAssetOutputs(inputs, outputs) {
     return `${entry.dev}:${entry.ino}`;
   };
   try {
-    const sources = new Map(inputs.map((file) => [key(file), file]));
+    // A folder can include offline clips. Only destinations need pending-name probes.
+    const sources = new Map();
+    for (const file of inputs) {
+      const id = existing(file);
+      if (id) sources.set(id, file);
+    }
     const planned = new Set();
     for (const out of outputs) {
       const id = key(out);

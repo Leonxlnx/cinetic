@@ -133,6 +133,20 @@ test('two names for one directory cannot hide a shared destination', (t) => {
   assert.deepEqual(fs.readdirSync(target), []);
 });
 
+test('an offline clip in a folder does not claim a new output', (t) => {
+  const dir = fixture(t);
+  const target = path.join(dir, 'unmounted', 'clip.mp4');
+  fs.symlinkSync(target, path.join(dir, 'offline.mp4'), process.platform === 'win32' ? 'junction' : 'file');
+  const sheet = run(dir, 'sheet', '.', '--out', 'proof/sheet.png');
+  assert.equal(sheet.status, 0, sheet.stderr);
+  assert.match(sheet.stdout, /2 cells \(1 missing\)/);
+  fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, 'second.mp4'));
+  const grade = run(dir, 'grade', '.', '--out', 'graded');
+  assert.equal(grade.status, 0, grade.stderr);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'graded')).sort(), ['second.natural.mp4', 'source.natural.mp4']);
+  assert.ok(!fs.existsSync(path.dirname(target)));
+});
+
 test('a link to a pending grade cannot replace it', (t) => {
   const dir = fixture(t);
   fs.copyFileSync(path.join(dir, 'source.mp4'), path.join(dir, 'second.mp4'));
