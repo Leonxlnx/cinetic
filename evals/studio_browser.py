@@ -82,11 +82,23 @@ def phrasing(page, assets, font):
     assert read("starts") == [4, 24, 41]
     assert read("valid && parts.length === 3")
     assert abs(read("(parts[0].start+parts.at(-1).end)/2-W/2")) < 4
+    find("#save").click()
     # Undo a deleted break after timing the line by hand. The text, sliders
     # and exported starts should return together, including on a second undo.
     line.focus()
     line.evaluate("el => el.setSelectionRange(5, 6)")
     line.press("Backspace")
+    assert read("starts") == [4, 24]
+    # Viewing a differently grouped A must not consume B's undo, even if
+    # the user presses Undo with the comparison button still focused.
+    find("#switch").click()
+    assert read("line.text") == "Keep the beat." and read("starts") == [4, 24, 41]
+    page.keyboard.press("ControlOrMeta+z")
+    find("#switch").click()
+    assert line.input_value() == "Keep  the | beat."
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == "Keep | the | beat." and read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
     assert read("starts") == [4, 24]
     # Comparing two timings of the same line leaves native text undo intact.
     find("#save").click()

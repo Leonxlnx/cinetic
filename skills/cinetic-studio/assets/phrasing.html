@@ -63,7 +63,7 @@ picture{min-width:0;display:block}
 .fields,.range{justify-content:space-between;gap:14px;min-height:40px}
 .fields select{max-width:70%}
 .section-top{margin:0 0 17px}
-#copyline{width:100%;font-size:15px;line-height:1.4;margin-bottom:6px;padding:10px 11px;background:#1a1b1f}
+#copyline,#savedLine{width:100%;font-size:15px;line-height:1.4;margin-bottom:6px;padding:10px 11px;background:#1a1b1f}
 .lineHead,.sceneHead,.foot{justify-content:space-between;gap:12px}
 .lineHead{margin:0 0 5px}
 .foot{flex-wrap:wrap;margin-top:12px;gap:10px}
@@ -236,6 +236,7 @@ footer{padding-top:16px}
    </div>
    <div class="lineHead"><label for="copyline">One line</label><span class="quiet">Use <b class="chosen">|</b> to split groups</span></div>
    <input aria-describedby="warning" dir="ltr" id="copyline" spellcheck="false" autocapitalize="off" type="text" maxlength="160" value="How do you | search | for a sound?">
+   <input id="savedLine" aria-label="One line (A)" dir="ltr" type="text" disabled hidden>
    <p id="warning" hidden role="status"></p>
    <div class="fields"><span>Typeface</span><button id="pickFont" type="button" title="Use a local regular or medium sans TTF or OTF">Choose font…</button><input id="file" type="file" hidden accept=".ttf,.otf"></div>
    <label class="fields"><span>Paper</span><select id="scheme"><option value="light">Warm white</option><option value="night">Night</option><option value="ink">Ultramarine</option></select></label>
@@ -293,11 +294,13 @@ function resetCopy(){
   $('copy').querySelector('span').textContent='Copy Python'
 }
 function take(snapshot){
-  // A timing-only comparison leaves the browser's text history intact.
-  const copy=snapshot.values[inputs.indexOf('copyline')]
-  if(snapshot===initial||copy!==$('copyline').value)past.length=future.length=0
+  // Writing the saved line into the editor would discard B's native undo history.
+  if(snapshot===initial)past.length=future.length=0
+  $('copyline').hidden=comparing
+  $('savedLine').hidden=!comparing
   all.forEach((el,i)=>{
-    if(el.type==='checkbox')el.checked=snapshot.values[i]
+    if(el.id==='copyline'&&comparing)$('savedLine').value=snapshot.values[i]
+    else if(el.type==='checkbox')el.checked=snapshot.values[i]
     else el.value=snapshot.values[i]
   })
   starts=[...snapshot.starts]
@@ -815,7 +818,7 @@ function retime(count,edit){
   return spread(count)
 }
 function update(force=false,edit){
-  const words=$('copyline').value.trim().split('|').map(s=>s.trim().replace(/\s+/g,' '))
+  const words=$(comparing?'savedLine':'copyline').value.trim().split('|').map(s=>s.trim().replace(/\s+/g,' '))
   const changed=groups.join('|')!==words.join('|')
   groups=words.every(Boolean)&&words.length<=8?words:[]
   if(!groups.length){
@@ -927,6 +930,8 @@ for(const v of [0,30,60,90,120,149]){
   el.textContent=v===149?'2.5 s':String(v/60)
   $('measure').append(el)
 }
+// Undo can still target the hidden editor while A is on screen.
+$('copyline').onbeforeinput=e=>{if(comparing)e.preventDefault()}
 for(const el of all)el.addEventListener('input',e=>{
   update(false,e.inputType)
   if(el.id==='copyline'&&!playing&&starts.length)jump(frames-1)
