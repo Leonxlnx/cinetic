@@ -85,7 +85,7 @@ const fitName = (el: HTMLSpanElement | null) => {
     el.style.wordBreak = '';
     // Keep the last letter, the bracket and any following Chinese punctuation together.
     const text = el.firstChild as Text;
-    const bracket = text.data.search(/\p{Pe}/u);
+    const bracket = text.data.search(/[\p{Pe}”]/u);
     const end = document.createRange();
     end.setStart(text, bracket - 1);
     end.setEnd(text, text.length);
@@ -206,9 +206,14 @@ export const Words: React.FC<WordsProps> = ({
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
     // Include one trailing CJK punctuation mark. An opening bracket starts a new group.
-    const copy = wrap && /\p{Pe}/u.test(body)
-      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}[，。！？、；：]?)(?=$|\P{P}|\p{Ps})/u).map((part, i) =>
-          i % 2 ? <span key={i} ref={(el) => fitName(el)}>{part}</span> : part)
+    const copy = wrap && /[\p{Pe}”]/u.test(body)
+      ? body.split(/([\p{Ps}“][\p{Script=Latin}\p{M}\p{Nd}]+[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u).map((part, i, parts) => {
+          if (i % 2 === 0) return part;
+          const name = <span key={i} ref={(el) => fitName(el)}>{part}</span>;
+          // Curly quotes can bind to the surrounding Han characters. Let the whole name move first.
+          if (!part.startsWith('“')) return name;
+          return <React.Fragment key={i}><wbr />{name}{parts[i + 1] && <wbr />}</React.Fragment>;
+        })
       : body;
     const inner = (
       <span
