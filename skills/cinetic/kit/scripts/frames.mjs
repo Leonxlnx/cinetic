@@ -125,7 +125,9 @@ const loudMux = (video, audioSrc, out) => {
   const vd = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout);
   const duration = Number.isFinite(vd) && vd > 0 ? String(vd) : null;
   const trim = duration ? `atrim=duration=${duration},` : '';
-  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-map', '0:a:0', '-af', `${trim}ebur128=peak=true`, '-f', 'null', '-'], { encoding: 'utf8' });
+  // Measure the silence we add, too. A short sound can end before the first 400 ms loudness block.
+  const meter = duration ? 'apad,' + trim : '';
+  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-map', '0:a:0', '-af', `${meter}ebur128=peak=true`, '-f', 'null', '-'], { encoding: 'utf8' });
   const I = parseFloat(((m.stderr || '').match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop()?.match(/-?[\d.]+/)?.[0] ?? '-16');
   const gain = Number.isFinite(I) ? Math.max(-20, Math.min(20, -16 - I)) : 0;
   // Pad short soundtracks with silence through the last picture.
