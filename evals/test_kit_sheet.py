@@ -58,6 +58,21 @@ class AssetSheetTests(unittest.TestCase):
                 ], check=True)
                 self.assert_rgb_sheet(clip)
 
+    def test_scan_streamed_webm_without_duration(self):
+        # A non-seekable WebM output has neither a track nor a container duration.
+        # Account for the delayed start and ignore the audio past the last picture.
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "stream.webm"
+            source = ("color=red:s=90x160:r=10:d=9,"
+                      "drawbox=color=lime:t=fill:enable='between(n,30,59)',"
+                      "drawbox=color=blue:t=fill:enable='gte(n,60)'")
+            clip.write_bytes(subprocess.check_output([
+                "ffmpeg", "-v", "error", "-itsoffset", "4", "-f", "lavfi", "-i", source,
+                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=16", "-fps_mode", "passthrough",
+                "-c:v", "libvpx-vp9", "-threads", "1", "-f", "webm", "pipe:1",
+            ]))
+            self.assert_rgb_sheet(clip)
+
     def test_scan_keeps_the_requested_frames_in_a_half_second_clip(self):
         # At 24 fps the quarter points of a half-second clip are frames 3, 6 and 9.
         # Rounding 0.125 and 0.375 to centiseconds seeks one frame too far.

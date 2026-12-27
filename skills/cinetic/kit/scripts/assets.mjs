@@ -1250,21 +1250,30 @@ function sheetVideo(file) {
     duration = h * 3600 + m * 60 + s - (Number(video.start_time) || 0);
   }
   if (!(duration > 0)) duration = Number(format?.duration) - start;
-  return { stream: String(video?.index ?? 'V:0'), origin, start, duration: duration > 0 ? duration : 2 };
+  const stream = String(video?.index ?? 'V:0');
+  // WebM written to a pipe can lack both track and container duration.
+  let tail;
+  if (!(duration > 0)) {
+    tail = pictureTail(file, stream);
+    if (tail) duration = tail.end - origin - start;
+  }
+  return { stream, origin, start, duration: duration > 0 ? duration : 2, tail };
 }
-// Read packets only after an empty seek. A long audio tail or variable frame spacing
-// makes duration and average fps unreliable. Packets can arrive out of order.
-function lastPicture(file, stream, interval) {
+// Only probe packets for a missing duration or an empty seek. Keep both the
+// last seekable picture and the end of its hold. Packets can arrive out of order.
+function pictureTail(file, stream, interval) {
   const seek = interval ? ['-read_intervals', interval] : [];
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', stream, ...seek, '-show_entries',
-    'packet=pts_time,flags', '-of', 'json=compact=1', file], { encoding: 'utf8', maxBuffer: 8 << 20 });
+    'packet=pts_time,duration_time,flags', '-of', 'csv=p=0', file], { encoding: 'utf8', maxBuffer: 64 << 20 });
   if (r.status !== 0) return null;
-  const { packets } = JSON.parse(r.stdout);
-  let end = -Infinity;
-  for (const p of packets || []) {
-    if (!p.flags?.includes('D') && Number.isFinite(Number(p.pts_time))) end = Math.max(end, Number(p.pts_time));
+  let last = -Infinity; let end = -Infinity;
+  for (const [row] of r.stdout.matchAll(/[^\r\n]+/g)) {
+    const [pts, duration, flags] = row.split(',');
+    if (!pts || !Number.isFinite(Number(pts)) || flags?.includes('D')) continue;
+    last = Math.max(last, Number(pts));
+    end = Math.max(end, Number(pts) + (Number(duration) || 0));
   }
-  return Number.isFinite(end) ? end : null;
+  return Number.isFinite(last) ? { last, end } : null;
 }
 async function cmdSheet(args) {
   let dir;
@@ -1312,8 +1321,7 @@ async function renderSheet(args, framePath) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const { stream, origin, start, duration } = sheetVideo(f);
-      let last;
+      let { stream, origin, start, duration, tail } = sheetVideo(f);
       return scanTimes(duration, scan).map((offset, j) => {
         let t = start + offset;
         const tmp = framePath(k, j);
@@ -1322,15 +1330,15 @@ async function renderSheet(args, framePath) {
           sample('-ss', t.toFixed(6));
           // A seek beyond the last picture can succeed without writing a PNG.
           if (!fs.existsSync(tmp)) {
-            if (last === undefined) {
+            if (tail === undefined) {
               // Start at the preceding keyframe so a long clip's packet list fits in memory.
               // Give ffprobe an explicit end and retry without seeking if the index fails.
               const interval = `${(origin + t).toFixed(6)}%${(origin + start + duration).toFixed(6)}`;
-              last = lastPicture(f, stream, interval) ?? lastPicture(f, stream);
+              tail = pictureTail(f, stream, interval) ?? pictureTail(f, stream);
             }
-            if (last === null) return { file: null, label: '' };
-            t = Math.max(0, last - origin);
-            sample('-seek_timestamp', '1', '-ss', last.toFixed(6));
+            if (!tail) return { file: null, label: '' };
+            t = Math.max(0, tail.last - origin);
+            sample('-seek_timestamp', '1', '-ss', tail.last.toFixed(6));
           }
         } catch { return { file: null, label: '' }; }
         if (!fs.statSync(tmp, { throwIfNoEntry: false })?.size) return { file: null, label: '' };
