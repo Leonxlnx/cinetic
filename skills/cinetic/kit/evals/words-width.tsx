@@ -4,7 +4,10 @@ import { Composition, Freeze, registerRoot } from 'remotion';
 import { Words } from '../src/kit/type';
 
 const width = 212;
-const samples = ['一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。'];
+const samples = [
+  '一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。',
+  '開始「OpenAPI」剪輯', '先試用「AI」',
+];
 
 const Row = ({ text }: { text: string }) => {
   const row = React.useRef<HTMLDivElement>(null);
@@ -18,14 +21,18 @@ const Row = ({ text }: { text: string }) => {
       // An emergency break before the closing quote strands it at the start of a row.
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       let previous: number | undefined;
+      // A short name should move to the next line intact instead of breaking to fill the first.
+      let shortName = false;
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         for (let i = 0; i < node.textContent!.length; i++) {
           range.setStart(node, i);
           range.setEnd(node, i + 1);
           const y = range.getBoundingClientRect().top;
-          if (node.textContent![i] === '」' && previous !== undefined && y - previous > lineHeight / 2) {
-            throw new Error('Closing quote wrapped on its own in ' + text);
+          const ch = node.textContent![i];
+          if ((ch === '」' || shortName) && previous !== undefined && y - previous > lineHeight / 2) {
+            throw new Error('Unexpected break inside the name in ' + text);
           }
+          if (ch === '「' && text.endsWith('「AI」')) shortName = true;
           previous = y;
         }
       }

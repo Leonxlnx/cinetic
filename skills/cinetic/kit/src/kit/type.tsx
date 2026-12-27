@@ -77,6 +77,27 @@ const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
 const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
+// A bracketed product name should move to the next line intact if it fits.
+// Only allow internal breaks when the closing bracket would start its own line.
+const fitName = (el: HTMLSpanElement | null) => {
+  if (!el) return;
+  const fit = () => {
+    el.style.wordBreak = '';
+    // Inspect just the final letter and bracket, even when the name spans several lines.
+    const text = el.firstChild as Text;
+    const end = document.createRange();
+    end.setStart(text, text.length - 2);
+    end.setEnd(text, text.length);
+    if (end.getClientRects().length > 1) el.style.wordBreak = 'break-all';
+  };
+  fit();
+  document.fonts.addEventListener('loadingdone', fit);
+  return () => {
+    document.fonts.removeEventListener('loadingdone', fit);
+    el.style.wordBreak = '';
+  };
+};
+
 export const Words: React.FC<WordsProps> = ({
   text,
   start = 0,
@@ -179,10 +200,10 @@ export const Words: React.FC<WordsProps> = ({
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
-    // A leading name has the full width available. If it still needs a break, keep
-    // its closing bracket with the last letter. Leave later names free to move intact.
-    const name = wrap && content.match(/^\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}(?!\p{P})/u)?.[0];
-    const copy = name ? <><span style={{ wordBreak: 'break-all' }}>{name}</span>{body.slice(name.length)}</> : body;
+    const copy = wrap && /\p{Pe}/u.test(body)
+      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}(?!\p{P}))/u).map((part, i) =>
+          i % 2 ? <span key={i} ref={(el) => fitName(el)}>{part}</span> : part)
+      : body;
     const inner = (
       <span
         style={{
