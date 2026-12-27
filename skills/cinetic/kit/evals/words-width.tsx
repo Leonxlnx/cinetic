@@ -6,7 +6,7 @@ import { Words } from '../src/kit/type';
 const width = 212;
 const samples = [
   '一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。',
-  '開始「OpenAPI」剪輯', '先試用「AI」',
+  '開始「OpenAPI」剪輯', '先試用「AI」', '「OpenAPI」（新版）',
 ];
 
 const Row = ({ text }: { text: string }) => {

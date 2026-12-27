@@ -200,8 +200,9 @@ export const Words: React.FC<WordsProps> = ({
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
+    // A following opening bracket starts a separate group.
     const copy = wrap && /\p{Pe}/u.test(body)
-      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}(?!\p{P}))/u).map((part, i) =>
+      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe})(?=$|\P{P}|\p{Ps})/u).map((part, i) =>
           i % 2 ? <span key={i} ref={(el) => fitName(el)}>{part}</span> : part)
       : body;
     const inner = (
