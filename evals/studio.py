@@ -745,6 +745,12 @@ def exercise(root, font):
     # Thin rectangles must survive a quarter turn. Smaller patches and held changes stay quiet.
     assert review.proxy_size({"width": 1080, "height": 1350}) == (72, 72)
     assert review.proxy_size({"width": 288, "height": 144, "display_aspect_ratio": "1:1"}) == (72, 72)
+    # These two display matrices are reported as 89 and 90 degrees by
+    # ffprobe, but only the first is transposed by FFmpeg's autorotation.
+    for angle, a, b, grid in ((89, 571, -65533, (54, 96)), (90, -1143, -65526, (96, 54))):
+        matrix = f"\n00000000: {a} {b} 0\n00000001: {-b} {a} 0\n00000002: 0 0 1073741824\n"
+        side = {"rotation": angle, "displaymatrix": matrix}
+        assert review.proxy_size({"width": 192, "height": 108, "side_data_list": [side]}) == grid
     blank = bytes(72 * 72)
     for w, h in ((3, 6), (6, 3), (3, 5), (5, 3)):
         flash_mask = np.zeros((72, 72), np.uint8)

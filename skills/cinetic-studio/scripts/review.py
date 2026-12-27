@@ -168,13 +168,26 @@ def color_only(src):
     return int(bool(problems))
 
 
+def quarter_turn(side):
+    # ffprobe truncates the reported angle. FFmpeg rounds the angle from the
+    # display matrix before deciding whether to transpose the decoded frames.
+    angle = abs(side.get("rotation", 0)) % 180
+    rows = re.findall(r"(?m)^\s*\d+:\s*(-?\d+)\s+(-?\d+)", side.get("displaymatrix", ""))
+    if len(rows) >= 2:
+        (a, b), (c, d) = (map(int, row) for row in rows[:2])
+        sx, sy = math.hypot(a, c), math.hypot(b, d)
+        if sx and sy:
+            angle = math.degrees(math.atan2(abs(b) / sy, a / sx))
+    return 89.5 <= angle < 90.5
+
+
 def proxy_size(video):
     # ffprobe's display ratio includes pixel aspect, but not the playback rotation.
     w, h = video["width"], video["height"]
     aspect = video.get("display_aspect_ratio", "")
     if re.fullmatch(r"[1-9]\d*:[1-9]\d*", aspect):
         w, h = map(int, aspect.split(":"))
-    if any(r.get("rotation", 0) % 180 == 90 for r in video.get("side_data_list", [])):
+    if any(quarter_turn(side) for side in video.get("side_data_list", [])):
         w, h = h, w
     # 4:3 is the geometric midpoint between 1:1 and 16:9.
     if 3 * max(w, h) < 4 * min(w, h):
