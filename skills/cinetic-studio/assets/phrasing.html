@@ -293,7 +293,9 @@ function resetCopy(){
   $('copy').querySelector('span').textContent='Copy Python'
 }
 function take(snapshot){
-  past.length=future.length=0
+  // A timing-only comparison leaves the browser's text history intact.
+  const copy=snapshot.values[inputs.indexOf('copyline')]
+  if(snapshot===initial||copy!==$('copyline').value)past.length=future.length=0
   all.forEach((el,i)=>{
     if(el.type==='checkbox')el.checked=snapshot.values[i]
     else el.value=snapshot.values[i]

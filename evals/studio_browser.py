@@ -88,7 +88,13 @@ def phrasing(page, assets, font):
     line.evaluate("el => el.setSelectionRange(5, 6)")
     line.press("Backspace")
     assert read("starts") == [4, 24]
+    # Comparing two timings of the same line leaves native text undo intact.
+    find("#save").click()
     find("#start1").press("ArrowRight")
+    find("#switch").click()
+    assert read("starts") == [4, 24]
+    find("#switch").click()
+    assert read("starts") == [4, 25]
     # Retyping the break produces the same line with fresh timing.
     line.focus()
     line.evaluate("el => el.setSelectionRange(5, 5)")
