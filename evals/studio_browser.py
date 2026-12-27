@@ -82,6 +82,29 @@ def phrasing(page, assets, font):
     assert read("starts") == [4, 24, 41]
     assert read("valid && parts.length === 3")
     assert abs(read("(parts[0].start+parts.at(-1).end)/2-W/2")) < 4
+    # Undo a deleted break after timing the line by hand. The text, sliders
+    # and exported starts should return together, including on a second undo.
+    line.focus()
+    line.evaluate("el => el.setSelectionRange(5, 6)")
+    line.press("Backspace")
+    assert read("starts") == [4, 24]
+    find("#start1").press("ArrowRight")
+    # Retyping the break produces the same line with fresh timing.
+    line.focus()
+    line.evaluate("el => el.setSelectionRange(5, 5)")
+    line.press_sequentially("|")
+    assert read("starts") == [4, 24, 44]
+    line.press("ControlOrMeta+z")
+    assert read("starts") == [4, 25]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == "Keep | the | beat."
+    assert read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
+    assert read("starts") == [4, 25]
+    line.press("ControlOrMeta+z")
+    assert find("#start2").input_value() == "41"
+    assert "starts = [4, 24, 41]" in find("#code").text_content()
+    assert read("cues().starts") == [4, 24, 41]
     # Cover the end of the timeline, including independent centering.
     find("#move").press("End")
     find("#start2").press("End")

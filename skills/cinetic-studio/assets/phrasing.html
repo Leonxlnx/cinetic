@@ -283,6 +283,7 @@ let current=0,playing=false,cycle=true,rid=0,epoch=0,first=0,mute=false
 let groups=[],parts=[],starts=[4,23,41],line={},paper,ink,tint,valid=false
 let typeface='system-ui, sans-serif',activeFont=null,serial=0
 let preserved=[],saved=null,takeB=null,comparing=false,copyVersion=0
+const past=[],future=[]
 const all=inputs.map($)
 function state(){
   return {face:activeFont,fontLabel:$('pickFont').textContent,values:all.map(el=>el.type==='checkbox'?el.checked:el.value),starts:[...starts],previous:[...preserved]}
@@ -292,6 +293,7 @@ function resetCopy(){
   $('copy').querySelector('span').textContent='Copy Python'
 }
 function take(snapshot){
+  past.length=future.length=0
   all.forEach((el,i)=>{
     if(el.type==='checkbox')el.checked=snapshot.values[i]
     else el.value=snapshot.values[i]
@@ -792,7 +794,25 @@ function lanes(){
     target.append(lane)
   })
 }
-function update(force=false){
+// The browser restores the line on undo, but not the manually timed sliders.
+// Remember only changes of group count. A single edit can cross several counts.
+function retime(count,edit){
+  const current=starts.length?starts:preserved
+  if(current.length===count)return current
+  const undo=edit==='historyUndo'
+  if(!undo&&edit!=='historyRedo')future.length=0
+  const [from,to]=undo?[past,future]:[future,past]
+  if(current.length){
+    to.push(current)
+    if(to.length>64)to.shift()
+  }
+  while(from.length){
+    const times=from.pop()
+    if(times.length===count)return times
+  }
+  return spread(count)
+}
+function update(force=false,edit){
   const words=$('copyline').value.trim().split('|').map(s=>s.trim().replace(/\s+/g,' '))
   const changed=groups.join('|')!==words.join('|')
   groups=words.every(Boolean)&&words.length<=8?words:[]
@@ -800,7 +820,7 @@ function update(force=false){
     if(starts.length)preserved=starts.slice()
     starts=[]
   }else if(starts.length!==groups.length){
-    starts=preserved.length===groups.length?preserved.slice():spread(groups.length)
+    starts=retime(groups.length,edit)
     preserved=[]
   }
   ;[paper,ink,tint]=colors[$('scheme').value]
@@ -905,8 +925,8 @@ for(const v of [0,30,60,90,120,149]){
   el.textContent=v===149?'2.5 s':String(v/60)
   $('measure').append(el)
 }
-for(const el of all)el.addEventListener('input',()=>{
-  update()
+for(const el of all)el.addEventListener('input',e=>{
+  update(false,e.inputType)
   if(el.id==='copyline'&&!playing&&starts.length)jump(frames-1)
 })
 document.addEventListener('keydown',e=>{
