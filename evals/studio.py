@@ -615,6 +615,7 @@ def exercise(root, font):
     picture = root / "picture.mp4"
     movie = root / "test.mp4"
     # Two frames in the last part exercise the x264 reordering delay at a join.
+    cache = root / "剪辑 'A' #1" / "cache"
     parts = st.render(
         scene,
         picture,
@@ -623,14 +624,14 @@ def exercise(root, font):
         90,
         60,
         samples=2,
-        cache=root / "cache",
+        cache=cache,
         chunk=59,
         inputs=[__file__],
         revision="timestamps",
     )
     assert [b - a for a, b, _ in parts] == [59, 59, 2]
-    selected = root / "selected.mp4"
-    frozen = [(i, j, next((root / "cache").glob(f"*/{i}-{j}-*.mp4"))) for i, j, _ in parts]
+    selected = cache.parent / "selected.mp4"
+    frozen = [(i, j, next(cache.glob(f"*/{i}-{j}-*.mp4"))) for i, j, _ in parts]
     assert st.stitch(frozen, selected, fps=60) == 120
     with ft.clip(selected, 2, 118, folder=root) as take:
         assert all(take.index(n / 60) == n + 2 for n in range(116))
