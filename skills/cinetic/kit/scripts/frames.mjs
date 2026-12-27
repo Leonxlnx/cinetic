@@ -1273,14 +1273,24 @@ if (cmd === 'sheet') {
   fs.rmSync(raw);
   report(out);
 } else if (cmd === 'mux') {
-  // an mp4 given as the sound source (--audio out/preview.mp4) is not a picture part
-  const parts = args.slice(1).filter((a) => a.endsWith('.mp4') && a !== opt('out') && a !== opt('audio'));
+  // Skip option values by position. A picture can also supply the audio or match --out.
+  const parts = args.filter((a, i) => /\.mp4$/i.test(a) && !['--out', '--audio', '--film'].includes(args[i - 1]));
   const out = opt('out', `out/${film}.mp4`);
   const audio = opt('audio', 'out/audio.wav');
   if (!parts.length) throw new Error('mux needs the video parts');
   // no sound given and none rendered: join the muted parts into a silent file (a loop, a preview in parts)
   const silent = !opt('audio') && !fs.existsSync(audio);
   if (!silent && !fs.existsSync(audio)) throw new Error(`no ${audio}: run node scripts/frames.mjs audio first`);
+  // FFmpeg sees the concat list or joined movie, not the original inputs.
+  const target = fs.statSync(out.replace(/^file:/, ''), { bigint: true, throwIfNoEntry: false });
+  if (target) {
+    for (const file of silent ? parts : [...parts, audio]) {
+      const input = fs.statSync(file, { bigint: true });
+      if (target.dev === input.dev && target.ino === input.ino) {
+        throw new Error(`mux would overwrite an input: ${file}. Choose another --out.`);
+      }
+    }
+  }
   ensureDir(out);
   if (silent) {
     const list = path.resolve(path.dirname(path.resolve(out)), '.join.txt');
