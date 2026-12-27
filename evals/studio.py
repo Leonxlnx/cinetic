@@ -612,10 +612,10 @@ def exercise(root, font):
         rgb[6:84, x : x + 7] = (32, 90, 245)
         return rgb
 
-    cache = root / "cut #1" / "cache"
     picture = root / "picture.mp4"
     movie = root / "test.mp4"
     # Two frames in the last part exercise the x264 reordering delay at a join.
+    cache = root / "剪辑 'A' #1" / "cache"
     parts = st.render(
         scene,
         picture,
