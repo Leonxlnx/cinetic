@@ -16,7 +16,7 @@ finally:
     sys.path.pop(0)
 
 
-def info(frames=2, *, pts=0, flags="K__", audio=False, **fields):
+def info(frames=2, *, pts=0, dts=0, flags="K__", audio=False, **fields):
     track = {
         "codec_type": "video",
         "codec_name": "h264",
@@ -32,7 +32,7 @@ def info(frames=2, *, pts=0, flags="K__", audio=False, **fields):
     tracks = [track]
     if audio:
         tracks.append({"codec_type": "audio"})
-    return json.dumps({"streams": tracks, "packets": [{"pts": pts, "flags": flags}]})
+    return json.dumps({"streams": tracks, "packets": [{"pts": pts, "dts": dts, "flags": flags}]})
 
 
 class ShotTests(unittest.TestCase):
@@ -48,7 +48,8 @@ class ShotTests(unittest.TestCase):
         self.cuts = [(0, 3, self.b), (3, 5, self.a)]
 
     def test_explicit_choices(self):
-        def join(parts, work, filename, rate, count):
+        def join(parts, work, filename, rate, count, *, first_dts):
+            self.assertEqual(first_dts, -512)
             self.assertEqual((filename, rate, count), (self.out, 60, 5))
             self.assertEqual([p.parent for p, _ in parts], [work, work])
             self.assertEqual(
@@ -58,7 +59,7 @@ class ShotTests(unittest.TestCase):
             self.assertNotEqual(work, self.root)
 
         with patch.object(
-            stage.sp, "check_output", side_effect=[info(3), info()]
+            stage.sp, "check_output", side_effect=[info(3, dts=-512), info()]
         ) as probe:
             with patch.object(stage, "_assemble", side_effect=join) as recipe:
                 self.assertEqual(stage.stitch(iter(self.cuts), self.out), 5)
@@ -70,6 +71,14 @@ class ShotTests(unittest.TestCase):
                 )
                 self.assertNotIn(str(self.a), command)
         self.assertEqual(set(self.root.iterdir()), {self.a, self.b})
+
+    def test_short_opener_uses_later_decode_delay(self):
+        with (
+            patch.object(stage.sp, "check_output", side_effect=[info(), info(3, dts=-512)]),
+            patch.object(stage, "_assemble") as join,
+        ):
+            stage.stitch([(0, 2, self.a), (2, 5, self.b)], self.out)
+        self.assertEqual(join.call_args.kwargs["first_dts"], -512)
 
     def test_reject_time_or_destination_errors_before_copying(self):
         with patch.object(stage.shutil, "copyfile") as copy:

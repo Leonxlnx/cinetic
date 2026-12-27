@@ -645,6 +645,12 @@ def exercise(root, font):
         assert np.array_equal(gr.rgb(frame), gr.rgb(surface.makeImageSnapshot()))
         gr.cover(c, np.ones((1, 1)), 0xFF5511CC, (0, 0, 160, 90))
         assert gr.rgb(surface.makeImageSnapshot())[45, 80].tolist() == [85, 17, 204]
+    # Open with the two-frame tail. The stripe must jump from right to left.
+    opener = root / "opener.mp4"
+    assert st.stitch([(0, 2, frozen[-1][2]), (2, 61, frozen[0][2])], opener) == 61
+    with ft.clip(opener, 0, 3, folder=root) as take:
+        assert gr.rgb(take[1])[47, 142, 0] < 110
+        assert gr.rgb(take[2])[47, 13, 0] < 110
     clocks = json.loads(
         subprocess.check_output(
             [
