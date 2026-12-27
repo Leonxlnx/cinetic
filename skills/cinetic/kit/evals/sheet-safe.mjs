@@ -16,16 +16,22 @@ fs.writeFileSync(path.join(dir, 'remotion.config.ts'), `
 // Dimensions come from the film at runtime, not numeric literals in the registry.
 fs.writeFileSync(path.join(dir, 'src/films.ts'), `
   import React from 'react';
+  import { useCurrentFrame } from 'remotion';
   const size = { width: 540, height: 960 };
-  const component = () => React.createElement('div', { style: { background: 'black', height: '100%' } });
+  const component = () => {
+    const red = 3 * useCurrentFrame();
+    return React.createElement('div', { style: { background: 'rgb(' + red + ',0,0)', height: '100%' } });
+  };
   export const FILMS = { tall: { component, duration: 90, fps: 30, ...size } };
 `);
 console.log(`Sheet fixtures: ${dir}`);
 const sibling = path.join(dir, 'proof.safe.png');
 fs.writeFileSync(sibling, 'keep me');
 for (const half of [false, true]) {
+  // An unquoted list with spaces after commas reaches Node as several arguments.
+  const frames = half ? ['0,30,60'] : ['0,', '30,', '60'];
   execFileSync(process.execPath, ['scripts/frames.mjs', 'sheet', '--film', 'tall',
-    '--frames', '0,30,60', '--safe', '--out', 'proof.png', ...(half ? ['--half'] : [])],
+    '--frames', ...frames, '--safe', '--out', 'proof.png', ...(half ? ['--half'] : [])],
     { cwd: dir, stdio: 'inherit' });
   const rgb = execFileSync('ffmpeg', ['-v', 'error', '-i', 'proof.png', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
     { cwd: dir, maxBuffer: 8 * 1024 * 1024 });
@@ -39,8 +45,16 @@ for (const half of [false, true]) {
     if (rgb[i + 2] - rgb[i] > 90) edges.push(x);
   }
   const cell = height * 540 / 960;
+  // Read the frame back from the picture at each cell centre.
+  const reds = [0, 1, 2].map((i) => rgb[(height / 2 * width + Math.floor((i + .5) * cell)) * 3]);
+  assert.deepEqual(reds, [0, 90, 180]);
   const expected = [0, 1, 2].flatMap((i) => [(i + .08) * cell, (i + .92) * cell - 1]);
   assert.deepEqual({ sibling: fs.existsSync(sibling) && fs.readFileSync(sibling, 'utf8'), edges: edges.length },
     { sibling: 'keep me', edges: 6 });
   edges.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) <= 1, `edge ${i}: ${x} vs ${expected[i]}`));
+}
+for (const frames of [[], ['0,,60'], ['0,30,'], ['0,30.5,60']]) {
+  assert.throws(() => execFileSync(process.execPath, ['scripts/frames.mjs', 'sheet', '--film', 'tall',
+    '--frames', ...frames, '--out', 'invalid.png'], { cwd: dir, stdio: 'pipe' }), /--frames needs/);
+  assert.ok(!fs.existsSync(path.join(dir, 'invalid.png')));
 }

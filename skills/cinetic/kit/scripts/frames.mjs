@@ -1211,7 +1211,17 @@ function library() {
 if (cmd === 'sheet') {
   const props = { film };
   if (opt('grid')) props.cols = Number(opt('grid'));
-  if (opt('frames')) props.frames = opt('frames').split(',').map(Number);
+  if (has('frames')) {
+    // Keep the whole list in --frames 30, 417, 900. An empty entry would otherwise become frame zero.
+    const start = args.indexOf('--frames') + 1;
+    let end = start;
+    while (end < args.length && !args[end].startsWith('--')) end++;
+    props.frames = args.slice(start, end).join(' ').split(',').map((part) => {
+      const frame = Number(part);
+      if (!part.trim() || !Number.isSafeInteger(frame)) throw new Error('--frames needs comma-separated integer frame numbers');
+      return frame;
+    });
+  }
   if (opt('from')) props.from = Number(opt('from'));
   if (opt('to')) props.to = Number(opt('to'));
   sheet(props, opt('out', opt('frames') ? `out/${film}-moment.png` : `out/${film}-sheet.png`), has('half') ? 0.5 : 1, has('safe'));
