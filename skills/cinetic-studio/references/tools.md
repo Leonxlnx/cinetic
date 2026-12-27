@@ -409,6 +409,8 @@ python <S>/review.py --plan edit.json --seconds 6 --fps 60 --vtt work/words.vtt
 
 Each cue starts at `readable` and ends at `read_until` (by default the next beat or the end of the film). Times round to the nearest millisecond. Overlapping lines remain separate. The track contains no editor labels, roles or sound cues. Treat it as a draft: check the timing against the final cut, adjust overlaps and line breaks, and add any missing speech, speaker names and meaningful sounds before using it as captions.
 
+When you pause on a frame to check the track, seek inside it, as the review player does with `(frame + 0.35) / fps`. At the frame's exact start, a cue whose start was rounded up has not begun yet, and Chrome and Edge still show a cue at its exact end.
+
 ### Time a single line
 
 Open [Phrasing](../assets/phrasing.html) locally. Try **How do you | search | for a sound?** Speak it once and set the three starts by ear. Drag a bar or focus it and use the arrow keys. Click its words to check the arrival. The shaded interval shows how long that group takes to settle. The window is 150 frames at 60 fps.
