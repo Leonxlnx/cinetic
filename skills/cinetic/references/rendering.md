@@ -88,6 +88,9 @@ safe size.
 
 ## Master settings
 
+When the picture duration is known, `mux` and `final` measure loudness only up to the last picture. Sound beyond
+the cut cannot turn down the mix. A short soundtrack is padded with silence so the film keeps its last frames.
+
 `remotion.config.ts`: H.264, CRF 16, yuv420p, BT.709, JPEG frames at quality 92. 1920x1080, 30 fps by default; use 60 fps
 only if the film has fast UI scrolling and the machine can afford twice the frames. For vertical films give the film
 `width: 1080, height: 1920` in `src/films.ts` (and lay the film out for it).

@@ -121,15 +121,20 @@ const loudMux = (video, audioSrc, out) => {
   const a = off > 0.0005 ? ['-itsoffset', off.toFixed(4), '-i', audioSrc] : ['-i', audioSrc];
   // Pass 1: measure the mix. Pass 2: ONE static gain to -16 LUFS (the quiet opener stays quiet, the dynamics stay), then
   // an oversampled true-peak limiter with headroom for the AAC encode (which overshoots sharp transients).
-  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
+  // A loud passage after the last picture must not lower the gain of the part we keep.
+  const vd = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout);
+  const duration = Number.isFinite(vd) && vd > 0 ? String(vd) : null;
+  // Fit the same samples in both passes, including silence after a short track.
+  const fit = duration ? `apad,atrim=duration=${duration},` : '';
+  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', audioSrc, '-map', '0:a:0', '-af', `${fit}ebur128=peak=true`, '-f', 'null', '-'], { encoding: 'utf8' });
   const I = parseFloat(((m.stderr || '').match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop()?.match(/-?[\d.]+/)?.[0] ?? '-16');
   const gain = Number.isFinite(I) ? Math.max(-20, Math.min(20, -16 - I)) : 0;
-  const af = `volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.74:attack=1:release=60:level=false,aresample=48000`;
-  // the sound is cut to the picture's length: joining parts with sound never lengthens the film (AAC priming and
-  // -shortest alone leave up to a tenth of a second of sound past the last frame)
-  const vd = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout);
-  const len = Number.isFinite(vd) && vd > 0 ? ['-t', vd.toFixed(4)] : [];
-  run('ffmpeg', ['-v', 'error', '-y', '-i', video, ...a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', '-shortest', ...len, '-movflags', '+faststart', out]);
+  // Flush the limiter's lookahead so a cue at the cut stays on the picture clock.
+  const af = `${fit}volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.74:attack=1:release=60:level=false:latency=true,aresample=48000,apad`;
+  // With -t, -shortest can drop the last reordered video packets even when the audio is long enough.
+  // Only rely on -shortest to stop the padded audio when the picture duration is unknown.
+  const len = duration ? ['-t', duration] : ['-shortest'];
+  run('ffmpeg', ['-v', 'error', '-y', '-i', video, ...a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k', ...len, '-movflags', '+faststart', out]);
 };
 
 /** Loudness and true peak of a file's sound: { I, TP } (LUFS, dBTP). */
