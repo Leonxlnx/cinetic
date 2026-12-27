@@ -64,3 +64,24 @@ class MuxDuration(unittest.TestCase):
             self.assertAlmostEqual(levels["short"], levels["padded"], delta=0.04 * levels["padded"])
             # Audio beyond the cut must not turn down the same tone inside the film.
             self.assertAlmostEqual(levels["long"], levels["exact"], delta=0.04 * levels["exact"])
+
+    def test_terminal_cue(self):
+        # A 1 ms lookahead must not swallow a click in the last half millisecond.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            video = root / "picture.mp4"
+            ffmpeg("-f", "lavfi", "-i", "testsrc2=size=90x160:rate=30:duration=2",
+                   "-c:v", "libx264", "-threads:v", "1", video)
+            for end in (24_000, 96_000):
+                with self.subTest(end=end):
+                    audio = root / f"click-{end}.wav"
+                    master = root / f"master-{end}.mp4"
+                    ffmpeg("-f", "lavfi", "-i", "sine=frequency=2000:sample_rate=48000",
+                           "-af", f"atrim=end_sample=24,adelay={end - 24}S:all=1", audio)
+                    subprocess.run(["node", FRAMES, "mux", video, "--audio", audio, "--out", master],
+                                   cwd=root, check=True, capture_output=True, timeout=30)
+                    pcm = array("h", ffmpeg("-i", master, "-map", "0:a:0", "-ac", "1",
+                                            "-ar", "48000", "-f", "s16le", "-"))
+                    peak = max(range(len(pcm)), key=lambda i: abs(pcm[i]))
+                    self.assertGreater(abs(pcm[peak]), 1000)
+                    self.assertIn(peak, range(end - 24, end))
