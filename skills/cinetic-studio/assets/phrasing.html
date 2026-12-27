@@ -295,7 +295,6 @@ function resetCopy(){
 }
 function take(snapshot){
   // Writing the saved line into the editor would discard B's native undo history.
-  if(snapshot===initial)past.length=future.length=0
   $('copyline').hidden=comparing
   $('savedLine').hidden=!comparing
   all.forEach((el,i)=>{
@@ -892,6 +891,12 @@ $('save').onclick=save
 $('switch').onclick=compare
 $('spread').onclick=()=>{starts=spread(groups.length);adjust()}
 $('restart').onclick=()=>{
+  // Detach the editor to clear native undo and redo along with the timings.
+  // Assigning the default text can leave a redo entry from the previous take.
+  past.length=future.length=0
+  const editor=$('copyline')
+  editor.remove()
+  $('savedLine').before(editor)
   ++serial;dropTakes();take(initial)
   if(mute)$('mute').click()
   removeSound()

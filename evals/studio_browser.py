@@ -142,6 +142,17 @@ def phrasing(page, assets, font):
     find("#switch").click()
     assert not find("#balance").is_visible()
     find("#restart").click()
+    # Undo back to the default line. Reset must also discard the browser's
+    # redo entry, or it can bring back the old words without their timing.
+    initial = line.input_value()
+    line.press("ControlOrMeta+a")
+    page.keyboard.insert_text("产品 | AI")
+    assert read("groups") == ["产品", "AI"]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == initial
+    find("#restart").click()
+    line.press("ControlOrMeta+Shift+z")
+    assert line.input_value() == initial and read("starts") == [4, 23, 41]
 
     # Two and a half seconds of silence. Exercise the local audio clock,
     # including a late inset which requires padding at the end of the file.
