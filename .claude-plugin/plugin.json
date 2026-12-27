@@ -2,9 +2,9 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cinetic",
   "displayName": "Cinetic v3",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "icon": "./docs/brand/mark-512.png",
-  "description": "Make launch films, product updates and visual explainers with a coding agent. Includes Cinetic Studio for original motion design, music, sound effects and review, plus the Cinetic 2 Remotion kit for existing projects.",
+  "description": "Turn short briefs into launch films, motion graphics, software demos and product ads. Cinetic Studio shapes the story, animates type and artwork, scores the edit and checks the result. Includes the Cinetic 2 Remotion kit for existing projects.",
   "author": {
     "name": "Leonxlnx",
     "url": "https://github.com/Leonxlnx"
@@ -12,5 +12,5 @@
   "homepage": "https://github.com/Leonxlnx/cinetic",
   "repository": "https://github.com/Leonxlnx/cinetic",
   "license": "MIT",
-  "keywords": ["video", "motion-design", "launch-video", "remotion", "animation", "interface-animation", "sound-design", "music"]
+  "keywords": ["video", "motion-design", "kinetic-typography", "launch-video", "remotion", "animation", "interface-animation", "sound-design", "music"]
 }
