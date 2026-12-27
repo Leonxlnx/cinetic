@@ -163,6 +163,7 @@ def rehearsal(page, assets, *, movie):
              label="Feature", line=f"功能 {i + 1}")
         for i in range(12)
     ]
+    beats[1]["line"] = "عرض AI!"
     (work / "edit.json").write_text(json.dumps(beats), encoding="utf-8")
     args = ["--plan", "edit.json", "--fps", "60", "--seconds", "4"]
     if movie:
@@ -203,6 +204,17 @@ def rehearsal(page, assets, *, movie):
     original = check(1)
     rows.nth(1).click()
     check(2)
+    # The Arabic line below the Chinese one ends on the left, even after Latin text.
+    assert stage.evaluate("""el => {
+        const node = (el.lastElementChild || el).lastChild
+        const range = document.createRange()
+        function x(i) {
+            range.setStart(node, i)
+            range.setEnd(node, i + 1)
+            return range.getBoundingClientRect().left
+        }
+        return x(node.length - 1) < x(node.data.lastIndexOf("A"))
+    }""")
     rows.last.click()
     for w, h in ((390, 844), (1440, 844), (2880, 500), (390, 844)):
         page.set_viewport_size({"width": w, "height": h})
