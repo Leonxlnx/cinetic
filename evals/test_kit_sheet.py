@@ -56,17 +56,35 @@ class AssetSheetTests(unittest.TestCase):
                     "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=mono:d={length}",
                     "-fps_mode", "passthrough", "-c:v", codec, "-threads", "1", clip,
                 ], check=True)
-                subprocess.run([
-                    "node", ASSETS, "sheet", clip, "--scan", "3", "--cell", "160",
-                ], cwd=root, check=True, stdout=subprocess.PIPE)
-                # Read one row through all three cell centres, clear of the labels.
-                row = subprocess.check_output([
-                    "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=iw:1:0:57",
-                    "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
-                ])
-                for channel, x in enumerate((92, 264, 436)):
-                    rgb = row[3 * x:3 * x + 3]
-                    self.assertGreater(rgb[channel], max(rgb[:channel] + rgb[channel + 1:]) + 100)
+                self.assert_rgb_sheet(clip)
+
+    def test_scan_keeps_the_requested_frames_in_a_half_second_clip(self):
+        # At 24 fps the quarter points of a half-second clip are frames 3, 6 and 9.
+        # Rounding 0.125 and 0.375 to centiseconds seeks one frame too far.
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "clip.mp4"
+            source = ("color=black:s=90x160:r=24:d=0.5,"
+                      "drawbox=color=red:t=fill:enable='eq(n,3)',"
+                      "drawbox=color=lime:t=fill:enable='eq(n,6)',"
+                      "drawbox=color=blue:t=fill:enable='eq(n,9)'")
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "-c:v", "libx264", clip,
+            ], check=True)
+            self.assert_rgb_sheet(clip)
+
+    def assert_rgb_sheet(self, clip):
+        root = clip.parent
+        subprocess.run([
+            "node", ASSETS, "sheet", clip, "--scan", "3", "--cell", "160",
+        ], cwd=root, check=True, stdout=subprocess.PIPE)
+        # Read one row through all three cell centres, clear of the labels.
+        row = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", root / "sheet.png", "-vf", "crop=iw:1:0:57",
+            "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+        ])
+        for channel, x in enumerate((92, 264, 436)):
+            rgb = row[3 * x:3 * x + 3]
+            self.assertGreater(rgb[channel], max(rgb[:channel] + rgb[channel + 1:]) + 100)
 
     def test_empty_seek_uses_the_last_picture(self):
         # At 1 fps the final seek is at 2.7 s, past the last picture at 2 s.

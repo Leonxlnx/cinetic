@@ -1319,7 +1319,7 @@ async function renderSheet(args, framePath) {
         const tmp = framePath(k, j);
         const sample = (...seek) => ff([...seek, '-i', f, '-map', `0:${stream}`, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
         try {
-          sample('-ss', t.toFixed(2));
+          sample('-ss', t.toFixed(6));
           // A seek beyond the last picture can succeed without writing a PNG.
           if (!fs.existsSync(tmp)) {
             if (last === undefined) {
