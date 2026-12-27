@@ -168,33 +168,6 @@ def color_only(src):
     return int(bool(problems))
 
 
-def quarter_turn(side):
-    # ffprobe truncates the reported angle. FFmpeg rounds the angle from the
-    # display matrix before deciding whether to transpose the decoded frames.
-    angle = abs(side.get("rotation", 0)) % 180
-    rows = re.findall(r"(?m)^\s*\d+:\s*(-?\d+)\s+(-?\d+)", side.get("displaymatrix", ""))
-    if len(rows) >= 2:
-        (a, b), (c, d) = (map(int, row) for row in rows[:2])
-        sx, sy = math.hypot(a, c), math.hypot(b, d)
-        if sx and sy:
-            angle = math.degrees(math.atan2(abs(b) / sy, a / sx))
-    return 89.5 <= angle < 90.5
-
-
-def proxy_size(video):
-    # ffprobe's display ratio includes pixel aspect, but not the playback rotation.
-    w, h = video["width"], video["height"]
-    aspect = video.get("display_aspect_ratio", "")
-    if re.fullmatch(r"[1-9]\d*:[1-9]\d*", aspect):
-        w, h = map(int, aspect.split(":"))
-    if any(quarter_turn(side) for side in video.get("side_data_list", [])):
-        w, h = h, w
-    # 4:3 is the geometric midpoint between 1:1 and 16:9.
-    if 3 * max(w, h) < 4 * min(w, h):
-        return 72, 72
-    return (54, 96) if h > w else (96, 54)
-
-
 def local_flash(a, b, c, width=96, height=54):
     # On a 72x72 grid, the old 4x4 patch spans 3 by 5 1/3 pixels.
     # Round up and check both orientations, keeping the minimum area at 16 pixels.
@@ -781,8 +754,10 @@ def inspect(src, out, args):
         raise ValueError("Invalid playback rate.")
     ratio = video["width"] / video["height"]
     # Grey proxy. Mean absolute frame delta and range are signals to inspect, never a taste score.
-    proxy_w, proxy_h = proxy_size(video)
-    size = proxy_w * proxy_h
+    # Choose the grid after autorotation. H.264 can carry a turn on the first
+    # frame alone, with no stream rotation for ffprobe to report.
+    # All three grids (96x54, 72x72, 54x96) have the same number of pixels.
+    grid = "scale=w='if(gte(dar,4/3),96,if(lte(dar,3/4),54,72))':h=5184/ow:flags=area"
     proc = subprocess.Popen(
         [
             "ffmpeg",
@@ -799,24 +774,31 @@ def inspect(src, out, args):
             "-map",
             "0:v:0",
             "-vf",
-            f"scale={proxy_w}:{proxy_h}:flags=area,format=gray",
+            grid + ",format=gray",
             "-fps_mode",
             "passthrough",
             "-pix_fmt",
             "gray",
             "-threads",
             "1",
+            "-c:v",
+            "pgm",
             "-f",
-            "rawvideo",
+            "image2pipe",
             "-",
         ],
         stdout=subprocess.PIPE,
     )
     prior, prev, change, solid, levels, flashes = None, None, [], [], [], {}
-    while True:
+    # FFmpeg's binary PGM header gives the actual grid before each grey frame.
+    while magic := proc.stdout.readline():
+        if magic != b"P5\n":
+            raise ValueError("Invalid grey frame in decoder.")
+        proxy_w, proxy_h = map(int, proc.stdout.readline().split())
+        size = proxy_w * proxy_h
+        if proc.stdout.readline() != b"255\n" or size != 5184:
+            raise ValueError("Unexpected grey frame format.")
         px = proc.stdout.read(size)
-        if not px:
-            break
         if len(px) != size:
             raise ValueError("Incomplete frame in decoder.")
         change.append(0 if prev is None else sum(abs(a - b) for a, b in zip(px, prev)) / size)
