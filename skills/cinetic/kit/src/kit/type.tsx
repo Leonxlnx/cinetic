@@ -78,17 +78,22 @@ const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
 // A bracketed product name should move to the next line intact if it fits.
-// Only allow internal breaks when the closing bracket would start its own line.
+// Allow internal breaks if the closing bracket or its punctuation would start a line.
 const fitName = (el: HTMLSpanElement | null) => {
   if (!el) return;
   const fit = () => {
     el.style.wordBreak = '';
-    // Inspect just the final letter and bracket, even when the name spans several lines.
+    // Keep the last letter, the bracket and any following Chinese punctuation together.
     const text = el.firstChild as Text;
+    const bracket = text.data.search(/\p{Pe}/u);
     const end = document.createRange();
-    end.setStart(text, text.length - 2);
+    end.setStart(text, bracket - 1);
     end.setEnd(text, text.length);
-    if (end.getClientRects().length > 1) el.style.wordBreak = 'break-all';
+    if (end.getClientRects().length > 1) {
+      el.style.wordBreak = 'break-all';
+      // A very narrow box may just trade a stranded bracket for a stranded comma.
+      if (bracket + 1 < text.length && end.getClientRects().length > 1) el.style.wordBreak = '';
+    }
   };
   fit();
   document.fonts.addEventListener('loadingdone', fit);
@@ -200,9 +205,9 @@ export const Words: React.FC<WordsProps> = ({
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const body = tail ? content.slice(0, -tail.length) : content;
-    // A following opening bracket starts a separate group.
+    // Include one trailing CJK punctuation mark. An opening bracket starts a new group.
     const copy = wrap && /\p{Pe}/u.test(body)
-      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe})(?=$|\P{P}|\p{Ps})/u).map((part, i) =>
+      ? body.split(/(\p{Ps}[\p{Script=Latin}\p{M}\p{Nd}]+\p{Pe}[，。！？、；：]?)(?=$|\P{P}|\p{Ps})/u).map((part, i) =>
           i % 2 ? <span key={i} ref={(el) => fitName(el)}>{part}</span> : part)
       : body;
     const inner = (
