@@ -757,7 +757,9 @@ def inspect(src, out, args):
     # Choose the grid after autorotation. H.264 can carry a turn on the first
     # frame alone, with no stream rotation for ffprobe to report.
     # All three grids (96x54, 72x72, 54x96) have the same number of pixels.
-    grid = "scale=w='if(gte(dar,4/3),96,if(lte(dar,3/4),54,72))':h=5184/ow:flags=area"
+    # Compare the pixel aspect directly with each boundary. Computing dar
+    # first can round an exact 3:4 frame up into the square grid.
+    grid = "scale=w='if(gte(sar,4*ih/(3*iw)),96,if(lte(sar,3*ih/(4*iw)),54,72))':h=5184/ow:flags=area"
     proc = subprocess.Popen(
         [
             "ffmpeg",

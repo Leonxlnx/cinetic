@@ -719,6 +719,7 @@ def exercise(root, font):
     for w, h, x, y, fw, fh in (
         (192, 108, 96, 20, 8, 8), (108, 192, 20, 96, 8, 8),
         (144, 144, 24, 96, 8, 8), (144, 180, 24, 50, 6, 15),
+        (216, 336, 49, 112, 14, 14),
     ):
         def flash(t, frame):
             rgb = np.full((h, w, 3), 32, np.uint8)
@@ -746,6 +747,14 @@ def exercise(root, font):
                 "-vf", "scale=216:192,setsar=1/2", "-c:v", "libx264", str(wide),
             ], check=True)
             clips.append((wide, cx, cy))
+        if (w, h) == (216, 336):
+            # At exactly 3:4, a 7:6 pixel aspect can round the display ratio above the cutoff.
+            boundary = root / "flash-3x4.mp4"
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-v", "error", "-i", str(clip),
+                "-c:v", "copy", "-aspect", "3:4", str(boundary),
+            ], check=True)
+            clips.append((boundary, cx, cy))
         for movie_path, u, v in clips:
             expected = [round(u, 3), round(v, 3)]
             cli("review.py", movie_path, "--silent", "--width", "64")
