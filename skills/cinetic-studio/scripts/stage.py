@@ -613,7 +613,7 @@ def _shot_info(path, frames, fps):
         "stream=codec_type,codec_name,width,height,pix_fmt,time_base,"
         "avg_frame_rate,nb_frames,duration,extradata_hash,profile,"
         "color_range,color_space,color_transfer,color_primaries:"
-        "packet=flags,pts"
+        "packet=flags,pts,dts"
     )
     result = json.loads(
         sp.check_output(
@@ -648,6 +648,7 @@ def _shot_info(path, frames, fps):
         not packets
         or "K" not in packets[0].get("flags", "")
         or packets[0].get("pts") != 0
+        or "dts" not in packets[0]
         or not track.get("extradata_hash")
     ):
         raise ValueError(f"{path.name} must begin on a keyframe at zero with AVC headers.")
@@ -658,7 +659,8 @@ def _shot_info(path, frames, fps):
         or abs(float(track.get("duration", 0)) * fps - frames) > 0.55
     ):
         raise ValueError(f"Check frame rate and duration in {path.name}.")
-    return {k: v for k, v in track.items() if k not in ("nb_frames", "duration")}
+    spec = {k: v for k, v in track.items() if k not in ("nb_frames", "duration")}
+    return spec, packets[0]["dts"]
 
 
 def stitch(shots, filename, *, fps=60):
@@ -694,24 +696,28 @@ def stitch(shots, filename, *, fps=60):
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp)
         spec, parts = None, []
+        first_dts = 0
         for n, (src, count) in enumerate(chosen):
             path = folder / f"shot-{n}.mp4"
             shutil.copyfile(src, path)
-            info = _shot_info(path, count, fps)
+            info, dts = _shot_info(path, count, fps)
             if spec is not None and info != spec:
                 raise ValueError(
                     f"Shot {n} has different AVC headers, time base, size or color settings."
                 )
             spec = info
+            # Shots share a time base, but a one- or two-frame opener can have
+            # less decode delay than the B-frames in a later shot.
+            first_dts = min(first_dts, dts)
             parts.append((path, count))
-        _assemble(parts, folder, out, fps, cursor)
+        _assemble(parts, folder, out, fps, cursor, first_dts=first_dts)
     return cursor
 
 
-def _assemble(parts, folder, out, fps, total):
+def _assemble(parts, folder, out, fps, total, *, first_dts="STARTDTS"):
     """Keep encoded packets, preserve PTS and verify both presentation and decode clocks."""
     # A one- or two-frame final part can have less reordering delay than
-    # the preceding x264 streams. Give all packets the first stream's lead.
+    # the preceding x264 streams. For cached renders the first lead suffices.
     rate = Fraction(str(fps))
     tick = f"{rate.denominator}/({rate.numerator}*TB)"
     order = folder / (uuid.uuid4().hex + ".ffconcat")
@@ -742,7 +748,7 @@ def _assemble(parts, folder, out, fps, total):
                     "-c:v",
                     "copy",
                     "-bsf:v",
-                    f"setts=pts=PTS:dts=STARTDTS+N*{tick}:duration={tick}",
+                    f"setts=pts=PTS:dts={first_dts}+N*{tick}:duration={tick}",
                     "-movflags",
                     "+faststart",
                     str(movie),
