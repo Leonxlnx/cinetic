@@ -8,6 +8,10 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Added
+
+- `kit/scripts/publish.mjs` and `references/publish.md`: an optional step after the final that posts the master to X, LinkedIn, YouTube, Threads, TikTok, Instagram, Facebook or Bluesky through Upload-Post, only when the user asks. Without `--yes` it prints what would be posted and sends nothing; `--dry-run` prints every field; YouTube is private unless the user says otherwise; `--at` schedules; a CC BY music credit is added to the text. One request id from the file and the words makes a repeated run the same post, and an answer that is not a clear refusal is looked up by that id instead of resent. No packages (Node's `fetch` and `FormData`); tests in `kit/test/publish.test.mjs` (`node --test`, in CI) never touch the network.
+
 ## [3.1.0] - 2026-12-26
 
 **Cinetic Studio 3.1** lets you put a video inside a word, animate text along a path and time words to a recording. Open <code>assets/phrasing.html</code> in your installed copy to try the timing editor.

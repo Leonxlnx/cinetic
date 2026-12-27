@@ -1,6 +1,6 @@
 # Index: every recipe and section
 
-Find a move by what it does, then open its section. File order: plan, look, sound, motion, library, kit, assets, rendering.
+Find a move by what it does, then open its section. File order: plan, look, sound, motion, library, kit, assets, rendering, publish.
 
 ## [film-grammar.md](film-grammar.md): Film grammar: how a film is built
 
@@ -803,3 +803,10 @@ Find a move by what it does, then open its section. File order: plan, look, soun
 - [Master settings](rendering.md#master-settings)
 - [Cost of effects (software GL)](rendering.md#cost-of-effects-software-gl)
 - [Delivery](rendering.md#delivery)
+
+## [publish.md](publish.md): Publishing: posting the master (optional)
+
+- [What it needs](publish.md#what-it-needs)
+- [The words](publish.md#the-words)
+- [The flow](publish.md#the-flow)
+- [When something goes wrong](publish.md#when-something-goes-wrong)
