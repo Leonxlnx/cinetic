@@ -606,6 +606,23 @@ def exercise(root, font):
     # Synthetic signals isolate subframe motion and the stereo master from all external media.
     print("Checking the encoded movie and frame player")
 
+    # A millisecond edit list can end a numbered 101-frame part early.
+    # Concat uses that duration for the start of every following part.
+    def numbered(t, frame):
+        rgb = np.full((160, 90, 3), 32, np.uint8)
+        bits = ((frame >> np.arange(8)) & 1) * 255
+        rgb[:, :80] = np.repeat(bits, 10)[None, :, None]
+        return rgb
+
+    part = root / "numbered.mp4"
+    st.render(numbered, part, 4, 90, 160, 60, start=100, stop=201, threads=1)
+    track = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "stream=time_base,duration_ts",
+        "-of", "json", part,
+    ]))["streams"][0]
+    num, den = map(int, track["time_base"].split("/"))
+    assert track["duration_ts"] * num * 60 == 101 * den, track
+
     def scene(t, frame):
         rgb = np.full((90, 160, 3), (246, 245, 242), np.uint8)
         x = int(10 + t * 65)
