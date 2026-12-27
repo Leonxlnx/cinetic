@@ -4,9 +4,11 @@ import { Composition, Freeze, registerRoot } from 'remotion';
 import { Words } from '../src/kit/type';
 
 const width = 212;
+const rowHeight = 184;
 const samples = [
   '一句話，變成一部片。', '一鍵AI剪輯，立即成片。', '「字幕」をかく。', 'CineticStudio', '「Remotion」上线了。',
   '開始「OpenAPI」剪輯', '先試用「AI」', '「OpenAPI」（新版）',
+  '试试“AI Assistant”，然后继续',
   '试试“H.264”，然后继续', '使用“Wi-Fi”版本', '“StudioPro3.1”完成',
   '「OpenAPI」，下一步', '《VideoX》，下一步', '使用“FFmpeg”版本', '试试“Studio”，然后继续',
 ];
@@ -45,7 +47,7 @@ const Row = ({ text }: { text: string }) => {
       }
     }
   }, [text]);
-  return <div ref={row} style={{ display: 'flex', gap: 12, height: 160 }}>
+  return <div ref={row} style={{ display: 'flex', gap: 12, height: rowHeight }}>
     <Words text={text} width={width} />
     <Words text={text} width={width} by="line" arrive="cut" />
   </div>;
@@ -67,4 +69,4 @@ const Width = () => {
   </div>;
 };
 
-registerRoot(() => <Composition id="Width" component={Width} width={436} height={160 * samples.length + 90} fps={30} durationInFrames={60} />);
+registerRoot(() => <Composition id="Width" component={Width} width={436} height={rowHeight * samples.length + 90} fps={30} durationInFrames={60} />);

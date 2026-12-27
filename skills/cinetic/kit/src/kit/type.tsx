@@ -77,8 +77,9 @@ const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
 const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
-// Include dotted versions and hyphenated names, plus one trailing CJK mark.
-const quotedName = /([\p{Ps}“][\p{Script=Latin}\p{M}\p{Nd}]+(?:[.-][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u;
+// A line can contain a whole name like “AI Assistant”. In a word build the last word
+// starts its own cue, with the opening quote in an earlier one.
+const quotedName = /((?:[\p{Ps}“]|^)[\p{Script=Latin}\p{M}\p{Nd}]+(?:[. -][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u;
 
 // A bracketed product name should move to the next line intact if it fits.
 // Allow internal breaks if the closing bracket or its punctuation would start a line.
@@ -212,11 +213,11 @@ export const Words: React.FC<WordsProps> = ({
     const copy = wrap && /[\p{Pe}”]/u.test(body)
       ? body.split(quotedName).map((part, i, parts) => {
           if (i % 2 === 0) return part;
-          // Move a name like Wi-Fi as a whole before breaking at the hyphen.
+          // Move Wi-Fi as a whole. A longer name like Wi-Fi 7 can break at the space.
           // A period or hyphen stays with the preceding letter and its marks.
           const name = (
             <span key={i} ref={(el) => fitName(el)}
-              style={part.includes('-') ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
+              style={part.includes('-') && !part.includes(' ') ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
               {part.split(/([^\p{M}]\p{M}*[.-])/u).map((piece, j) =>
                 j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{piece}</span> : piece)}
             </span>
