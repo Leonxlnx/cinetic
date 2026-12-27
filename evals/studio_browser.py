@@ -154,6 +154,21 @@ def phrasing(page, assets, font):
     line.press("ControlOrMeta+Shift+z")
     assert line.input_value() == initial and read("starts") == [4, 23, 41]
 
+    # An IME can temporarily remove the breaks while replacing a timed line.
+    # Only the committed text belongs in the browser's undo history.
+    find("#start1").press("ArrowRight")
+    line.press("ControlOrMeta+a")
+    ime = page.context.new_cdp_session(page)
+    ime.send("Input.imeSetComposition", {"text": "xin", "selectionStart": 3, "selectionEnd": 3})
+    page.keyboard.insert_text("新品|AI|发布")
+    ime.detach()
+    assert read("groups") == ["新品", "AI", "发布"]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == initial and read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
+    assert read("cues().starts") == [4, 24, 41]
+    find("#restart").click()
+
     # Two and a half seconds of silence. Exercise the local audio clock,
     # including a late inset which requires padding at the end of the file.
     clip = assets.parent.parent / "silence.wav"

@@ -937,10 +937,14 @@ for(const v of [0,30,60,90,120,149]){
 }
 // Undo can still target the hidden editor while A is on screen.
 $('copyline').onbeforeinput=e=>{if(comparing)e.preventDefault()}
-for(const el of all)el.addEventListener('input',e=>{
+function edited(e){
+  // An IME's provisional text can remove breaks that survive the edit.
+  if(e.isComposing)return
   update(false,e.inputType)
-  if(el.id==='copyline'&&!playing&&starts.length)jump(frames-1)
-})
+  if(e.target.id==='copyline'&&!playing&&starts.length)jump(frames-1)
+}
+for(const el of all)el.addEventListener('input',edited)
+$('copyline').addEventListener('compositionend',edited)
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,input,summary'))return
   const key=e.key
