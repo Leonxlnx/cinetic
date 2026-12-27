@@ -1230,7 +1230,64 @@ function listLocal(paths) {
   }
   return out;
 }
+// Use one video track for both extraction and packet times. A shorter proxy
+// can precede the default track. Exclude cover art and break ties by area.
+function sheetVideo(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'V', '-show_entries',
+    'stream=index,width,height,start_time,duration:stream_disposition=default:stream_tags=DURATION:format=start_time,duration', '-of', 'json', file], { encoding: 'utf8' });
+  if (r.status !== 0) return { stream: 'V:0', origin: 0, start: 0, duration: 2 };
+  const { streams = [], format } = JSON.parse(r.stdout);
+  const [video] = streams.sort((a, b) =>
+    (b.disposition?.default ?? 0) - (a.disposition?.default ?? 0) || b.width * b.height - a.width * a.height);
+  // Seek relative to the file start, but spread the cells over the selected picture track.
+  const origin = Number(format?.start_time) || 0;
+  const start = Math.max(0, Number(video?.start_time) - origin || 0);
+  let duration = Number(video?.duration);
+  // FFmpeg's WebM muxer writes the end timestamp in DURATION, including any leading gap.
+  const tag = video?.tags?.DURATION;
+  if (!duration && /^\d+:\d\d:\d\d(?:\.\d+)?$/.test(tag)) {
+    const [h, m, s] = tag.split(':').map(Number);
+    duration = h * 3600 + m * 60 + s - (Number(video.start_time) || 0);
+  }
+  if (!(duration > 0)) duration = Number(format?.duration) - start;
+  const stream = String(video?.index ?? 'V:0');
+  // WebM written to a pipe can lack both track and container duration.
+  let tail;
+  if (!(duration > 0)) {
+    tail = pictureTail(file, stream);
+    if (tail) duration = tail.end - origin - start;
+  }
+  return { stream, origin, start, duration: duration > 0 ? duration : 2, tail };
+}
+// Only probe packets for a missing duration or an empty seek. Keep both the
+// last seekable picture and the end of its hold. Packets can arrive out of order.
+function pictureTail(file, stream, interval) {
+  const seek = interval ? ['-read_intervals', interval] : [];
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', stream, ...seek, '-show_entries',
+    'packet=pts_time,duration_time,flags', '-of', 'csv=p=0', file], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (r.status !== 0) return null;
+  let last = -Infinity; let end = -Infinity;
+  for (const [row] of r.stdout.matchAll(/[^\r\n]+/g)) {
+    const [pts, duration, flags] = row.split(',');
+    if (!pts || !Number.isFinite(Number(pts)) || flags?.includes('D')) continue;
+    last = Math.max(last, Number(pts));
+    end = Math.max(end, Number(pts) + (Number(duration) || 0));
+  }
+  return Number.isFinite(last) ? { last, end } : null;
+}
 async function cmdSheet(args) {
+  let dir;
+  const framePath = (k, j) => {
+    dir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'cinetic-sheet-'));
+    return path.join(dir, `${k}-${j}.png`);
+  };
+  try {
+    return await renderSheet(args, framePath);
+  } finally {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+async function renderSheet(args, framePath) {
   if (!ffmpegOk()) throw new Error('sheet needs ffmpeg on the PATH');
   if (!args._.length) throw new Usage('sheet needs a results file from search, or image/video files or folders');
   const fromResults = args._.length === 1 && /\.json$/i.test(args._[0]);
@@ -1264,10 +1321,27 @@ async function cmdSheet(args) {
     const scan = Math.round(num(args, 'scan', 1, 1, 12));
     cells = files.flatMap((f, k) => {
       if (!/\.(mp4|webm|mov)$/i.test(f)) return [{ file: f, label: `${k + 1} ${path.basename(f)}` }];
-      const dur = probeFile(f)?.duration || 2;
-      return scanTimes(dur, scan).map((t, j) => {
-        const tmp = path.join(os.tmpdir(), `cinetic-sheet-${process.pid}-${k}-${j}.png`);
-        try { ff(['-ss', t.toFixed(2), '-i', f, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame'); } catch { return { file: null, label: '' }; }
+      let { stream, origin, start, duration, tail } = sheetVideo(f);
+      return scanTimes(duration, scan).map((offset, j) => {
+        let t = start + offset;
+        const tmp = framePath(k, j);
+        const sample = (...seek) => ff([...seek, '-i', f, '-map', `0:${stream}`, '-frames:v', '1', '-vf', 'scale=640:-2', tmp], 'frame');
+        try {
+          sample('-ss', t.toFixed(6));
+          // A seek beyond the last picture can succeed without writing a PNG.
+          if (!fs.existsSync(tmp)) {
+            if (tail === undefined) {
+              // Start at the preceding keyframe so a long clip's packet list fits in memory.
+              // Give ffprobe an explicit end and retry without seeking if the index fails.
+              const interval = `${(origin + t).toFixed(6)}%${(origin + start + duration).toFixed(6)}`;
+              tail = pictureTail(f, stream, interval) ?? pictureTail(f, stream);
+            }
+            if (!tail) return { file: null, label: '' };
+            t = Math.max(0, tail.last - origin);
+            sample('-seek_timestamp', '1', '-ss', tail.last.toFixed(6));
+          }
+        } catch { return { file: null, label: '' }; }
+        if (!fs.statSync(tmp, { throwIfNoEntry: false })?.size) return { file: null, label: '' };
         return { file: tmp, label: `${k + 1} ${path.basename(f).slice(0, 28)} ${t.toFixed(1)}s` };
       });
     });
