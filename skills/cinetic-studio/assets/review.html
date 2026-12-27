@@ -121,7 +121,12 @@ const rows=[],contacts=(r.contacts||[]).map(c=>{
 for(const f of checks.largest_changes)rows.push([f,"Major change","Look at both sides of the movement"]);
 for(const f of checks.isolated_spikes)rows.push([f,"Abrupt change","Check the neighboring frames"]);
 for(const f of checks.irregular_timestamps)rows.push([f,"Uneven timing","Inspect presentation timestamps"]);
-for(const [f,p] of Object.entries(checks.local_flashes_xy))rows.push([+f,"Local flash","At "+Math.round(p[0]*100)+"% across, "+Math.round(p[1]*100)+"% down"]);
+for(const [f,p] of Object.entries(checks.local_flashes_xy)){
+ // Browsers can ignore rotation carried by an H.264 frame. Locate the flash on the decoded strip.
+ const strip=r.sheets.find(s=>s.center!=null&&!s.point&&s.frames_in_reading_order.includes(+f));
+ const view=strip?"Frames → "+fmt(strip.center)+" · Motion":"FFmpeg frame";
+ rows.push([+f,"Local flash",view+" · "+Math.round(p[0]*100)+"% across, "+Math.round(p[1]*100)+"% down"]);
+}
 for(const [a,b] of checks.low_motion_runs)rows.push([a,"Little movement",fmt(a)+" through "+fmt(b)]);
 for(const [a,b] of checks.near_solid_runs)rows.push([a,"Nearly solid",fmt(a)+" through "+fmt(b)]);
 for(const [a,b] of checks.possible_doubled_frames)rows.push([a,"Possible repeated frames",fmt(a)+" through "+fmt(b)]);

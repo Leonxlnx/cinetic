@@ -757,9 +757,15 @@ def exercise(root, font):
             clips.append((boundary, cx, cy))
         for movie_path, u, v in clips:
             expected = [round(u, 3), round(v, 3)]
-            cli("review.py", movie_path, "--silent", "--width", "64")
-            proof = json.loads((movie_path.with_suffix(".review") / "report.json").read_bytes())
+            cli("review.py", movie_path, "--silent", "--width", "64", "--auto", "--radius", "0")
+            folder = movie_path.with_suffix(".review")
+            proof = json.loads((folder / "report.json").read_bytes())
             assert proof["inspect"]["local_flashes_xy"] == {"2": expected}, movie_path
+            # With radius zero the strip is one decoded frame with a two-pixel border.
+            strip = next(s for s in proof["sheets"] if s["center"] == 2)
+            image = sk.Image.MakeFromEncoded((folder / strip["file"]).read_bytes())
+            pixels = image.toarray()[2:-2, 2:-2]
+            assert pixels[int(v * pixels.shape[0]), int(u * pixels.shape[1]), 0] > 120, movie_path
 
     # Thin rectangles must survive a quarter turn. Smaller patches and held changes stay quiet.
     blank = bytes(72 * 72)
