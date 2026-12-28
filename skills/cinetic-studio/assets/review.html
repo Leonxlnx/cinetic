@@ -135,9 +135,9 @@ for(const f of checks.isolated_spikes)rows.push([f,"Abrupt change","Check the ne
 for(const f of checks.irregular_timestamps)rows.push([f,"Uneven timing","Inspect presentation timestamps"]);
 for(const [f,p] of Object.entries(checks.local_flashes_xy)){
  // Browsers can ignore rotation carried by an H.264 frame. Locate the flash on the decoded strip.
- const strip=r.sheets.find(s=>s.center!=null&&!s.point&&s.frames_in_reading_order.includes(+f));
- const view=strip?"Frames → "+fmt(strip.center)+" · Motion":"FFmpeg frame";
- rows.push([+f,"Local flash",view+" · "+Math.round(p[0]*100)+"% across, "+Math.round(p[1]*100)+"% down"]);
+ const strip=r.sheets.findIndex(s=>s.center!=null&&!s.point&&s.frames_in_reading_order.includes(+f));
+ const view=strip>=0?"Frames → "+fmt(r.sheets[strip].center)+" · Motion":"FFmpeg frame";
+ rows.push([+f,"Local flash",view+" · "+Math.round(p[0]*100)+"% across, "+Math.round(p[1]*100)+"% down",strip]);
 }
 for(const [a,b] of checks.low_motion_runs)rows.push([a,"Little movement",fmt(a)+" through "+fmt(b)]);
 for(const [a,b] of checks.near_solid_runs)rows.push([a,"Nearly solid",fmt(a)+" through "+fmt(b)]);
@@ -375,7 +375,7 @@ function show(which){
  for(const [i,[f,name,detail]] of lists[which].entries()){
    const btn=document.createElement("button");
    for(const [tag,text] of [['time',fmt(f)],['span',name],['small',detail]]){let el=document.createElement(tag);el.textContent=text;btn.appendChild(el)}
-   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");if(isSpan()){selected=i;jumpPoints()}jump(f,true,true);if(isSpan())paint()};
+   btn.onclick=()=>{for(const b of q("list").children)b.removeAttribute("aria-current");btn.setAttribute("aria-current","true");if(which==='events'||isSpan()){selected=i;jumpPoints()}jump(f,true,true);if(isSpan())paint()};
    q("list").appendChild(btn);
  }
  q("list").scrollTop=0;
@@ -409,12 +409,14 @@ function displaySheet(){
 menu.onchange=displaySheet;
 q('proof').onclick=()=>{
  V.pause();
+ // Only a selected flash overrides a requested crop, and only on its own frame.
+ const flash=tab==='events'&&rows[selected]?.[0]===cur?rows[selected][3]:-1;
  const at=r.sheets.findIndex(s=>s.point&&s.frames_in_reading_order.includes(cur));
  const strip=r.sheets.findIndex(s=>s.center!=null&&s.frames_in_reading_order.includes(cur));
  const beat=tab==='edit'?r.sheets.findIndex(s=>s.title&&s.frames_in_reading_order.includes(beats[selected]?.sample)):-1;
  const line=tab==='script'?r.sheets.findIndex(s=>s.reading_rows?.includes(selected))
            :tab==='joins'?r.sheets.findIndex(s=>s.join_rows?.includes(selected)):-1;
- menu.selectedIndex=Math.max(0,line>=0?line:beat>=0?beat:at>=0?at:strip);
+ menu.selectedIndex=Math.max(0,line>=0?line:beat>=0?beat:flash>=0?flash:at>=0?at:strip);
  displaySheet();gallery.showModal();
 };
 function cell(e){
