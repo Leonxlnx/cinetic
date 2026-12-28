@@ -1,6 +1,31 @@
 # Cinetic v3 development notes
 
-These notes cover the seven previews that led to [Cinetic v3](../CHANGELOG.md#300). The previews are listed from newest to oldest.
+The 3.1 field tests are followed by the seven previews that led to [Cinetic v3](../CHANGELOG.md#300). The previews are listed from newest to oldest.
+
+## Studio 3.1 field tests
+
+Four short briefs went to fresh agent contexts with working copies of Studio at different points in development. Each agent got its own workspace, a brief, local tools and access to typefaces. No reference reel or earlier conversation was supplied. The cuts were silent. We looked for editorial decisions that were easy to miss in a test of the renderer.
+
+| Draft | What came across | Where the cut lost energy | Change to Studio |
+| --- | --- | --- | --- |
+| Looplane · 10 s | A chosen train car opened onto the right exit. | The words mostly captioned a complete illustration. | Hide the copy. Look for an action the lettering can carry across the cut. |
+| Foliojet · 12 s | Three red circles connected the saved images to a color search. | The opening spent three shots establishing the same fact. | Check what someone can name after two seconds. Try moving the first consequence earlier. |
+| Threadway · 14 s | A clear reply identified a decision and its owner. | The same quote appeared twice while a line connected the two copies. | Test the middle without explanatory labels. Turn the selected words themselves into a task. |
+| Glide · 14 s | The word “you” became a cursor label. The illustration followed it. | More turns demonstrated the same behavior. | After the first turn, try the interaction on the rest of the sentence. Check clearances at every crossing. |
+
+These observations informed the [graphic direction guide](../skills/cinetic-studio/references/motion-design.md). The [Threadway source](../skills/cinetic-studio/scripts/launch_study.py) is a directed revision. It uses the same premise and timing as the first rough cut. The tests used different revisions and render settings and received editorial review. They establish no win rate or benchmark for a particular model.
+
+### Try a fresh brief
+
+For a new test, give the agent only the unpacked skill and one prompt. Keep the product constant across the first two runs. Give both runs the same tools, time budget and font choices. Use a fresh directory and conversation each time. The third prompt checks that the graphic treatment leaves room for an explicit physical brief.
+
+1. *Use Cinetic Studio to make a 20-second launch film in English for Margin. It’s a fictional reader that turns highlights into flashcards. Show one example I can remember. Include music and sound effects.*
+2. *Use Cinetic Studio to show a new reader how to select a sentence in Margin, turn it into a flashcard, edit the question and test the card. Show each step in the fictional app. Make a 20-second English tutorial.*
+3. *Make a 15-second photographic ad for the fictional Margin Light. A slim reading light unfolds from a bookmark. Show how the light falls on the page. No headlines. End on the mark.*
+
+Watch the first pass on mute at phone width. Write down what happens, then check against the brief. For the launch, can you repeat a specific question and answer? What did the animation contribute? For the tutorial, can you point to the controls in order? For the physical ad, does the unfolding light change the page in a way that follows the hinge? Listen again for a moment when sound makes an action clearer.
+
+Pick the weakest second. Save its first clear frame, the busiest frame and the first visible result. Make one change, then [compare both edits](../skills/cinetic-studio/references/tools.md#compare-two-moments) on the same clock. Keep the original and the revision distinct in the record. [Automated checks](studio.md#check-the-standalone-pages) cover timing and delivery. A viewer still has to judge the story.
 
 ## Studio preview 7
 
