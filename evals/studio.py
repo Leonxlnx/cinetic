@@ -179,6 +179,43 @@ def moving_subject(st, click, root):
         raise AssertionError("Invalid projected row or pan path was accepted")
 
 
+def check_audio_cuts(st, rhythm, click, recording):
+    """Check the source marks and cut lengths used by analysis and mixing."""
+    import numpy as np
+
+    # A direct AAC seek can move the click 832 samples early. Even after
+    # pre-roll, Matroska's millisecond timestamps can move PCM by 16 samples.
+    for name, codec in (("delayed.m4a", "aac"), ("delayed.mka", "pcm_s16le")):
+        delayed = click.with_name(name)
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-i", click, "-af", "adelay=2500:all=1", "-c:a", codec, delayed,
+        ], check=True)
+        # The source peak reported by rhythm --fx must land on the chosen frame.
+        analysis = rhythm.decode(delayed, 2.5, .05, rate=st.RATE)
+        assert len(analysis) == 2400, name
+        peak_ms = 2500 + rhythm.take(analysis)[0][1]
+        assert peak_ms == 2525, name
+        assert np.abs(rhythm.decode(delayed, 2.5)).argmax() == 400, name
+        effect, hit = st.Cue(delayed, 60, peak_ms, 2.5, .05, -8).sound()
+        assert len(effect) == 2400
+        assert np.abs(effect[:, 0]).argmax() == round(hit * st.RATE) == 1200, name
+
+    # A one-second cut from a longer AAC recording can stop before the last packet.
+    source = recording.with_name("recording.m4a")
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-i", recording, "-ar", "44100", "-c:a", "aac", source,
+    ], check=True)
+    assert st.mix_audio(1, 60, (source, .08)).shape == (st.RATE, 2)
+    # A fractional span needs 102503 samples even when -t rounds it down.
+    assert st.mix_audio(64 / 29.97, 29.97, (recording, .08)).shape == (102503, 2)
+    try:
+        st.mix_audio(4801 / st.RATE, 60, (click, 0))
+    except ValueError as error:
+        assert "longer stereo bed" in str(error)
+    else:
+        raise AssertionError("A bed one sample short must not be padded")
+
+
 def example_font(user_font):
     if user_font:
         return user_font.resolve(strict=True)
@@ -681,22 +718,6 @@ def exercise(root, font):
     tuned = take.at_peak()
     moving_subject(st, click, root)
     assert tuned.contact()["peak_ms"] == 0 and take.hit_ms == 3
-    # A direct AAC seek can move the click 832 samples early. Even after
-    # pre-roll, Matroska's millisecond timestamps can move PCM by 16 samples.
-    for name, codec in (("delayed.m4a", "aac"), ("delayed.mka", "pcm_s16le")):
-        delayed = root / name
-        subprocess.run([
-            "ffmpeg", "-v", "error", "-i", click, "-af", "adelay=2500:all=1", "-c:a", codec, delayed,
-        ], check=True)
-        # The source peak reported by rhythm --fx must land on the chosen frame.
-        analysis = rhythm.decode(delayed, 2.5, .05, rate=st.RATE)
-        assert len(analysis) == 2400, name
-        peak_ms = 2500 + rhythm.take(analysis)[0][1]
-        assert peak_ms == 2525, name
-        assert np.abs(rhythm.decode(delayed, 2.5)).argmax() == 400, name
-        effect, hit = st.Cue(delayed, 60, peak_ms, 2.5, .05, -8).sound()
-        assert len(effect) == 2400
-        assert np.abs(effect[:, 0]).argmax() == round(hit * st.RATE) == 1200, name
     dry[1920, :] = dry[1200, :]
     assert st.contact(dry, 0.025)["status"] == "multiple"
     info = st.finish(picture, movie, 2, 60, stereo, [tuned])
@@ -704,22 +725,7 @@ def exercise(root, font):
     levels = st.audition([(movie, 0.05), (movie, 0.40)], root / "listen.wav", seconds=1.4)
     assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
     assert abs(levels[1]["at_s"] - 1.9) < 1e-6
-
-    # A one-second cut from a longer AAC recording can stop before the last packet.
-    source = root / "recording.m4a"
-    recording = root / "listen.wav"
-    subprocess.run([
-        "ffmpeg", "-v", "error", "-i", recording, "-ar", "44100", "-c:a", "aac", source,
-    ], check=True)
-    assert st.mix_audio(1, 60, (source, .08)).shape == (st.RATE, 2)
-    # A fractional span needs 102503 samples even when -t rounds it down.
-    assert st.mix_audio(64 / 29.97, 29.97, (recording, .08)).shape == (102503, 2)
-    try:
-        st.mix_audio(4801 / st.RATE, 60, (click, 0))
-    except ValueError as error:
-        assert "longer stereo bed" in str(error)
-    else:
-        raise AssertionError("A bed one sample short must not be padded")
+    check_audio_cuts(st, rhythm, click, root / "listen.wav")
 
     print("Checking a delayed mechanical response to the selected frequency band")
     pure = np.sin(2 * np.pi * 1000 * times) * .1
