@@ -168,23 +168,24 @@ def color_only(src):
     return int(bool(problems))
 
 
-def local_flash(a, b, c):
-    # A small one-frame rectangle can be invisible in the whole-frame mean.
-    # Require a 4x4 patch in which both neighbors agree and the middle stands out.
-    vertical = [0] * 96
+def local_flash(a, b, c, width=96, height=54):
+    # On a 72x72 grid, the old 4x4 patch spans 3 by 5 1/3 pixels.
+    # Round up and check both orientations, keeping the minimum area at 16 pixels.
+    patches = ((4, 4), (3, 6), (6, 3)) if width == height else ((4, 4),)
+    vertical = [0] * width
     length = 0
     for i, (before, mid, after) in enumerate(zip(a, b, c)):
+        x = i % width
         if abs(before - mid) > 15 and abs(before - after) < 9 and abs(mid - after) > 15:
-            x = i % 96
             length = length + 1 if x else 1
-            if length >= 4:
-                vertical[x] += 1
-                if vertical[x] >= 4:
-                    return [round((x - 1) / 96, 3), round((i // 96 - 1) / 54, 3)]
+            vertical[x] += 1
+            if length < 3 or vertical[x] < 3:
                 continue
+            for w, h in patches:
+                if length >= w and vertical[x] >= h and min(vertical[x + 1 - w : x + 1]) >= h:
+                    return [round((x + 1 - w / 2) / width, 3), round((i // width + 1 - h / 2) / height, 3)]
         else:
-            length = 0
-        vertical[i % 96] = 0
+            length = vertical[x] = 0
     return None
 
 
@@ -317,7 +318,9 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             spans.append([f, f])
         else:
             spans[-1][1] = f
-    expression = "+".join(f"between(n,{a},{b})" if a != b else f"eq(n,{a})" for a, b in spans)
+    # A frame-level rotation can restart select's n counter after frame zero.
+    # With input -r 1 each decoded picture gets its frame number in seconds.
+    expression = "+".join(f"between(t,{a},{b})" if a != b else f"eq(t,{a})" for a, b in spans)
     vf = f"select='{expression}',"
     if native:
         vf += "format=rgb24"
@@ -359,6 +362,8 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             "-xerror",
             "-threads",
             "3",
+            "-r",
+            "1",
             "-i",
             str(src),
             "-map",
@@ -831,7 +836,12 @@ def inspect(src, out, args):
         raise ValueError("Invalid playback rate.")
     ratio = video["width"] / video["height"]
     # Grey proxy. Mean absolute frame delta and range are signals to inspect, never a taste score.
-    size = 96 * 54
+    # Choose the grid after autorotation. H.264 can carry a turn on the first
+    # frame alone, with no stream rotation for ffprobe to report.
+    # All three grids (96x54, 72x72, 54x96) have the same number of pixels.
+    # Compare the pixel aspect directly with each boundary. Computing dar
+    # first can round an exact 3:4 frame up into the square grid.
+    grid = "scale=w='if(gte(sar,4*ih/(3*iw)),96,if(lte(sar,3*ih/(4*iw)),54,72))':h=5184/ow:flags=area"
     proc = subprocess.Popen(
         [
             "ffmpeg",
@@ -848,31 +858,38 @@ def inspect(src, out, args):
             "-map",
             "0:v:0",
             "-vf",
-            "scale=96:54:flags=area,format=gray",
+            grid + ",format=gray",
             "-fps_mode",
             "passthrough",
             "-pix_fmt",
             "gray",
             "-threads",
             "1",
+            "-c:v",
+            "pgm",
             "-f",
-            "rawvideo",
+            "image2pipe",
             "-",
         ],
         stdout=subprocess.PIPE,
     )
     prior, prev, change, solid, levels, flashes = None, None, [], [], [], {}
-    while True:
+    # FFmpeg's binary PGM header gives the actual grid before each grey frame.
+    while magic := proc.stdout.readline():
+        if magic != b"P5\n":
+            raise ValueError("Invalid grey frame in decoder.")
+        proxy_w, proxy_h = map(int, proc.stdout.readline().split())
+        size = proxy_w * proxy_h
+        if proc.stdout.readline() != b"255\n" or size != 5184:
+            raise ValueError("Unexpected grey frame format.")
         px = proc.stdout.read(size)
-        if not px:
-            break
         if len(px) != size:
             raise ValueError("Incomplete frame in decoder.")
         change.append(0 if prev is None else sum(abs(a - b) for a, b in zip(px, prev)) / size)
         solid.append(max(px) - min(px) < 9)
         levels.append(round(sum(px) / size, 1))
         if prior is not None:
-            xy = local_flash(prior, prev, px)
+            xy = local_flash(prior, prev, px, proxy_w, proxy_h)
             if xy:
                 flashes[len(change) - 2] = xy
         prior, prev = prev, px

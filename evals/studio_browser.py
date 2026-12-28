@@ -296,6 +296,36 @@ def export_canvas(browser, assets):
     )
 
 
+def flash_sheet(page, assets):
+    """A selected flash refers to the full decoded frame, even with a nearby native crop."""
+    import subprocess
+    import sys
+
+    work = assets.parent.parent / "flash"
+    work.mkdir()
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=black:s=108x192:r=25:d=0.2",
+        "-vf", "drawbox=x=20:y=96:w=8:h=8:color=white:t=fill:enable='eq(n,2)'",
+        "-c:v", "libx264", "test.mp4",
+    ], cwd=work, check=True)
+    subprocess.run([
+        sys.executable, str(assets.parent / "scripts/review.py"), "test.mp4", "--silent", "--html",
+        "--width", "64", "--radius", "1", "--detail", "3", "90", "10",
+    ], cwd=work, check=True, stdout=subprocess.DEVNULL)
+    page.goto((work / "test.review/index.html").as_uri())
+    flash = page.locator("#list button").filter(has_text="Local flash")
+    assert "Frames → f0003 · Motion" in flash.inner_text()
+    flash.click()
+    assert page.locator("#graph").get_attribute("aria-valuenow") == "2"
+    page.locator("#proof").click()
+    assert page.locator("#tiles").get_attribute("src") == "strip-00003.png"
+    page.keyboard.press("Escape")
+    page.locator("#next").click()
+    page.locator("#proof").click()
+    assert page.locator("#tiles").get_attribute("src") == "detail-00003-90-10.png"
+    page.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", help="Optional installed Chromium channel")
@@ -336,6 +366,8 @@ def main():
             assert not failures, failures
             if args.export:
                 effects(context.new_page(), assets)
+                assert not failures, failures
+                flash_sheet(context.new_page(), assets)
                 assert not failures, failures
             context.close()
             if args.export:
