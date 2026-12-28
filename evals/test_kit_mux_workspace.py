@@ -44,6 +44,21 @@ class MuxWorkspace(unittest.TestCase):
                     for path in paths:
                         self.assertEqual(path.read_bytes(), b"another job")
 
+            # The file: prefix belongs to FFmpeg. The workspace and master share a local folder.
+            for args in (["part.mp4", "part.mp4"], ["part.mp4", "--audio", "sound.wav"],
+                         ["part.mp4", "part.mp4", "--audio", "sound.wav"]):
+                with self.subTest(args=args):
+                    target = root / "校对" / "master.mp4"
+                    result = subprocess.run([
+                        "node", FRAMES, "mux", *args, "--out", "file:校对/master.mp4",
+                    ], cwd=root, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertGreater(target.stat().st_size, 0)
+                    self.assertEqual(set(target.parent.iterdir()), {target})
+                    self.assertFalse((root / "file:校对").exists())
+                    target.unlink()
+                    target.parent.rmdir()
+
     def test_final_does_not_reuse_another_render(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -66,3 +81,9 @@ class MuxWorkspace(unittest.TestCase):
             self.assertGreater((root / "out/main.mp4").stat().st_size, 0)
             self.assertEqual(set(raw.parent.iterdir()), {raw, root / "out/main.mp4"})
             self.assertEqual(raw.read_bytes(), b"another render")
+
+            result = subprocess.run(["node", FRAMES, "final", "--out", "file:校对/final.mp4"],
+                                    cwd=root, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set((root / "校对").iterdir()), {root / "校对/final.mp4"})
+            self.assertFalse((root / "file:校对").exists())

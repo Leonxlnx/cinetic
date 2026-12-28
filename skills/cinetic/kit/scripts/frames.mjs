@@ -107,15 +107,20 @@ const run = (bin, a) => {
 };
 const remotion = (a) => run(process.execPath, [cli(), ...a, ...browser, ...timeout]);
 
+// For final and mux, FFmpeg interprets file: as a local path. Keep the original URL for FFmpeg.
+const outputDir = (out) => {
+  const file = cmd === 'final' || cmd === 'mux' ? out.replace(/^file:/, '') : out;
+  return path.dirname(path.resolve(file));
+};
+const ensureDir = (out) => fs.mkdirSync(outputDir(out), { recursive: true });
+
 // Each export owns its intermediate files, even when several films share an output folder.
 const masterTemp = (out) => {
-  const temp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.cinetic-master-'));
+  const temp = fs.mkdtempSync(path.join(outputDir(out), '.cinetic-master-'));
   // run() exits on a failed render or encode, so a finally block would miss that path.
   process.once('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
   return temp;
 };
-
-const ensureDir = (p) => fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true });
 
 /** Start time (s) of the first video stream: an encoder delay or edit list shifts it from 0. */
 const videoStart = (file) => {
