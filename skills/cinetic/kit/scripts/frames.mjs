@@ -106,7 +106,21 @@ const run = (bin, a) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 const remotion = (a) => run(process.execPath, [cli(), ...a, ...browser, ...timeout]);
-const ensureDir = (p) => fs.mkdirSync(path.dirname(path.resolve(p)), { recursive: true });
+
+// For final and mux, FFmpeg interprets file: as a local path. Keep the original URL for FFmpeg.
+const outputDir = (out) => {
+  const file = cmd === 'final' || cmd === 'mux' ? out.replace(/^file:/, '') : out;
+  return path.dirname(path.resolve(file));
+};
+const ensureDir = (out) => fs.mkdirSync(outputDir(out), { recursive: true });
+
+// Each export owns its intermediate files, even when several films share an output folder.
+const masterTemp = (out) => {
+  const temp = fs.mkdtempSync(path.join(outputDir(out), '.cinetic-master-'));
+  // run() exits on a failed render or encode, so a finally block would miss that path.
+  process.once('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+  return temp;
+};
 
 /** Start time (s) of the first video stream: an encoder delay or edit list shifts it from 0. */
 const videoStart = (file) => {
@@ -1265,12 +1279,11 @@ if (cmd === 'sheet') {
   remotion(['render', 'src/index.ts', film, out, '--codec=wav', '--scale=0.1', ...gl, ...conc, '--log=error']);
   console.log(`audio: ${out}`);
 } else if (cmd === 'final') {
-  const raw = 'out/.final-raw.mp4';
-  ensureDir(raw);
-  remotion(['render', 'src/index.ts', film, raw, '--scale=1', ...gl, ...conc, '--log=error']);
   const out = opt('out', `out/${film}.mp4`);
+  ensureDir(out);
+  const raw = path.join(masterTemp(out), 'raw.mp4');
+  remotion(['render', 'src/index.ts', film, raw, '--scale=1', ...gl, ...conc, '--log=error']);
   loudMux(raw, raw, out);
-  fs.rmSync(raw);
   report(out);
 } else if (cmd === 'mux') {
   // an mp4 given as the sound source (--audio out/preview.mp4) is not a picture part
@@ -1282,25 +1295,21 @@ if (cmd === 'sheet') {
   const silent = !opt('audio') && !fs.existsSync(audio);
   if (!silent && !fs.existsSync(audio)) throw new Error(`no ${audio}: run node scripts/frames.mjs audio first`);
   ensureDir(out);
-  if (silent) {
-    const list = path.resolve(path.dirname(path.resolve(out)), '.join.txt');
-    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/')}'`).join('\n'));
-    run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', out]);
-    fs.rmSync(list);
-    console.log(`silent: ${out} (no --audio and no ${audio}: the parts joined without sound)`);
-    process.exit(0);
-  }
   let video = parts[0];
-  if (parts.length > 1) {
-    fs.mkdirSync('out', { recursive: true });
-    const list = path.resolve('out', '.join.txt');
-    video = 'out/.joined.mp4';
-    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).replace(/\\/g, '/')}'`).join('\n'));
-    run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-an', video]);
-    fs.rmSync(list);
+  if (silent || parts.length > 1) {
+    const temp = masterTemp(out);
+    const list = path.join(temp, 'parts.txt');
+    fs.writeFileSync(list, parts.map((p) => `file '${path.resolve(p).split(path.sep).join('/').replace(/'/g, "'\\''")}'`).join('\n'));
+    const concat = ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list];
+    if (silent) {
+      run('ffmpeg', [...concat, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', out]);
+      console.log(`silent: ${out} (no --audio and no ${audio}: the parts joined without sound)`);
+      process.exit(0);
+    }
+    video = path.join(temp, 'joined.mp4');
+    run('ffmpeg', [...concat, '-c', 'copy', '-an', video]);
   }
   loudMux(video, audio, out);
-  if (video !== parts[0]) fs.rmSync(video);
   report(out);
 } else if (cmd === 'join') {
   console.log('note: join copies the parts as they are; for a master with sound use render --muted parts + audio + mux');
