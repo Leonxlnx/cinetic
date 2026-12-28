@@ -77,6 +77,57 @@ const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
 const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
+// A line can contain a whole name like “AI Assistant”. In a word build the last word
+// starts its own cue, with the opening quote in an earlier one.
+const quotedName = /((?:[\p{Ps}“]|^)[\p{Script=Latin}\p{M}\p{Nd}]+(?:[. -][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：,.!?:;]?)(?=$|\P{P}|[\p{Ps}“])/u;
+
+// A word cue can end before the closing quote in 用“USB-C Pro”.
+// Let the name move first, then keep internal separators off the start of a row.
+const wrapName = (text: string) =>
+  text.split(/((?<=\S)“|[\p{Script=Latin}\p{Nd}]\p{M}*[.-](?=[\p{Script=Latin}\p{Nd}]))/u).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    if (piece === '“') return <React.Fragment key={i}><wbr />“</React.Fragment>;
+    return <span key={i} style={{ whiteSpace: 'nowrap' }}>{piece}</span>;
+  });
+
+// A bracketed product name should move to the next line intact if it fits.
+// Allow internal breaks if the closing bracket or its punctuation would start a line.
+const fitName = (el: HTMLSpanElement | null, hasTail: boolean) => {
+  if (!el) return;
+  const display = el.style.display;
+  const fit = () => {
+    el.style.display = display;
+    el.style.wordBreak = '';
+    // Keep the last letter, the bracket and any following punctuation together.
+    // A separator may have its own span. The closing mark is in the final text node.
+    const text = el.lastChild as Text;
+    const bracket = text.data.search(/[\p{Pe}”]/u);
+    const end = document.createRange();
+    end.setStart(text, bracket - 1);
+    end.setEnd(text, text.length);
+    // Tinted text leaves the punctuation in a separate span. Compare layout
+    // offsets so the entrance transform cannot change the break.
+    const body = hasTail ? el.parentElement : null;
+    const mark = body?.nextElementSibling;
+    const stranded = body && mark instanceof HTMLElement &&
+      mark.offsetTop + mark.offsetHeight / 2 > body.offsetTop + body.offsetHeight;
+    if (stranded || end.getClientRects().length > 1) {
+      // Let a hyphenated name share its last row with the mark.
+      if (stranded) el.style.display = '';
+      el.style.wordBreak = 'break-all';
+      // A very narrow box may just trade a stranded bracket for a stranded comma.
+      if (bracket + 1 < text.length && end.getClientRects().length > 1) el.style.wordBreak = '';
+    }
+  };
+  fit();
+  document.fonts.addEventListener('loadingdone', fit);
+  return () => {
+    document.fonts.removeEventListener('loadingdone', fit);
+    el.style.display = display;
+    el.style.wordBreak = '';
+  };
+};
+
 export const Words: React.FC<WordsProps> = ({
   text,
   start = 0,
@@ -170,10 +221,32 @@ export const Words: React.FC<WordsProps> = ({
       (arrive !== 'cut' && frame < s) ||
       (leaveAt !== undefined && leave === 'cut' && frame >= leaveAt) ||
       (leaveAt !== undefined && (leave === 'rise' || leave === 'fall') && frame >= leaveAt + stagger(i, g * 0.5) + leaveDur);
-    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : undefined;
+    // A single animated unit can span several visual lines without using another cue.
+    const wrap = width && by !== 'char';
+    // Inherit the line colour without removing the punctuation span. Joining text nodes can reflow a wrapped line.
+    const settledColor = wrap && born ? 'inherit' : undefined;
+    const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : settledColor;
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
     const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
+    const body = tail ? content.slice(0, -tail.length) : content;
+    const copy = wrap && /[\p{Pe}”.-]/u.test(body)
+      ? body.split(quotedName).map((part, i, parts) => {
+          if (i % 2 === 0) return wrapName(part);
+          // Move Wi-Fi as a whole. A longer name like Wi-Fi 7 can break at the space.
+          const hasTail = !!tail && i === parts.length - 2 && !parts[i + 1];
+          const keepWhole = part.includes('-') && !part.includes(' ') && !/[,.!?:;]$/.test(part);
+          const name = (
+            <span key={i} ref={(el) => fitName(el, hasTail)}
+              style={keepWhole ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
+              {wrapName(part)}
+            </span>
+          );
+          // Curly quotes can bind to the surrounding Han characters. Let the whole name move first.
+          if (!part.startsWith('“')) return name;
+          return <React.Fragment key={i}><wbr />{name}{parts[i + 1] && <wbr />}</React.Fragment>;
+        })
+      : body;
     const inner = (
       <span
         style={{
@@ -183,17 +256,21 @@ export const Words: React.FC<WordsProps> = ({
           filter: filter || undefined,
           opacity,
           transformOrigin: arrive === 'flip' ? '50% 100%' : '50% 60%',
-          whiteSpace: 'pre',
+          whiteSpace: wrap ? 'pre-wrap' : 'pre',
+          maxWidth: wrap ? width : undefined,
+          // A token wider than the entire box would otherwise be cut off by the rise mask.
+          overflowWrap: wrap ? 'anywhere' : undefined,
+          lineBreak: wrap ? 'strict' : undefined,
           ...(tail ? accentRest : { color: bornColor, ...(isAccent ? accentStyle : null) }),
         }}
       >
         {tail ? (
           <>
-            {content.length > tail.length && <span style={{ color: accentColor ?? bornColor }}>{content.slice(0, -tail.length)}</span>}
+            {body && <span style={{ color: accentColor ?? bornColor }}>{copy}</span>}
             <span style={style?.color ? { color: style.color } : undefined}>{tail}</span>
           </>
         ) : (
-          content
+          copy
         )}
       </span>
     );
