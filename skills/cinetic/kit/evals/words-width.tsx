@@ -10,7 +10,7 @@ const samples = [
   '開始「OpenAPI」剪輯', '先試用「AI」', '「OpenAPI」（新版）',
   '试试“AI Assistant”，然后继续', '用“ZipDrive-X Max”',
   '试试“H.264”，然后继续', '使用“Wi-Fi”版本', '“StudioPro3.1”完成',
-  '「OpenAPI」，下一步', '《VideoX》，下一步', '使用“FFmpeg”版本', '试试“Studio”，然后继续',
+  '「OpenAPI」!', '「USB-C」!', '「OpenAPI」，下一步', '《VideoX》，下一步', '使用“FFmpeg”版本', '试试“Studio”，然后继续',
 ];
 
 const Row = ({ text }: { text: string }) => {
@@ -37,7 +37,7 @@ const Row = ({ text }: { text: string }) => {
           if (ch !== ' ' && (glyph.left < box.left - 1 || glyph.right > box.right + 1)) {
             throw new Error('Character outside the title box in ' + text);
           }
-          if ((/[」》，”.-]/u.test(ch) || shortName) && previous !== undefined && glyph.top - previous > lineHeight / 2) {
+          if ((/[」》，”!,.-]/u.test(ch) || shortName) && previous !== undefined && glyph.top - previous > lineHeight / 2) {
             throw new Error('Unexpected break inside the name in ' + text);
           }
           if ((ch === '「' && text.endsWith('「AI」')) || (ch === '“' && /“(?:FFmpeg|Wi-Fi)”/u.test(text))) shortName = true;
@@ -52,7 +52,8 @@ const Row = ({ text }: { text: string }) => {
   }, [text]);
   return <div ref={row} style={{ display: 'flex', gap: 12, height: rowHeight }}>
     <Words text={text} width={width} />
-    <Words text={text} width={width} by="line" arrive="cut" />
+    {/* The settling colour puts the final punctuation in its own span. */}
+    <Words text={text} width={width} by="line" arrive="cut" born={text.endsWith('!') ? '#05f' : undefined} />
   </div>;
 };
 

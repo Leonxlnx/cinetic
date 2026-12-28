@@ -79,7 +79,7 @@ const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
 
 // A line can contain a whole name like “AI Assistant”. In a word build the last word
 // starts its own cue, with the opening quote in an earlier one.
-const quotedName = /((?:[\p{Ps}“]|^)[\p{Script=Latin}\p{M}\p{Nd}]+(?:[. -][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：]?)(?=$|\P{P}|[\p{Ps}“])/u;
+const quotedName = /((?:[\p{Ps}“]|^)[\p{Script=Latin}\p{M}\p{Nd}]+(?:[. -][\p{Script=Latin}\p{M}\p{Nd}]+)*[\p{Pe}”][，。！？、；：,.!?:;]?)(?=$|\P{P}|[\p{Ps}“])/u;
 
 // A word cue can end before the closing quote in 用“USB-C Pro”.
 // Let the name move first, then keep internal separators off the start of a row.
@@ -92,18 +92,28 @@ const wrapName = (text: string) =>
 
 // A bracketed product name should move to the next line intact if it fits.
 // Allow internal breaks if the closing bracket or its punctuation would start a line.
-const fitName = (el: HTMLSpanElement | null) => {
+const fitName = (el: HTMLSpanElement | null, hasTail: boolean) => {
   if (!el) return;
+  const display = el.style.display;
   const fit = () => {
+    el.style.display = display;
     el.style.wordBreak = '';
-    // Keep the last letter, the bracket and any following Chinese punctuation together.
+    // Keep the last letter, the bracket and any following punctuation together.
     // A separator may have its own span. The closing mark is in the final text node.
     const text = el.lastChild as Text;
     const bracket = text.data.search(/[\p{Pe}”]/u);
     const end = document.createRange();
     end.setStart(text, bracket - 1);
     end.setEnd(text, text.length);
-    if (end.getClientRects().length > 1) {
+    // Tinted text leaves the punctuation in a separate span. Compare layout
+    // offsets so the entrance transform cannot change the break.
+    const body = hasTail ? el.parentElement : null;
+    const mark = body?.nextElementSibling;
+    const stranded = body && mark instanceof HTMLElement &&
+      mark.offsetTop + mark.offsetHeight / 2 > body.offsetTop + body.offsetHeight;
+    if (stranded || end.getClientRects().length > 1) {
+      // Let a hyphenated name share its last row with the mark.
+      if (stranded) el.style.display = '';
       el.style.wordBreak = 'break-all';
       // A very narrow box may just trade a stranded bracket for a stranded comma.
       if (bracket + 1 < text.length && end.getClientRects().length > 1) el.style.wordBreak = '';
@@ -113,6 +123,7 @@ const fitName = (el: HTMLSpanElement | null) => {
   document.fonts.addEventListener('loadingdone', fit);
   return () => {
     document.fonts.removeEventListener('loadingdone', fit);
+    el.style.display = display;
     el.style.wordBreak = '';
   };
 };
@@ -223,9 +234,11 @@ export const Words: React.FC<WordsProps> = ({
       ? body.split(quotedName).map((part, i, parts) => {
           if (i % 2 === 0) return wrapName(part);
           // Move Wi-Fi as a whole. A longer name like Wi-Fi 7 can break at the space.
+          const hasTail = !!tail && i === parts.length - 2 && !parts[i + 1];
+          const keepWhole = part.includes('-') && !part.includes(' ') && !/[,.!?:;]$/.test(part);
           const name = (
-            <span key={i} ref={(el) => fitName(el)}
-              style={part.includes('-') && !part.includes(' ') ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
+            <span key={i} ref={(el) => fitName(el, hasTail)}
+              style={keepWhole ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' } : undefined}>
               {wrapName(part)}
             </span>
           );
