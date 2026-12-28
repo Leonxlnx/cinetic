@@ -53,8 +53,13 @@ for (const half of [false, true]) {
     { sibling: 'keep me', edges: 6 });
   edges.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) <= 1, `edge ${i}: ${x} vs ${expected[i]}`));
 }
-for (const frames of [[], ['0,,60'], ['0,30,'], ['0,30.5,60']]) {
+// A malformed selection must not replace a good sheet with the wrong frames or an empty grid.
+const proof = fs.readFileSync(path.join(dir, 'proof.png'));
+for (const [flag, ...values] of [
+  ['--frames'], ['--frames', '0,,60'], ['--frames', '0,30,'], ['--frames', '0,30.5,60'],
+  ['--from', '00:01'], ['--from'], ['--to=30.5'], ['--to', ''], ['--grid=2x2'], ['--grid', '0'],
+]) {
   assert.throws(() => execFileSync(process.execPath, ['scripts/frames.mjs', 'sheet', '--film', 'tall',
-    '--frames', ...frames, '--out', 'invalid.png'], { cwd: dir, stdio: 'pipe' }), /--frames needs/);
-  assert.ok(!fs.existsSync(path.join(dir, 'invalid.png')));
+    flag, ...values, '--out', 'proof.png'], { cwd: dir, stdio: 'pipe' }), new RegExp(flag.split('=')[0] + ' needs'));
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'proof.png')), proof);
 }

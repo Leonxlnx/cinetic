@@ -1215,7 +1215,16 @@ function library() {
 
 if (cmd === 'sheet') {
   const props = { film };
-  if (opt('grid')) props.cols = Number(opt('grid'));
+  // JSON would turn NaN into null, silently moving the first sample to frame zero.
+  for (const name of ['grid', 'from', 'to']) {
+    if (!has(name)) continue;
+    const raw = opt(name, '').trim();
+    const value = Number(raw);
+    if (!raw || !Number.isSafeInteger(value) || (name === 'grid' && value < 1)) {
+      throw new Error(`--${name} needs ${name === 'grid' ? 'a positive integer' : 'an integer frame number'}`);
+    }
+    props[name === 'grid' ? 'cols' : name] = value;
+  }
   if (has('frames')) {
     // Keep the whole list in --frames 30, 417, 900. An empty entry would otherwise become frame zero.
     const start = args.indexOf('--frames') + 1;
@@ -1227,8 +1236,6 @@ if (cmd === 'sheet') {
       return frame;
     });
   }
-  if (opt('from')) props.from = Number(opt('from'));
-  if (opt('to')) props.to = Number(opt('to'));
   sheet(props, opt('out', opt('frames') ? `out/${film}-moment.png` : `out/${film}-sheet.png`), has('half') ? 0.5 : 1, has('safe'));
 } else if (cmd === 'motion') {
   await motionCommand();
