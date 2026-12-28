@@ -689,6 +689,22 @@ def exercise(root, font):
     assert levels[0]["target_lufs"] == levels[1]["target_lufs"]
     assert abs(levels[1]["at_s"] - 1.9) < 1e-6
 
+    # A one-second cut from a longer AAC recording can stop before the last packet.
+    source = root / "recording.m4a"
+    recording = root / "listen.wav"
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-i", recording, "-ar", "44100", "-c:a", "aac", source,
+    ], check=True)
+    assert st.mix_audio(1, 60, (source, .08)).shape == (st.RATE, 2)
+    # A fractional span needs 102503 samples even when -t rounds it down.
+    assert st.mix_audio(64 / 29.97, 29.97, (recording, .08)).shape == (102503, 2)
+    try:
+        st.mix_audio(4801 / st.RATE, 60, (click, 0))
+    except ValueError as error:
+        assert "longer stereo bed" in str(error)
+    else:
+        raise AssertionError("A bed one sample short must not be padded")
+
     print("Checking a delayed mechanical response to the selected frequency band")
     pure = np.sin(2 * np.pi * 1000 * times) * .1
     opposed = np.stack((pure, -pure), axis=1)
