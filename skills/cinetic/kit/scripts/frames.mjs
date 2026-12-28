@@ -73,8 +73,13 @@ import { CATEGORIES, loadLibrary } from './library-catalog.mjs';
 import { staleKitWarning } from './kit-version.mjs';
 
 const require = createRequire(path.join(process.cwd(), 'package.json'));
-const args = process.argv.slice(2);
-const cmd = args[0];
+const cmd = process.argv[2];
+// Accept --frames=0,30,60 as well as --frames 0,30,60. Otherwise a specific
+// request silently becomes a sheet of the entire film.
+const args = process.argv.slice(2).flatMap((arg) => {
+  const pair = cmd === 'sheet' && /^(--(?:film|frames|from|to|grid|out))=(.*)$/.exec(arg);
+  return pair ? [pair[1], pair[2]] : [arg];
+});
 const opt = (name, dflt) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && i + 1 < args.length && !args[i + 1].startsWith('--') ? args[i + 1] : dflt;

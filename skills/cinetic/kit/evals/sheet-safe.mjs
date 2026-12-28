@@ -29,9 +29,9 @@ const sibling = path.join(dir, 'proof.safe.png');
 fs.writeFileSync(sibling, 'keep me');
 for (const half of [false, true]) {
   // An unquoted list with spaces after commas reaches Node as several arguments.
-  const frames = half ? ['0,30,60'] : ['0,', '30,', '60'];
+  const frames = half ? ['--frames=0,30,60'] : ['--frames', '0,', '30,', '60'];
   execFileSync(process.execPath, ['scripts/frames.mjs', 'sheet', '--film', 'tall',
-    '--frames', ...frames, '--safe', '--out', 'proof.png', ...(half ? ['--half'] : [])],
+    ...frames, '--safe', '--out', 'proof.png', ...(half ? ['--half'] : [])],
     { cwd: dir, stdio: 'inherit' });
   const rgb = execFileSync('ffmpeg', ['-v', 'error', '-i', 'proof.png', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
     { cwd: dir, maxBuffer: 8 * 1024 * 1024 });
