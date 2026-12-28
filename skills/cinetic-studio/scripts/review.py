@@ -7,6 +7,7 @@ import re
 import statistics
 import subprocess
 import sys
+import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
@@ -474,6 +475,23 @@ def script_windows(beats, n, fps, questions):
     }
 
 
+def _shared_tokens(line):
+    # Compose letters such as alef with hamza before stripping optional marks.
+    folded = unicodedata.normalize("NFC", line.casefold())
+    folded = re.sub(r"[\u0640\u064b-\u065f\u0670\u200c\u200d]", "", folded)
+    # Keep attached vowel signs with their letters. A mark alone cannot start a token.
+    tokens, word = [], []
+    for ch in folded:
+        if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")):
+            word.append(ch)
+        elif word:
+            tokens.append("".join(word))
+            word.clear()
+    if word:
+        tokens.append("".join(word))
+    return tokens
+
+
 def rehearse(plans, n, fps, *, names=None):
     """Compare visible language at one frame rate. Keep private paths out of the report."""
     if not 1 <= len(plans) <= 32:
@@ -486,7 +504,7 @@ def rehearse(plans, n, fps, *, names=None):
     for i, (path, label) in enumerate(zip(plans, labels)):
         report = edit_plan(path, n, fps, launch=True)
         for row in report.get("script", {}).get("lines", []):
-            phrase = re.findall(r"[^\W_]+", row["line"].casefold())
+            phrase = _shared_tokens(row["line"])
             if len(phrase) >= 3:
                 found.setdefault(" ".join(phrase), []).append([i, row["first"]])
         films.append(dict(name=label.strip(), **report))

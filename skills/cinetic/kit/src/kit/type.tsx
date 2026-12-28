@@ -7,6 +7,7 @@
 //   <Odometer>  a number whose digits roll like a counter
 //   <Marker>    a highlight that sweeps behind a word
 import React from 'react';
+import { accentKey, hasCursiveLetter } from './cursive';
 import { continueRender, delayRender, useCurrentFrame, useVideoConfig } from 'remotion';
 import { at, clamp, ease, mix, rand, springAt, springs, stagger, type Ease } from './motion';
 
@@ -23,11 +24,13 @@ export type Arrive =
 // travel out behind a mask that closes; 'blur' and 'scale' fade, and are not for statements (text never fades out).
 export type Leave = 'none' | 'cut' | 'rise' | 'fall' | 'blur' | 'scale';
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 type WordsProps = {
   text: string;
   /** Frame the build starts (relative to the Sequence). */
   start?: number;
-  /** Build unit. 'word' for statements, 'char' for one big word, 'line' for long copy. */
+  /** Build unit. 'word' for statements, 'char' for one grapheme at a time, 'line' for long copy. */
   by?: 'word' | 'char' | 'line';
   arrive?: Arrive;
   /** Frames between units (compressing stagger). */
@@ -73,9 +76,8 @@ export const mixColor = (a: string, b: string, p: number) => {
   return `rgb(${Math.round(A[0] + (B[0] - A[0]) * q)}, ${Math.round(A[1] + (B[1] - A[1]) * q)}, ${Math.round(A[2] + (B[2] - A[2]) * q)})`;
 };
 
-const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
-const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
+const punctTail = (w: string) => w.match(/[.,!?:;…؟؛،。，、！？：；．｡､]+[」』”’»]*$/u)?.[0] ?? '';
 
 export const Words: React.FC<WordsProps> = ({
   text,
@@ -101,13 +103,13 @@ export const Words: React.FC<WordsProps> = ({
   const { fps } = useVideoConfig();
   const g = gap ?? (by === 'char' ? 1.6 : by === 'line' ? 6 : 3.5);
   const d = dur ?? (arrive === 'blur' ? 16 : arrive === 'scale' ? 18 : 14);
-  const accents = new Set(accent.map(norm));
+  const accents = new Set(accent.map(accentKey));
   const leave: Leave = leaveProp ?? (leaveAt !== undefined ? 'cut' : 'none');
 
   const lines = text.split('\n');
   let unitIndex = 0;
 
-  const unit = (content: string, key: string, isAccent: boolean) => {
+  const unit = (content: string, key: string, isAccent: boolean, charTail?: string) => {
     const i = unitIndex++;
     // a slide moves the line as one: every unit starts with the first, so the gaps never open and close
     const s = arrive === 'slide' ? (times?.[0] ?? start) : times && times[i] !== undefined ? times[i] : start + stagger(i, g);
@@ -172,7 +174,7 @@ export const Words: React.FC<WordsProps> = ({
       (leaveAt !== undefined && (leave === 'rise' || leave === 'fall') && frame >= leaveAt + stagger(i, g * 0.5) + leaveDur);
     const bornColor = born && frame < s + (arrive === 'cut' ? 0 : d) + settle + 1 ? mixColor(born, (style?.color as string) ?? '#000000', at(frame, s + (arrive === 'cut' ? 0 : d * 0.4), settle, ease.inOut)) : undefined;
     // punctuation is never coloured: a tinted unit's trailing marks keep the line's own colour
-    const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? punctTail(content) : '';
+    const tail = !tintPunctuation && ((isAccent && accentStyle?.color) || bornColor) ? charTail ?? punctTail(content) : '';
     const { color: accentColor, ...accentRest } = (isAccent ? accentStyle : undefined) ?? {};
     const inner = (
       <span
@@ -207,28 +209,34 @@ export const Words: React.FC<WordsProps> = ({
   };
 
   return (
-    <div style={{ textAlign: align, width, whiteSpace: width ? 'normal' : 'nowrap', lineHeight: 1.04, ...style }}>
+    <div dir="auto" style={{ textAlign: align, width, whiteSpace: width ? 'normal' : 'nowrap', lineHeight: 1.04, unicodeBidi: 'plaintext', ...style }}>
       {lines.map((line, li) => {
         const words = line.split(' ');
+        const hasRtl = hasCursiveLetter(line);
         return (
-          <div key={li}>
+          <div key={li} dir="auto" style={hasRtl ? { letterSpacing: '0em' } : undefined}>
             {by === 'line'
-              ? unit(line, `l${li}`, accents.has(norm(line)))
+              ? unit(line, `l${li}`, accents.has(accentKey(line)))
               : words.map((w, wi) => {
-                  const isAccent = accents.has(norm(w));
+                  const isAccent = accents.has(accentKey(w));
                   const space = wi < words.length - 1 ? ' ' : '';
-                  if (by === 'char') {
-                    // the space sits outside the word's inline-block (a trailing space inside one is trimmed)
-                    return (
-                      <React.Fragment key={wi}>
-                        <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{[...w].map((c, ci) => unit(c, `${wi}-${ci}`, isAccent))}</span>
-                        {space && ' '}
-                      </React.Fragment>
-                    );
+                  const cursive = hasCursiveLetter(w);
+                  let word;
+                  if (by === 'char' && !cursive) {
+                    // Segment indices and the start of the punctuation suffix are both UTF-16 offsets.
+                    const end = w.length - punctTail(w).length;
+                    word = <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+                      {Array.from(graphemes.segment(w), ({ segment, index }, ci) =>
+                        unit(segment, `${wi}-${ci}`, isAccent, index >= end ? segment : ''))}
+                    </span>;
+                  } else {
+                    word = unit(w, `${wi}`, isAccent);
                   }
+                  // Animated inline-blocks are neutral to the surrounding line. Embed the
+                  // word in its own direction, leaving the space between runs outside.
                   return (
                     <React.Fragment key={wi}>
-                      {unit(w, `${wi}`, isAccent)}
+                      {hasRtl ? <span style={{ unicodeBidi: 'embed', direction: cursive ? 'rtl' : 'ltr' }}>{word}</span> : word}
                       {space && ' '}
                     </React.Fragment>
                   );

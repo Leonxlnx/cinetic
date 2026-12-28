@@ -13,9 +13,9 @@ export const fonts = {
    * The voice of nearly every film: statements and UI, in one family. Optical sizing is on, so a large line renders in
    * Inter's display cut. Statements at weight 430-550, sentence case, tracking -0.015 em (80-130 px) to -0.03 em (above).
    */
-  inter: 'Inter Variable, Inter, sans-serif',
+  inter: "Inter Variable, Inter, 'SF Arabic', 'Geeza Pro', Arial, sans-serif",
   /** A tighter, technical grotesk for a developer brand that wants it: then it is the whole voice, never mixed into a line of inter. */
-  geist: 'Geist Variable, Geist, sans-serif',
+  geist: "Geist Variable, Geist, 'SF Arabic', 'Geeza Pro', Arial, sans-serif",
   /** Code and data only (commands, file names, numbers in a terminal), as written: never a statement, never uppercase labels. */
   mono: 'Geist Mono Variable, ui-monospace, monospace',
   /**
