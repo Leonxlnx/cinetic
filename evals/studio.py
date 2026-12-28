@@ -185,10 +185,18 @@ def check_audio_cuts(st, rhythm, click, recording):
 
     # A direct AAC seek can move the click 832 samples early. Even after
     # pre-roll, Matroska's millisecond timestamps can move PCM by 16 samples.
-    for name, codec in (("delayed.m4a", "aac"), ("delayed.mka", "pcm_s16le")):
+    # The MOV has no silence before the first sample, but its audio stream
+    # starts 125 ms after the picture. The source mark is still at 2525 ms.
+    video = ["-f", "lavfi", "-i", "color=s=90x160:r=30:d=3", "-c:v", "libx264"]
+    for name, codec, options in (
+        ("delayed.m4a", "aac", []),
+        ("delayed.mka", "pcm_s16le", []),
+        ("offset.mov", "pcm_s16le", video),
+    ):
         delayed = click.with_name(name)
+        filters = "adelay=2500:all=1" + (",asetpts=PTS+0.125/TB" if options else "")
         subprocess.run([
-            "ffmpeg", "-v", "error", "-i", click, "-af", "adelay=2500:all=1", "-c:a", codec, delayed,
+            "ffmpeg", "-v", "error", "-i", click, *options, "-af", filters, "-c:a", codec, delayed,
         ], check=True)
         # The source peak reported by rhythm --fx must land on the chosen frame.
         analysis = rhythm.decode(delayed, 2.5, .05, rate=st.RATE)

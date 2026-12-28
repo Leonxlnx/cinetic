@@ -802,18 +802,32 @@ def _short(src, start, duration, stamp):
     return _decode(src, start, duration)
 
 
+@lru_cache(maxsize=32)
+def _seek_by_time(path, stamp):
+    # Input -ss counts from the file start. Cue marks count from the first
+    # decoded audio sample, which can be later in a movie.
+    info = json.loads(sp.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+        "stream=start_time:format=format_name,start_time", "-of", "json", str(path),
+    ]))
+    container = info["format"]
+    # Matroska timestamps can round to milliseconds and Ogg seeks to pages.
+    if {"matroska", "webm", "ogg"}.intersection(container["format_name"].split(",")):
+        return False
+    return bool(info["streams"]) and info["streams"][0].get("start_time") == container.get("start_time")
+
+
 def audio_input(src, start, duration, rate=RATE):
     """FFmpeg input and trim options shared by rhythm analysis and the mix."""
     # Seek to a whole second before the cut so compressed audio can warm up.
     # Even -ss 0 can skip the first AAC packet. Decode from the start in that case.
     first = round(start * rate)
     seek = max(0, first // rate - 1)
-    # A Matroska/WebM seek can round to milliseconds. Ogg page seeks can
-    # also move a Vorbis transient. Count decoded samples in these containers.
+    path = Path(src).resolve()
     if seek:
-        with Path(src).open("rb") as stream:
-            if stream.read(4) in (b"OggS", b"\x1a\x45\xdf\xa3"):
-                seek = 0
+        stat = path.stat()
+        if not _seek_by_time(path, (stat.st_mtime_ns, stat.st_size, stat.st_ino)):
+            seek = 0
     offset = first - seek * rate
     trim = f"atrim=start_sample={offset}"
     if duration is not None:
@@ -821,7 +835,7 @@ def audio_input(src, start, duration, rate=RATE):
     align = ":first_pts=0" if seek else ""
     return [
         *(["-ss", str(seek)] if seek else []),
-        "-i", str(Path(src).resolve()),
+        "-i", str(path),
         "-af", f"aresample={rate}{align},{trim},asetpts=N/SR/TB",
     ]
 
