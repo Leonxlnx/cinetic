@@ -802,20 +802,31 @@ def _short(src, start, duration, stamp):
     return _decode(src, start, duration)
 
 
-def _decode(src, start, duration):
+def audio_input(src, start, duration, rate=RATE):
+    """FFmpeg input and trim options shared by rhythm analysis and the mix."""
     # Seek to a whole second before the cut so compressed audio can warm up.
     # Even -ss 0 can skip the first AAC packet. Decode from the start in that case.
-    first = round(start * RATE)
-    seek = max(0, first // RATE - 1)
+    first = round(start * rate)
+    seek = max(0, first // rate - 1)
     # A Matroska/WebM seek can round to milliseconds. Ogg page seeks can
     # also move a Vorbis transient. Count decoded samples in these containers.
     if seek:
         with Path(src).open("rb") as stream:
             if stream.read(4) in (b"OggS", b"\x1a\x45\xdf\xa3"):
                 seek = 0
-    offset = first - seek * RATE
-    end = offset + round(duration * RATE)
+    offset = first - seek * rate
+    trim = f"atrim=start_sample={offset}"
+    if duration is not None:
+        trim += f":end_sample={offset + round(duration * rate)}"
     align = ":first_pts=0" if seek else ""
+    return [
+        *(["-ss", str(seek)] if seek else []),
+        "-i", str(Path(src).resolve()),
+        "-af", f"aresample={rate}{align},{trim},asetpts=N/SR/TB",
+    ]
+
+
+def _decode(src, start, duration):
     data = sp.check_output(
         [
             "ffmpeg",
@@ -824,14 +835,10 @@ def _decode(src, start, duration):
             "error",
             "-threads",
             "2",
-            *(["-ss", str(seek)] if seek else []),
-            "-i",
-            str(Path(src).resolve()),
+            *audio_input(src, start, duration),
             "-map",
             "0:a:0",
             "-vn",
-            "-af",
-            f"aresample={RATE}{align},atrim=start_sample={offset}:end_sample={end},asetpts=N/SR/TB",
             "-f",
             "f32le",
             "-ac",

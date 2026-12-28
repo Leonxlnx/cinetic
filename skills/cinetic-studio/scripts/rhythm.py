@@ -13,6 +13,8 @@ from pathlib import Path
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
+import stage
+
 
 def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
     cmd = [
@@ -22,13 +24,8 @@ def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
         "error",
         "-threads",
         "2",
-        "-ss",
-        str(start),
-        "-i",
-        str(Path(src).resolve()),
+        *stage.audio_input(src, start, seconds, rate),
     ]
-    if seconds is not None:
-        cmd += ["-t", str(seconds)]
     # Preserve mono level. Use the louder decoded channel for stereo, avoiding phase cancellation.
     n = sp.check_output(
         [
@@ -48,7 +45,7 @@ def decode(src, start=0, seconds=None, rate=16000, *, stereo=False):
         raise ValueError("No audio stream.")
     channels = 1 if n == b"1" else 2
     raw = sp.check_output(
-        cmd + ["-vn", "-map", "0:a:0", "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "-"]
+        cmd + ["-vn", "-map", "0:a:0", "-ac", str(channels), "-f", "f32le", "-"]
     )
     pcm = np.frombuffer(raw, "<f4").reshape(-1, channels)
     if not len(pcm):

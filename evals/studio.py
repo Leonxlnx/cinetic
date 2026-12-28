@@ -688,7 +688,13 @@ def exercise(root, font):
         subprocess.run([
             "ffmpeg", "-v", "error", "-i", click, "-af", "adelay=2500:all=1", "-c:a", codec, delayed,
         ], check=True)
-        effect, hit = st.Cue(delayed, 60, 2525, 2.5, .05, -8).sound()
+        # The source peak reported by rhythm --fx must land on the chosen frame.
+        analysis = rhythm.decode(delayed, 2.5, .05, rate=st.RATE)
+        assert len(analysis) == 2400, name
+        peak_ms = 2500 + rhythm.take(analysis)[0][1]
+        assert peak_ms == 2525, name
+        assert np.abs(rhythm.decode(delayed, 2.5)).argmax() == 400, name
+        effect, hit = st.Cue(delayed, 60, peak_ms, 2.5, .05, -8).sound()
         assert len(effect) == 2400
         assert np.abs(effect[:, 0]).argmax() == round(hit * st.RATE) == 1200, name
     dry[1920, :] = dry[1200, :]
