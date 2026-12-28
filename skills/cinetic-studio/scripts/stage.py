@@ -807,7 +807,15 @@ def _decode(src, start, duration):
     # Even -ss 0 can skip the first AAC packet. Decode from the start in that case.
     first = round(start * RATE)
     seek = max(0, first // RATE - 1)
+    # A Matroska/WebM seek can round to milliseconds. Ogg page seeks can
+    # also move a Vorbis transient. Count decoded samples in these containers.
+    if seek:
+        with Path(src).open("rb") as stream:
+            if stream.read(4) in (b"OggS", b"\x1a\x45\xdf\xa3"):
+                seek = 0
     offset = first - seek * RATE
+    end = offset + round(duration * RATE)
+    align = ":first_pts=0" if seek else ""
     data = sp.check_output(
         [
             "ffmpeg",
@@ -822,10 +830,8 @@ def _decode(src, start, duration):
             "-map",
             "0:a:0",
             "-vn",
-            # Align the resampler to the seek point, then trim on the mix clock.
             "-af",
-            f"aresample={RATE}:first_pts=0,atrim=start_pts={offset},"
-            f"atrim=end_sample={round(duration * RATE)}",
+            f"aresample={RATE}{align},atrim=start_sample={offset}:end_sample={end},asetpts=N/SR/TB",
             "-f",
             "f32le",
             "-ac",
