@@ -681,6 +681,13 @@ def exercise(root, font):
     tuned = take.at_peak()
     moving_subject(st, click, root)
     assert tuned.contact()["peak_ms"] == 0 and take.hit_ms == 3
+    # Seeking directly to 2.5 s can move this AAC click 832 samples early.
+    delayed = root / "delayed.m4a"
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-i", click, "-af", "adelay=2500:all=1", "-c:a", "aac", delayed,
+    ], check=True)
+    effect, hit = st.Cue(delayed, 60, 2525, 2.5, .05, -8).sound()
+    assert len(effect) == 2400 and np.abs(effect[:, 0]).argmax() == round(hit * st.RATE) == 1200
     dry[1920, :] = dry[1200, :]
     assert st.contact(dry, 0.025)["status"] == "multiple"
     info = st.finish(picture, movie, 2, 60, stereo, [tuned])

@@ -803,6 +803,11 @@ def _short(src, start, duration, stamp):
 
 
 def _decode(src, start, duration):
+    # Seek to a whole second before the cut so compressed audio can warm up.
+    # Even -ss 0 can skip the first AAC packet. Decode from the start in that case.
+    first = round(start * RATE)
+    seek = max(0, first // RATE - 1)
+    offset = first - seek * RATE
     data = sp.check_output(
         [
             "ffmpeg",
@@ -811,17 +816,16 @@ def _decode(src, start, duration):
             "error",
             "-threads",
             "2",
-            "-ss",
-            str(start),
+            *(["-ss", str(seek)] if seek else []),
             "-i",
             str(Path(src).resolve()),
             "-map",
             "0:a:0",
             "-vn",
-            # Count decoded samples at the mix rate. A time limit can end inside
-            # an AAC packet or round a fractional frame span one sample short.
+            # Align the resampler to the seek point, then trim on the mix clock.
             "-af",
-            f"aresample={RATE},atrim=end_sample={round(duration * RATE)}",
+            f"aresample={RATE}:first_pts=0,atrim=start_pts={offset},"
+            f"atrim=end_sample={round(duration * RATE)}",
             "-f",
             "f32le",
             "-ac",
