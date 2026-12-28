@@ -466,6 +466,11 @@ def exercise(root, font):
     assert shared_lines(send, "أَرْسِلْ هذا الملف") == ["أرسل هذا الملف"]
     assert shared_lines(send, "ارسل هذا الملف") == []
     assert shared_lines("漢字 と カ\u3099イト\u3099", "漢字、と、ガイド") == ["漢字 と ガイド"]
+    # Vowel signs can distinguish two words even after NFC composition.
+    assert shared_lines("معنى «दिन» بالعربية", "مَعْنَى «दान» بالعربية") == []
+    assert shared_lines("معنى «दिन» بالعربية", "مَعْنَى «दिन» بالعربية") == ["معنى दिन بالعربية"]
+    assert shared_lines("เพิ่ม 1 ชิ้น", "เพิ่ม 1 ชั้น") == []
+    assert shared_lines("เลือกสีใหม่", "เลือกสีใหม่") == []  # No extra tokens at marks.
 
     print("Checking the offline catalog and the lettering tools")
     for name in ("listen.py", "sound.py", "rhythm.py", "lettering.py", "review.py", "study.py"):
