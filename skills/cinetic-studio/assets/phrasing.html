@@ -940,6 +940,13 @@ $('copyline').onbeforeinput=e=>{if(comparing)e.preventDefault()}
 function edited(e){
   // An IME's provisional text can remove breaks that survive the edit.
   if(e.isComposing)return
+  // Moving a break is one undo step. Wait for the drop, or for dragend
+  // if the selection was moved out of this field.
+  if(e.inputType==='deleteByDrag'){
+    e.target.addEventListener('dragend',edited,{once:true})
+    return
+  }
+  if(e.inputType==='insertFromDrop')e.target.removeEventListener('dragend',edited)
   update(false,e.inputType)
   if(e.target.id==='copyline'&&!playing&&starts.length)jump(frames-1)
 }

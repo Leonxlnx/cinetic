@@ -169,6 +169,28 @@ def phrasing(page, assets, font):
     assert read("cues().starts") == [4, 24, 41]
     find("#restart").click()
 
+    # Moving a bar within the field briefly deletes it. Dragging it out
+    # of the field ends after the deletion, without an insertFromDrop.
+    def drag_break(inside):
+        line.evaluate("""(field, inside) => {
+            field.value = '产品剪辑|演示'
+            field.dispatchEvent(new InputEvent('input', {inputType: 'deleteByDrag'}))
+            if (inside) {
+                field.value = '产品剪|辑|演示'
+                field.dispatchEvent(new InputEvent('input', {inputType: 'insertFromDrop'}))
+            }
+            field.dispatchEvent(new DragEvent('dragend'))
+        }""", inside)
+
+    line.fill("产品|剪辑|演示")
+    find("#start1").press("ArrowRight")
+    drag_break(True)
+    assert read("groups") == ["产品剪", "辑", "演示"]
+    assert read("cues().starts") == [4, 24, 41]
+    drag_break(False)
+    assert read("groups") == ["产品剪辑", "演示"] and read("starts") == [4, 24]
+    find("#restart").click()
+
     # Two and a half seconds of silence. Exercise the local audio clock,
     # including a late inset which requires padding at the end of the file.
     clip = assets.parent.parent / "silence.wav"
