@@ -82,6 +82,47 @@ def phrasing(page, assets, font):
     assert read("starts") == [4, 24, 41]
     assert read("valid && parts.length === 3")
     assert abs(read("(parts[0].start+parts.at(-1).end)/2-W/2")) < 4
+    find("#save").click()
+    # Undo a deleted break after timing the line by hand. The text, sliders
+    # and exported starts should return together, including on a second undo.
+    line.focus()
+    line.evaluate("el => el.setSelectionRange(5, 6)")
+    line.press("Backspace")
+    assert read("starts") == [4, 24]
+    # Viewing a differently grouped A must not consume B's undo, even if
+    # the user presses Undo with the comparison button still focused.
+    find("#switch").click()
+    assert read("line.text") == "Keep the beat." and read("starts") == [4, 24, 41]
+    page.keyboard.press("ControlOrMeta+z")
+    find("#switch").click()
+    assert line.input_value() == "Keep  the | beat."
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == "Keep | the | beat." and read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
+    assert read("starts") == [4, 24]
+    # Comparing two timings of the same line leaves native text undo intact.
+    find("#save").click()
+    find("#start1").press("ArrowRight")
+    find("#switch").click()
+    assert read("starts") == [4, 24]
+    find("#switch").click()
+    assert read("starts") == [4, 25]
+    # Retyping the break produces the same line with fresh timing.
+    line.focus()
+    line.evaluate("el => el.setSelectionRange(5, 5)")
+    line.press_sequentially("|")
+    assert read("starts") == [4, 24, 44]
+    line.press("ControlOrMeta+z")
+    assert read("starts") == [4, 25]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == "Keep | the | beat."
+    assert read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
+    assert read("starts") == [4, 25]
+    line.press("ControlOrMeta+z")
+    assert find("#start2").input_value() == "41"
+    assert "starts = [4, 24, 41]" in find("#code").text_content()
+    assert read("cues().starts") == [4, 24, 41]
     # Cover the end of the timeline, including independent centering.
     find("#move").press("End")
     find("#start2").press("End")
@@ -100,6 +141,54 @@ def phrasing(page, assets, font):
         find("#switch").click()
     find("#switch").click()
     assert not find("#balance").is_visible()
+    find("#restart").click()
+    # Undo back to the default line. Reset must also discard the browser's
+    # redo entry, or it can bring back the old words without their timing.
+    initial = line.input_value()
+    line.press("ControlOrMeta+a")
+    page.keyboard.insert_text("产品 | AI")
+    assert read("groups") == ["产品", "AI"]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == initial
+    find("#restart").click()
+    line.press("ControlOrMeta+Shift+z")
+    assert line.input_value() == initial and read("starts") == [4, 23, 41]
+
+    # An IME can temporarily remove the breaks while replacing a timed line.
+    # Only the committed text belongs in the browser's undo history.
+    find("#start1").press("ArrowRight")
+    line.press("ControlOrMeta+a")
+    ime = page.context.new_cdp_session(page)
+    ime.send("Input.imeSetComposition", {"text": "xin", "selectionStart": 3, "selectionEnd": 3})
+    page.keyboard.insert_text("新品|AI|发布")
+    ime.detach()
+    assert read("groups") == ["新品", "AI", "发布"]
+    line.press("ControlOrMeta+z")
+    assert line.input_value() == initial and read("starts") == [4, 24, 41]
+    line.press("ControlOrMeta+Shift+z")
+    assert read("cues().starts") == [4, 24, 41]
+    find("#restart").click()
+
+    # Moving a bar within the field briefly deletes it. Dragging it out
+    # of the field ends after the deletion, without an insertFromDrop.
+    def drag_break(inside):
+        line.evaluate("""(field, inside) => {
+            field.value = '产品剪辑|演示'
+            field.dispatchEvent(new InputEvent('input', {inputType: 'deleteByDrag'}))
+            if (inside) {
+                field.value = '产品剪|辑|演示'
+                field.dispatchEvent(new InputEvent('input', {inputType: 'insertFromDrop'}))
+            }
+            field.dispatchEvent(new DragEvent('dragend'))
+        }""", inside)
+
+    line.fill("产品|剪辑|演示")
+    find("#start1").press("ArrowRight")
+    drag_break(True)
+    assert read("groups") == ["产品剪", "辑", "演示"]
+    assert read("cues().starts") == [4, 24, 41]
+    drag_break(False)
+    assert read("groups") == ["产品剪辑", "演示"] and read("starts") == [4, 24]
     find("#restart").click()
 
     # Two and a half seconds of silence. Exercise the local audio clock,

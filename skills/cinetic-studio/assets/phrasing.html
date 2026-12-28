@@ -63,7 +63,7 @@ picture{min-width:0;display:block}
 .fields,.range{justify-content:space-between;gap:14px;min-height:40px}
 .fields select{max-width:70%}
 .section-top{margin:0 0 17px}
-#copyline{width:100%;font-size:15px;line-height:1.4;margin-bottom:6px;padding:10px 11px;background:#1a1b1f}
+#copyline,#savedLine{width:100%;font-size:15px;line-height:1.4;margin-bottom:6px;padding:10px 11px;background:#1a1b1f}
 .lineHead,.sceneHead,.foot{justify-content:space-between;gap:12px}
 .lineHead{margin:0 0 5px}
 .foot{flex-wrap:wrap;margin-top:12px;gap:10px}
@@ -236,6 +236,7 @@ footer{padding-top:16px}
    </div>
    <div class="lineHead"><label for="copyline">One line</label><span class="quiet">Use <b class="chosen">|</b> to split groups</span></div>
    <input aria-describedby="warning" dir="ltr" id="copyline" spellcheck="false" autocapitalize="off" type="text" maxlength="160" value="How do you | search | for a sound?">
+   <input id="savedLine" aria-label="One line (A)" dir="ltr" type="text" disabled hidden>
    <p id="warning" hidden role="status"></p>
    <div class="fields"><span>Typeface</span><button id="pickFont" type="button" title="Use a local regular or medium sans TTF or OTF">Choose font…</button><input id="file" type="file" hidden accept=".ttf,.otf"></div>
    <label class="fields"><span>Paper</span><select id="scheme"><option value="light">Warm white</option><option value="night">Night</option><option value="ink">Ultramarine</option></select></label>
@@ -283,6 +284,7 @@ let current=0,playing=false,cycle=true,rid=0,epoch=0,first=0,mute=false
 let groups=[],parts=[],starts=[4,23,41],line={},paper,ink,tint,valid=false
 let typeface='system-ui, sans-serif',activeFont=null,serial=0
 let preserved=[],saved=null,takeB=null,comparing=false,copyVersion=0
+const past=[],future=[]
 const all=inputs.map($)
 function state(){
   return {face:activeFont,fontLabel:$('pickFont').textContent,values:all.map(el=>el.type==='checkbox'?el.checked:el.value),starts:[...starts],previous:[...preserved]}
@@ -292,8 +294,12 @@ function resetCopy(){
   $('copy').querySelector('span').textContent='Copy Python'
 }
 function take(snapshot){
+  // Writing the saved line into the editor would discard B's native undo history.
+  $('copyline').hidden=comparing
+  $('savedLine').hidden=!comparing
   all.forEach((el,i)=>{
-    if(el.type==='checkbox')el.checked=snapshot.values[i]
+    if(el.id==='copyline'&&comparing)$('savedLine').value=snapshot.values[i]
+    else if(el.type==='checkbox')el.checked=snapshot.values[i]
     else el.value=snapshot.values[i]
   })
   starts=[...snapshot.starts]
@@ -792,15 +798,33 @@ function lanes(){
     target.append(lane)
   })
 }
-function update(force=false){
-  const words=$('copyline').value.trim().split('|').map(s=>s.trim().replace(/\s+/g,' '))
+// The browser restores the line on undo, but not the manually timed sliders.
+// Remember only changes of group count. A single edit can cross several counts.
+function retime(count,edit){
+  const current=starts.length?starts:preserved
+  if(current.length===count)return current
+  const undo=edit==='historyUndo'
+  if(!undo&&edit!=='historyRedo')future.length=0
+  const [from,to]=undo?[past,future]:[future,past]
+  if(current.length){
+    to.push(current)
+    if(to.length>64)to.shift()
+  }
+  while(from.length){
+    const times=from.pop()
+    if(times.length===count)return times
+  }
+  return spread(count)
+}
+function update(force=false,edit){
+  const words=$(comparing?'savedLine':'copyline').value.trim().split('|').map(s=>s.trim().replace(/\s+/g,' '))
   const changed=groups.join('|')!==words.join('|')
   groups=words.every(Boolean)&&words.length<=8?words:[]
   if(!groups.length){
     if(starts.length)preserved=starts.slice()
     starts=[]
   }else if(starts.length!==groups.length){
-    starts=preserved.length===groups.length?preserved.slice():spread(groups.length)
+    starts=retime(groups.length,edit)
     preserved=[]
   }
   ;[paper,ink,tint]=colors[$('scheme').value]
@@ -867,6 +891,12 @@ $('save').onclick=save
 $('switch').onclick=compare
 $('spread').onclick=()=>{starts=spread(groups.length);adjust()}
 $('restart').onclick=()=>{
+  // Detach the editor to clear native undo and redo along with the timings.
+  // Assigning the default text can leave a redo entry from the previous take.
+  past.length=future.length=0
+  const editor=$('copyline')
+  editor.remove()
+  $('savedLine').before(editor)
   ++serial;dropTakes();take(initial)
   if(mute)$('mute').click()
   removeSound()
@@ -905,10 +935,23 @@ for(const v of [0,30,60,90,120,149]){
   el.textContent=v===149?'2.5 s':String(v/60)
   $('measure').append(el)
 }
-for(const el of all)el.addEventListener('input',()=>{
-  update()
-  if(el.id==='copyline'&&!playing&&starts.length)jump(frames-1)
-})
+// Undo can still target the hidden editor while A is on screen.
+$('copyline').onbeforeinput=e=>{if(comparing)e.preventDefault()}
+function edited(e){
+  // An IME's provisional text can remove breaks that survive the edit.
+  if(e.isComposing)return
+  // Moving a break is one undo step. Wait for the drop, or for dragend
+  // if the selection was moved out of this field.
+  if(e.inputType==='deleteByDrag'){
+    e.target.addEventListener('dragend',edited,{once:true})
+    return
+  }
+  if(e.inputType==='insertFromDrop')e.target.removeEventListener('dragend',edited)
+  update(false,e.inputType)
+  if(e.target.id==='copyline'&&!playing&&starts.length)jump(frames-1)
+}
+for(const el of all)el.addEventListener('input',edited)
+$('copyline').addEventListener('compositionend',edited)
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,input,summary'))return
   const key=e.key
