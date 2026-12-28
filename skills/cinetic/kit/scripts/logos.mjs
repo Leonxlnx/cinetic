@@ -366,11 +366,23 @@ export function sanitizeSvg(src) {
   let s = String(src ?? '').replace(/^﻿/, '');
   if (/<!ENTITY/i.test(s)) throw new Error('the SVG declares entities: refused');
   s = s.replace(/<\?xml[\s\S]*?\?>/g, '').replace(/<!DOCTYPE[\s\S]*?>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
-  s = s.replace(/<(script|foreignObject|metadata|title|desc|sodipodi:namedview|iframe|object|embed|audio|video)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<(script|foreignObject|metadata|title|desc|sodipodi:namedview|iframe|object|embed|audio|video)\b[^>]*\/>/gi, '');
-  s = s.replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  s = s.replace(/\s+(xlink:href|href)\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, attr, q, a, b) => {
-    const v = (a ?? b ?? '').trim();
+  s = s.replace(/<(script|foreignObject|metadata|title|desc|sodipodi:namedview|iframe|object|embed|audio|video|handler|listener)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(script|foreignObject|metadata|title|desc|sodipodi:namedview|iframe|object|embed|audio|video|handler|listener)\b[^>]*\/>/gi, '')
+    // An unclosed banned element has no pair to remove above; drop the tag itself.
+    .replace(/<\/?(script|foreignObject|metadata|title|desc|sodipodi:namedview|iframe|object|embed|audio|video|handler|listener)\b[^>]*>/gi, '');
+  // SMIL can retarget a link after the href filter below has run: an animate or
+  // set aimed at href, src or a handler attribute goes, other animation stays.
+  s = s.replace(/<(animate|set)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1\s*>)/gi, (m) => {
+    const named = m.match(/\battributeName\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const target = (named?.[1] ?? named?.[2] ?? named?.[3] ?? '')
+      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff)))
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
+      .trim().toLowerCase();
+    return /^(xlink:)?(href|src)$/.test(target) || /^on[a-z]+$/.test(target) ? '' : m;
+  });
+  s = s.replace(/[\s/]+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  s = s.replace(/[\s/]+(xlink:href|href|src)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/gi, (m, attr, q, a, b, c) => {
+    const v = (a ?? b ?? c ?? '').trim();
     return v.startsWith('#') || /^data:image\/(png|jpeg|webp);base64,/i.test(v) ? m : '';
   });
   s = s.replace(/url\(\s*(['"]?)(?!#)[^)]*\1\s*\)/gi, 'none').replace(/@import[^;]+;/gi, '');
