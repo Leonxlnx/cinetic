@@ -318,7 +318,9 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             spans.append([f, f])
         else:
             spans[-1][1] = f
-    expression = "+".join(f"between(n,{a},{b})" if a != b else f"eq(n,{a})" for a, b in spans)
+    # A frame-level rotation can restart select's n counter after frame zero.
+    # With input -r 1 each decoded picture gets its frame number in seconds.
+    expression = "+".join(f"between(t,{a},{b})" if a != b else f"eq(t,{a})" for a, b in spans)
     vf = f"select='{expression}',"
     if native:
         vf += "format=rgb24"
@@ -360,6 +362,8 @@ def picture_sheets(src, out, n, ratio, targets, width, radius, *, native=None, e
             "-xerror",
             "-threads",
             "3",
+            "-r",
+            "1",
             "-i",
             str(src),
             "-map",

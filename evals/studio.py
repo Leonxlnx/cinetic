@@ -792,7 +792,10 @@ def exercise(root, font):
             return rgb
 
         clip = root / f"flash-{w}x{h}.mp4"
-        st.render(flash, clip, .2, w, h, 25)
+        # A five-frame movie fits entirely in the 36-tile overview. Leave gaps
+        # between samples so a reset of the select counter can shift the strip.
+        count = 96 if (w, h) == (192, 108) else 5
+        st.render(flash, clip, count / 25, w, h, 25)
         cx, cy = (x + fw / 2) / w, (y + fh / 2) / h
         clips = [(clip, cx, cy)]
         if (w, h) == (192, 108):
