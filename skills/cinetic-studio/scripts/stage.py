@@ -1253,13 +1253,14 @@ def _check_picture(picture, seconds, fps):
             "-select_streams",
             "v:0",
             "-show_entries",
-            "stream=avg_frame_rate,duration,nb_frames",
+            "stream=avg_frame_rate,duration,nb_frames,time_base:packet=pts,flags",
             "-of",
             "json",
             str(Path(picture).resolve()),
         ]
     )
-    tracks = json.loads(probe).get("streams", [])
+    data = json.loads(probe)
+    tracks = data.get("streams", [])
     if not tracks:
         raise ValueError("The picture file has no video track.")
     video = tracks[0]
@@ -1276,6 +1277,22 @@ def _check_picture(picture, seconds, fps):
         raise ValueError(f"Picture has {count} frames, expected {expected}.")
     if duration and duration != "N/A" and abs(float(duration) * fps - expected) > 0.55:
         raise ValueError(f"Picture is {duration}s, expected {seconds}s.")
+    # The mixer converts every cue's frame directly to seconds. A matching
+    # average rate, frame count and duration do not establish that clock.
+    # Sort by presentation time (B-frames arrive in decode order), ignore
+    # discarded preroll, and allow timestamp rounding without a frame gap.
+    try:
+        unit = Fraction(video["time_base"])
+        if unit <= 0:
+            raise ValueError("Invalid time base.")
+        pts = sorted(int(p["pts"]) for p in data.get("packets", [])
+                     if "D" not in p.get("flags", ""))
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+        raise ValueError("The picture needs presentation timestamps.") from exc
+    tolerance = min(0.15 / fps, max(float(unit), 0.0011))
+    if (len(pts) != expected or any(a >= b for a, b in itertools.pairwise(pts))
+            or any(abs(float(p * unit) - i / fps) > tolerance for i, p in enumerate(pts))):
+        raise ValueError("Use a picture starting at zero with a constant frame rate and no frame gaps.")
 
 
 def _decoded_peak(path):
