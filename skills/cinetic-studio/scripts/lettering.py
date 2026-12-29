@@ -502,7 +502,8 @@ def _line(file, stamp, text, tracking, features, axes):
     if 0 in ids:
         missing = buf.glyph_infos[ids.index(0)].cluster
         raise ValueError(f"{Path(file).name} has no glyph at index {missing} in {text!a}.")
-    paths = vector.getPaths(ids)
+    paths = [vector.getPath(g) for g in ids]
+    assert len(paths) == len(ids), f"Expected {len(ids)} paths but got {len(paths)}"
     run = sk.Path()
     indices = sorted({g.cluster for g in buf.glyph_infos}) + [len(text)]
     ends = dict(pairwise(indices))
