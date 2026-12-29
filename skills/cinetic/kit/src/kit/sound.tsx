@@ -2,7 +2,8 @@
 // fades out with the end card. Files live in public/sfx and public/music (fetched by scripts/sfx.mjs: `get` for
 // effects, `shortlist` and `music` for the bed; never committed).
 import React from 'react';
-import { Audio, Sequence, staticFile, useVideoConfig, interpolate } from 'remotion';
+import { Audio, Sequence, staticFile, useVideoConfig } from 'remotion';
+import { clamp } from './motion';
 
 export type Cue = {
   /** Frame the sound's transient should hit (the visual event). */
@@ -71,7 +72,7 @@ export const Music: React.FC<{
         const f = local + enterAt;
         const env =
           durationInFrames > enterAt + fadeIn + fadeOut + 2
-            ? interpolate(f, [enterAt, enterAt + fadeIn, durationInFrames - fadeOut, durationInFrames - 1], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+            ? (fadeIn > 0 ? clamp((f - enterAt) / fadeIn) : 1) * (fadeOut > 1 ? clamp((durationInFrames - 1 - f) / (fadeOut - 1)) : 1)
             : 1;
         let d = 1;
         for (const h of duck) {
