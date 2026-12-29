@@ -123,13 +123,13 @@ export const Tiles: React.FC<TurnProps & { cols?: number; rows?: number; order?:
 /** Mosaic transition: the old shot pixelates up, swaps at peak, the new shot resolves. Uses an SVG filter (cheap). */
 export const Pixelate: React.FC<TurnProps & { max?: number }> = ({ from, to, start, dur = 16, max = 64 }) => {
   const frame = useCurrentFrame();
+  const id = `px${React.useId().replace(/[^a-zA-Z0-9]/g, '')}${frame}`;
   const p = at(frame, start, dur, ease.linear);
   if (frame < start) return <AbsoluteFill>{from}</AbsoluteFill>;
   if (p >= 1) return <AbsoluteFill>{to}</AbsoluteFill>;
   const tri = p < 0.5 ? p * 2 : (1 - p) * 2;
   // stepped block sizes read as digital: 4, 8, 16, 32, 64
   const step = Math.pow(2, Math.round(mix(ease.in(tri), 1, Math.log2(max))));
-  const id = `px${React.useId().replace(/[^a-zA-Z0-9]/g, '')}${frame}`;
   return (
     <AbsoluteFill>
       <svg width="0" height="0" style={{ position: 'absolute' }}>
