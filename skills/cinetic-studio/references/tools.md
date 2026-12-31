@@ -340,6 +340,34 @@ Path("matches.json").write_text(json.dumps(found, indent=2), encoding="utf8")
 
 Pass `matches.json` to `review.py --cues` for the extra timing evidence. The test looks within 85 ms of contact. The delay of a strong match is positive when the take arrives late. Verify both streams start together. For a custom mix, `st.find_hit(program, take, target_s, hit_s)` accepts floating-point stereo samples at 48 kHz and times in seconds. Use the edited take after speed, reversal and filtering. A repeated loop, quiet tail, heavy processing or competing sound can produce weak, ambiguous or incorrect matches. Listen before shifting anything.
 
+### Stream native frames to stdout
+
+A renderer outside Python can pipe raw BGRA frames to an FFmpeg `-f rawvideo -pix_fmt bgra -s WxH -i -` reader. Emit one block of `w * h * 4` bytes per frame. Read the frames from a fixed buffer and write the whole byte count; FFmpeg rejects a short or misaligned stream.
+
+Do not pass a byte array to the free function `withUnsafeBytes(of:)`. On Apple Swift 6.4 `withUnsafeBytes(of: &buf) { FileHandle.standardOutput.write(Data($0)) }` writes only the pointer's 8 bytes per frame, silently. Use the array's own method instead:
+
+```swift
+var buf = [UInt8](repeating: 0xAB, count: w * h * 4)
+buf.withUnsafeBytes { bytes in
+  FileHandle.standardOutput.write(Data(bytes))
+}
+```
+
+For a portable fallback, or to handle short writes, use the POSIX `write(2)` loop:
+
+```swift
+buf.withUnsafeBufferPointer { bp in
+  guard var p = bp.baseAddress else { return }
+  var remaining = bp.count
+  while remaining > 0 {
+    let n = write(1, p, remaining)
+    if n <= 0 { break }
+    remaining -= n
+    p += n
+  }
+}
+```
+
 ### Follow the picture in stereo
 
 For a distinct source moving across the frame, track one physical point or the visible center of a group. Use the final screen projection after the layout and camera moves. Keep separate paths and sounds for two groups moving apart. Leave the score and any unrelated ambience in their own stereo field.
