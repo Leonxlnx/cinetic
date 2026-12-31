@@ -285,8 +285,13 @@ export function dims(b) {
       const m = b[i + 1];
       if (m === 0xff) { i++; continue; }
       if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { i += 2; continue; }
-      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
-      i += 2 + b.readUInt16BE(i + 2);
+      if (m === 0xd9 || m === 0xda) return {};
+      const len = b.readUInt16BE(i + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return len >= 8 ? { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) } : {};
+      }
+      if (len < 2) return {};
+      i += 2 + len;
     }
   }
   return {};
