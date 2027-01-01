@@ -6,6 +6,9 @@ ready?, cuts? }. Render mode sets ?cinetic=render. No screen or sound recording.
 
 import argparse
 import base64
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
@@ -124,6 +127,15 @@ BUILD = """([width,height]) => {
     }
 }"""
 
+# Start a frame and return at once. The timer lets this call finish before the
+# page gets busy. The page hands the frame over when it is done, while the other
+# pages draw and the encoder works.
+AHEAD = """(capture, args) => {
+    capture.next = new Promise((done,no) => setTimeout(() =>
+        capture(args).then(data => window.cineticFrame(args[1], data)).then(done,no)))
+    capture.next.catch(() => {})
+}"""
+
 
 def export(
     browser,
@@ -137,24 +149,24 @@ def export(
     samples=1,
     shutter=0.42,
     threads=2,
+    workers=1,
 ):
-    """Use a fresh offline browser context. Supply only your own trusted page."""
+    """Use fresh offline browser contexts. Supply only your own trusted page.
+    Movies can draw on several pages at once. The frames and their order stay the same.
+    """
     if dest.exists():
         raise FileExistsError(dest)
     if dest.suffix.lower() != (".png" if frame is not None else ".mp4"):
         raise ValueError("Use .png with --still or .mp4 with --movie.")
     if frame is not None and span is not None:
         raise ValueError("Use --range with a movie.")
-    if not 1 <= samples <= 16 or not 0 <= shutter <= 1 or threads < 1:
-        raise ValueError("Use 1..16 samples, shutter 0..1 and positive threads.")
-    ctx = browser.new_context(
-        offline=True,
-        reduced_motion="reduce",
-        service_workers="block",
-        accept_downloads=False,
-        viewport={"width": 1920, "height": 1080},
-    )
+    if not 1 <= samples <= 16 or not 0 <= shutter <= 1 or min(threads, workers) < 1:
+        raise ValueError(
+            "Use 1..16 samples, shutter 0..1 and positive threads and workers."
+        )
+    contexts = []
     errors = []
+    arrived = {}
 
     def serve(route):
         try:
@@ -170,21 +182,40 @@ def export(
         if errors:
             raise RuntimeError(errors[0])
 
-    try:
+    def load():
+        ctx = browser.new_context(
+            offline=True,
+            reduced_motion="reduce",
+            service_workers="block",
+            accept_downloads=False,
+            viewport={"width": 1920, "height": 1080},
+        )
+        contexts.append(ctx)
+        ctx.expose_binding(
+            "cineticFrame", lambda _, n, data: arrived.update({n: data})
+        )
         ctx.route("**/*", serve)
         page = ctx.new_page()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(url, wait_until="load", timeout=60000)
         verify()
-        w, h, fps, count, cuts = spec(page.evaluate(START), width)
+        return page, page.evaluate(START)
+
+    try:
+        page, facts = load()
+        w, h, fps, count, cuts = spec(facts, width)
         start, stop = (frame, frame + 1) if frame is not None else span or (0, count)
         if not 0 <= start < stop <= count:
             raise ValueError(f"Frame interval outside 0..{count - 1}.")
         grab = page.evaluate_handle(BUILD, [w, h])
 
-        def png(n):
-            times = stage.shutter_times(n, 1, samples, shutter, n in cuts)
-            data = grab.evaluate("(capture, args) => capture(args)", [times, n])
+        def shot(n):
+            return [stage.shutter_times(n, 1, samples, shutter, n in cuts), n]
+
+        def ask(n):
+            return grab.evaluate("(capture, args) => capture(args)", shot(n))
+
+        def png(n, data):
             verify()
             if not data:
                 raise RuntimeError(f"No pixels returned at frame {n}.")
@@ -194,42 +225,64 @@ def export(
             f"{w} x {h}, {fps} fps, [{start}, {stop}), {samples} sample(s)", flush=True
         )
         if frame is not None:
-            data = png(frame)
+            data = png(frame, ask(frame))
             dest.parent.mkdir(parents=True, exist_ok=True)
             with dest.open("xb") as file:
                 file.write(data)
             return
         import cv2
 
-        def rgb(_, n):
-            encoded = np.frombuffer(png(n), np.uint8)
+        def rgb(n, data):
+            encoded = np.frombuffer(png(n, data), np.uint8)
             image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
             if image is None:
                 raise RuntimeError(f"Failed to decode frame {n}.")
             return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         mid = (start + stop) // 2
-        a = rgb(None, mid)
-        png(start)
-        if cv2.absdiff(a, rgb(None, mid)).mean() > 0.05:
+        a = rgb(mid, ask(mid))
+        ask(start)
+        if cv2.absdiff(a, rgb(mid, ask(mid))).mean() > 0.05:
             raise ValueError(
                 f"Frame {mid} changes on replay. Derive every pose from its frame index."
             )
         del a
-        stage.render(
-            rgb,
-            dest,
-            count / fps,
-            width=w,
-            height=h,
-            fps=fps,
-            start=start,
-            stop=stop,
-            threads=threads,
-            check=lambda n: print(f"Frame {n} of {stop - 1}", flush=True),
-        )
+        # Deal the frames to the pages in turn. Each page has one frame on the way.
+        grabs = [grab]
+        for _ in range(1, min(workers, stop - start)):
+            grabs.append(load()[0].evaluate_handle(BUILD, [w, h]))
+
+        def begin(n):
+            if n < stop:
+                grabs[(n - start) % len(grabs)].evaluate(AHEAD, shot(n))
+
+        def scene(_, n):
+            # Fill up to one round of frames, then replace each one the encoder takes.
+            for m in islice(frames, len(grabs) - len(images)):
+                grabs[(m - start) % len(grabs)].evaluate("capture => capture.next")
+                begin(m + len(grabs))
+                images.append(pool.submit(rgb, m, arrived.pop(m)))
+            return images.popleft().result()
+
+        frames, images = iter(range(start, stop)), deque()
+        for n in range(start, start + len(grabs)):
+            begin(n)
+        with ThreadPoolExecutor(len(grabs)) as pool:
+            stage.render(
+                scene,
+                dest,
+                count / fps,
+                width=w,
+                height=h,
+                fps=fps,
+                start=start,
+                stop=stop,
+                threads=threads,
+                check=lambda n: print(f"Frame {n} of {stop - 1}", flush=True),
+            )
     finally:
-        ctx.close()
+        for ctx in contexts:
+            ctx.close()
 
 
 def main():
@@ -259,6 +312,9 @@ def main():
         "--shutter", type=float, default=0.42, help="Fraction of a frame, 0..1"
     )
     parser.add_argument("--threads", type=int, default=2, help="Encoder threads")
+    parser.add_argument(
+        "--workers", type=int, default=1, help="Pages drawing a movie at the same time"
+    )
     parser.add_argument("--channel", help="Use installed Chrome with --channel chrome")
     args = parser.parse_args()
     if args.frame is not None and not args.still:
@@ -299,6 +355,7 @@ def main():
                     samples=args.samples,
                     shutter=args.shutter,
                     threads=args.threads,
+                    workers=args.workers,
                 )
             finally:
                 browser.close()

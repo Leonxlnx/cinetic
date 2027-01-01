@@ -99,6 +99,7 @@ class CanvasTests(unittest.TestCase):
                 {"samples": 17},
                 {"shutter": 2},
                 {"threads": 0},
+                {"workers": 0},
             ):
                 with self.assertRaises(ValueError):
                     cm.export(None, root, "", root / "new.mp4", **bad)

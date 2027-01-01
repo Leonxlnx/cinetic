@@ -258,8 +258,10 @@ For this optional route, use NumPy and Python Playwright with a local Chromium b
 ```sh
 python "<S>/canvas_movie.py" --study undo --still contact.png --frame 147
 python "<S>/canvas_movie.py" --study stagger --movie jump.mp4 --range 280 410 --width 960 --samples 3
-python "<S>/canvas_movie.py" "film/index.html" --movie picture.mp4 --samples 3
+python "<S>/canvas_movie.py" "film/index.html" --movie picture.mp4 --samples 3 --workers 6
 ```
+
+Use `--workers` for a long or detailed film. That many pages draw different frames at the same time and the encoder receives them in order, so the movie is the same file as with one page. Each page loads its own copy of the film. Leave cores and memory for the encoder and other work, and raise `--threads` if the encoder holds the pages up.
 
 Open [the studies](../assets/studies.html) in a browser to choose a moment. The four keys for export are `palette`, `time`, `undo` and `stagger`. Exports use the initial settings of each study. A range uses absolute frame numbers and excludes its last index.
 
