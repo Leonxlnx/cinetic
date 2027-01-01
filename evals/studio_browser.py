@@ -10,7 +10,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 from studio import SKILL, bundle, example_font
 
 
@@ -274,6 +274,21 @@ def export_canvas(browser, assets):
         ), colors
     finally:
         reader.release()
+    # Several pages share the work. The file stays the same, byte for byte.
+    movies = [work / "one page.mp4", work / "three pages.mp4"]
+    for path, workers in zip(movies, (1, 3), strict=True):
+        cm.export(browser, *src, path, span=(2, 17), samples=3, workers=workers)
+    assert movies[0].read_bytes() == movies[1].read_bytes()
+    # A frame that fails on any page stops the export.
+    good = code.read_text(encoding="utf-8")
+    code.write_text(good.replace("n<2)", "n<2||n===8)"), encoding="utf-8")
+    broken = work / "broken.mp4"
+    try:
+        cm.export(browser, *src, broken, span=(2, 17), workers=3)
+        raise AssertionError("Missed a failed frame.")
+    except Error as exc:
+        assert "wrong clock" in str(exc)
+    assert not broken.exists()
     # Stateful animation should fail before even opening a file.
     code.write_text(
         """let n=0
@@ -292,7 +307,7 @@ def export_canvas(browser, assets):
         assert "changes on replay" in str(exc)
     assert not rejected.exists()
     print(
-        "Four stills, local scripts, cuts, matte, movie timing and seek checks passed."
+        "Four stills, local scripts, cuts, matte, movie timing, several pages and seek checks passed."
     )
 
 

@@ -8,6 +8,10 @@ Versions 0.1.0 to 0.5.0 were development versions, and 1.0.0-beta was the first 
 
 ## [Unreleased]
 
+### Added
+
+- `canvas_movie.py --workers 6` draws a movie on several pages at once. The frames reach the encoder in order and the file is byte-identical to a single-page export.
+
 ## [3.1.0] - 2026-12-26
 
 **Cinetic Studio 3.1** lets you put a video inside a word, animate text along a path and time words to a recording. Open <code>assets/phrasing.html</code> in your installed copy to try the timing editor.
